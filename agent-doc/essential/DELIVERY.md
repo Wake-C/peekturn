@@ -19,6 +19,20 @@ Debug instrumentation supports acceptance; it does not replace using the signed 
 - For downloads, complete a real download, force-stop, disable Wi-Fi/mobile networking, then cold-open and verify audio/video playback, seeking, Read/Watch and progress. Test setup and instrumentation alone do not establish offline UI acceptance.
 - Live model tests use macOS Keychain service `app.peekturn.reader.model-tests`, account `provider`. Read the selected credential into memory only; never print it or substitute another account's credentials.
 
+## UI regression checks
+
+Run the source check and the targeted UI regression tests locally:
+
+```sh
+python3 tools/ci/ui_lint.py
+./gradlew :app:testDebugUnitTest \
+  --tests '*FullscreenCaptionUiContractTest' \
+  --tests '*CompactLearningPopupUiTest' \
+  --tests '*WebImportPageStateTest'
+```
+
+The Debug workflow runs UI lint through the Python test suite. The rule keeps playback control visibility out of the fullscreen caption renderer. The Android unit test step in both Debug and Release runs the caption layout, lookup tab position, and failed web import regressions. Use device screenshots to review visual changes.
+
 ## Local production APK
 
 After substantial features or refactors:

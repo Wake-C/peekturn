@@ -32,6 +32,8 @@
     <!-- 加载与失败状态 -->
     <string name="video_ui_loading">正在打开视频…</string>
     <string name="video_ui_retry">重试</string>
+    <string name="video_ui_retry_here">在这里重试</string>
+    <string name="video_ui_playback_failure_title">无法播放此视频</string>
     <string name="video_ui_error_invalid_link">这不是有效的 YouTube 视频链接。</string>
     <string name="video_ui_error_network">请检查网络连接后重试。</string>
     <string name="video_ui_error_unavailable">这个视频不可用。</string>
@@ -128,5 +130,6 @@
     <string name="video_ui_brightness">亮度</string>
     <string name="video_ui_media_volume">媒体音量</string>
     <string name="video_ui_fullscreen_caption_size">全屏字幕字号</string>
+    <string name="video_ui_caption_size_preview">这是字幕的显示效果。</string>
     <string name="video_ui_caption_size_save_failed">未能保存字幕字号，请重试。</string>
 </resources>

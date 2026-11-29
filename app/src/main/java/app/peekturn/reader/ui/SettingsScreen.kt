@@ -2,6 +2,7 @@ package app.peekturn.reader.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.provider.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -59,7 +60,9 @@ fun SettingsScreen(
     onDeveloperLogClear: suspend () -> Unit,
     developerLogUpdates: kotlinx.coroutines.flow.StateFlow<Long>,
     floatingLookupActive: Boolean,
-    onFloatingLookup: () -> Unit
+    onFloatingLookup: () -> Unit,
+    openModelSettings: Boolean = false,
+    onModelSettingsOpened: () -> Unit = {}
 ) {
     var editingProfile by remember { mutableStateOf<LlmProfile?>(null) }
     var addingProfile by remember { mutableStateOf(false) }
@@ -70,6 +73,14 @@ fun SettingsScreen(
     var narrationCacheOpen by rememberSaveable { mutableStateOf(false) }
     var developerLogsOpen by rememberSaveable { mutableStateOf(false) }
     val unnamedProfile = stringResource(R.string.settings_unnamed_profile)
+    LaunchedEffect(openModelSettings, settings.activeProfileId) {
+        if (openModelSettings) {
+            val profile = settings.profiles.firstOrNull { it.id == settings.activeProfileId }
+            addingProfile = profile == null
+            editingProfile = profile ?: LlmProfile(UUID.randomUUID().toString(), ModelConfig(name = ""))
+            onModelSettingsOpened()
+        }
+    }
     val playback by speech.state.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(speech, lifecycle) {
@@ -88,7 +99,6 @@ fun SettingsScreen(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             LanguagePreference(settings.uiLanguage) { value -> onSave { latest -> latest.copy(uiLanguage = value) } }
         }
-        Spacer(Modifier.height(16.dp))
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.design_lookup_group), style = MaterialTheme.typography.titleSmall)
         SettingsGroup {
@@ -164,9 +174,15 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (floatingLookupConsent) {
+        val needsOverlayPermission = !Settings.canDrawOverlays(LocalContext.current)
         AlertDialog(onDismissRequest = { floatingLookupConsent = false },
             title = { Text(stringResource(R.string.floating_lookup_title)) },
-            text = { Text(stringResource(R.string.floating_lookup_consent)) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (needsOverlayPermission) Text(stringResource(R.string.floating_lookup_overlay_steps))
+                    Text(stringResource(R.string.floating_lookup_consent))
+                }
+            },
             confirmButton = { TextButton(onClick = {
                 floatingLookupConsent = false
                 onFloatingLookup()
@@ -666,6 +682,7 @@ private fun PreviewAction(label: String, playing: Boolean, modifier: Modifier = 
 }
 
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ModelConfigurationDialog(
     initial: ModelConfig,
@@ -691,60 +708,78 @@ private fun ModelConfigurationDialog(
         Surface(Modifier.fillMaxWidth().padding(16.dp).imePadding().heightIn(max = 640.dp), shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(stringResource(R.string.settings_ai_profile), style = MaterialTheme.typography.headlineMedium)
-                OutlinedTextField(draft.name, { update(draft.copy(name = it)) }, label = { Text(stringResource(R.string.settings_profile_name)) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing)
-                OutlinedTextField(draft.endpoint, { update(draft.copy(endpoint = it)) }, label = { Text(stringResource(R.string.settings_base_url)) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-                OutlinedTextField(draft.model, { update(draft.copy(model = it)) }, label = { Text(stringResource(R.string.settings_model_identifier)) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing)
-                OutlinedTextField(draft.apiKey, { update(draft.copy(apiKey = it)) }, label = { Text(stringResource(R.string.settings_api_key)) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
-                OutlinedTextField(temperatureDraft, { updateTemperature(it) }, label = { Text(stringResource(R.string.settings_temperature)) },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
-                    isError = temperature == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                Text(stringResource(R.string.settings_temperature_detail),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (temperature == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.settings_test_charge_detail),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = {
-                    val chosenTemperature = temperature ?: return@OutlinedButton
-                    testing = true
-                    resultMessage = null
-                    val config = draft.copy(temperature = chosenTemperature, name = draft.name.trim(), endpoint = draft.endpoint.trim(), model = draft.model.trim())
-                    scope.launch {
-                        try {
-                            val result = onTestConnection(config)
-                            testFailed = result.isFailure
-                            val message = result.fold({ it }, { it.message ?: failedMessage })
-                            resultMessage = message.replace(config.apiKey, "[redacted]").take(1000)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            testFailed = true
-                            resultMessage = incompleteMessage
-                        } finally { testing = false }
+            Column {
+                Text(
+                    stringResource(R.string.settings_ai_profile),
+                    Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp),
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    OutlinedTextField(draft.name, { update(draft.copy(name = it)) }, label = { Text(stringResource(R.string.settings_profile_name)) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing)
+                    OutlinedTextField(draft.endpoint, { update(draft.copy(endpoint = it)) }, label = { Text(stringResource(R.string.settings_base_url)) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                    OutlinedTextField(draft.model, { update(draft.copy(model = it)) }, label = { Text(stringResource(R.string.settings_model_identifier)) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing)
+                    OutlinedTextField(draft.apiKey, { update(draft.copy(apiKey = it)) }, label = { Text(stringResource(R.string.settings_api_key)) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
+                    OutlinedTextField(temperatureDraft, { updateTemperature(it) }, label = { Text(stringResource(R.string.settings_temperature)) },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
+                        isError = temperature == null,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                    Text(stringResource(R.string.settings_temperature_detail),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (temperature == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.settings_test_charge_detail),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = {
+                        val chosenTemperature = temperature ?: return@OutlinedButton
+                        testing = true
+                        resultMessage = null
+                        val config = draft.copy(temperature = chosenTemperature, name = draft.name.trim(), endpoint = draft.endpoint.trim(), model = draft.model.trim())
+                        scope.launch {
+                            try {
+                                val result = onTestConnection(config)
+                                testFailed = result.isFailure
+                                val message = result.fold({ it }, { it.message ?: failedMessage })
+                                resultMessage = message.replace(config.apiKey, "[redacted]").take(1000)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                testFailed = true
+                                resultMessage = incompleteMessage
+                            } finally { testing = false }
+                        }
+                    }, enabled = ready && !testing, modifier = Modifier.heightIn(min = 48.dp)) {
+                        if (testing) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(stringResource(if (testing) R.string.settings_testing_connection else R.string.settings_test_connection))
                     }
-                }, enabled = ready && !testing, modifier = Modifier.heightIn(min = 48.dp)) {
-                    if (testing) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    Text(stringResource(if (testing) R.string.settings_testing_connection else R.string.settings_test_connection))
+                    resultMessage?.let { Text(it, color = if (testFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
+                    Spacer(Modifier.height(4.dp))
                 }
-                resultMessage?.let { Text(it, color = if (testFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary) }
-                Button(onClick = {
-                    val chosenTemperature = temperature ?: return@Button
-                    onSave(draft.copy(temperature = chosenTemperature, name = draft.name.trim(), endpoint = draft.endpoint.trim(), model = draft.model.trim()))
-                },
-                    enabled = canSave && !testing, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.settings_save_profile)) }
-                TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.settings_cancel)) }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                ) {
+                    TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.settings_cancel))
+                    }
+                    Button(onClick = {
+                        val chosenTemperature = temperature ?: return@Button
+                        onSave(draft.copy(temperature = chosenTemperature, name = draft.name.trim(),
+                            endpoint = draft.endpoint.trim(), model = draft.model.trim()))
+                    }, enabled = canSave && !testing, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.settings_save_profile))
+                    }
+                }
             }
         }
     }

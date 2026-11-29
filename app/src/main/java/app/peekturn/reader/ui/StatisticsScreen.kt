@@ -138,6 +138,16 @@ fun StatisticsScreen(stats: ReadingStats, books: List<Book>, videos: List<VideoI
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp)) {
         item { Text(stringResource(R.string.shell_statistics_title), style = MaterialTheme.typography.headlineMedium,
             modifier = Modifier.padding(bottom = 8.dp)) }
+        if (summary.total == 0L && recent.isEmpty() && recentVideos.isEmpty()) {
+            item {
+                Column(Modifier.fillMaxWidth().padding(top = 36.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.video_data_no_learning_time), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.video_data_empty_detail), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            return@LazyColumn
+        }
         item {
             BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
                 val horizontal = maxWidth / LocalDensity.current.fontScale >= 300.dp
@@ -195,10 +205,6 @@ fun StatisticsScreen(stats: ReadingStats, books: List<Book>, videos: List<VideoI
             }
         }
         item { ReadingChart(summary.daily) }
-        if (summary.total == 0L) item {
-            Text(stringResource(R.string.video_data_no_learning_time), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 12.dp))
-        }
         if (recent.isNotEmpty()) item {
             Text(stringResource(R.string.shell_recent_books), style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(top = 28.dp, bottom = 2.dp))
@@ -219,8 +225,11 @@ fun StatisticsScreen(stats: ReadingStats, books: List<Book>, videos: List<VideoI
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
         if (recentVideos.isNotEmpty()) item {
-            Text(stringResource(R.string.video_data_recent_videos), style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 28.dp, bottom = 2.dp))
+            Column(Modifier.padding(top = 28.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.video_data_recent_videos), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.video_data_recent_duration_label), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         items(recentVideos, key = { "video-${it.id}" }) { video ->
             val openSource = rememberOpenYouTubeVideo()

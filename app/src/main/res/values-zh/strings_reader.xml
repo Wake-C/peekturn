@@ -16,7 +16,8 @@
     <string name="reader_lookup_pronounce">朗读</string>
     <string name="reader_lookup_stop_pronouncing">停止朗读</string>
     <string name="reader_lookup_dictionary_error">无法打开离线词典，请重试。</string>
-    <string name="reader_lookup_explanation_failure_configuration">请在设置中检查模型配置：填写 API 密钥、选择模型，并确认接口地址和温度。</string>
+    <string name="reader_lookup_explanation_failure_configuration">配置 AI 服务后即可使用语境解释。</string>
+    <string name="reader_lookup_use_offline_dictionary">使用离线词典</string>
     <string name="reader_lookup_explanation_failure_authentication">服务商拒绝了 API 密钥或访问权限，请检查设置中的这个模型配置。</string>
     <string name="reader_lookup_explanation_failure_balance">服务商报告账户余额不足，请为该服务商账户充值，或切换模型配置。</string>
     <string name="reader_lookup_explanation_failure_quota">已达到服务商的速率或配额限制，请稍后重试或切换模型配置。</string>

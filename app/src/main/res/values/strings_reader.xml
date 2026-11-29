@@ -16,7 +16,8 @@
     <string name="reader_lookup_pronounce">Pronounce</string>
     <string name="reader_lookup_stop_pronouncing">Stop pronunciation</string>
     <string name="reader_lookup_dictionary_error">The offline dictionary could not be opened. Try again.</string>
-    <string name="reader_lookup_explanation_failure_configuration">Check the model configuration in Settings: add an API key, choose a model, and verify the provider URL and temperature.</string>
+    <string name="reader_lookup_explanation_failure_configuration">Set up an AI provider to use Explain.</string>
+    <string name="reader_lookup_use_offline_dictionary">Use offline dictionary</string>
     <string name="reader_lookup_explanation_failure_authentication">The provider rejected the API key or access permissions. Check this model profile in Settings.</string>
     <string name="reader_lookup_explanation_failure_balance">The provider reports an insufficient account balance. Add credit with the provider or switch model profiles.</string>
     <string name="reader_lookup_explanation_failure_quota">The provider\'s rate or quota limit was reached. Retry later or switch profiles.</string>

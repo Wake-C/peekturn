@@ -8,8 +8,12 @@
     <string name="web_import_title">导入文章</string>
     <string name="web_import_close">关闭</string>
     <string name="web_import_loading">正在加载页面…</string>
-    <string name="web_import_ready">可以导入</string>
+    <string name="web_import_checking">正在查找正文…</string>
+    <string name="web_import_ready">找到了正文</string>
     <string name="web_import_action">导入此页</string>
+    <string name="web_import_check_article">检查正文</string>
+    <string name="web_import_retry_page">重新加载</string>
+    <string name="web_import_load_failed">页面加载失败。请检查网络或重新加载。</string>
     <string name="web_import_extracting">正在提取正文…</string>
     <string name="web_import_building">正在生成电子书…</string>
     <string name="web_import_saving">正在保存…</string>

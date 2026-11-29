@@ -32,6 +32,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -150,7 +153,8 @@ internal data class BookSearchState(
     val query: String = "",
     val results: List<Locator> = emptyList(),
     val status: BookSearchStatus = BookSearchStatus.Idle,
-    val hasMore: Boolean = false
+    val hasMore: Boolean = false,
+    val loadingMore: Boolean = false
 )
 
 /**
@@ -175,8 +179,17 @@ internal fun BookSearchDialog(
     onDismiss: () -> Unit
 ) {
     val hasResults = state.results.isNotEmpty()
-    val busy = state.status == BookSearchStatus.Busy
+    val busy = state.status == BookSearchStatus.Busy || state.loadingMore
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        val focus = LocalFocusManager.current
+        val keyboard = LocalSoftwareKeyboardController.current
+        val submit = {
+            if (state.query.isNotBlank()) {
+                focus.clearFocus()
+                keyboard?.hide()
+                onSearch()
+            }
+        }
         // The sheet hangs from the top edge of the window, so a result set that grows or empties cannot
         // move the field under the reader's cursor.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -212,9 +225,9 @@ internal fun BookSearchDialog(
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             // Both submit paths require a term: the disabled magnifier and the IME action agree.
-                            keyboardActions = KeyboardActions(onSearch = { if (state.query.isNotBlank()) onSearch() }),
+                            keyboardActions = KeyboardActions(onSearch = { submit() }),
                             trailingIcon = {
-                                IconButton(onClick = onSearch, enabled = state.query.isNotBlank()) {
+                                IconButton(onClick = submit, enabled = state.query.isNotBlank()) {
                                     Icon(PeekturnIcons.Search, contentDescription = stringResource(R.string.shell_search_this_book))
                                 }
                             }
@@ -271,9 +284,9 @@ private fun searchStatusText(status: BookSearchStatus): String = when (status) {
     BookSearchStatus.NoMatches -> stringResource(R.string.shell_search_no_matches)
     BookSearchStatus.Failed -> stringResource(R.string.shell_search_failed)
     is BookSearchStatus.Loaded -> if (status.ended) {
-        stringResource(R.string.shell_search_matches, status.count)
+        pluralStringResource(R.plurals.shell_search_matches, status.count, status.count)
     } else {
-        stringResource(R.string.shell_search_matches_more, status.count)
+        pluralStringResource(R.plurals.shell_search_matches_more, status.count, status.count)
     }
 }
 

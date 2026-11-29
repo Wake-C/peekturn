@@ -146,7 +146,7 @@ fun LearningPopup(
     onReadableContent: ((Boolean) -> Unit)? = null,
     /** The cross-app WindowManager host owns the window; this renders the same answer in place. */
     externalOverlay: Boolean = false,
-    /** Only the cross-app card offers a direct route to model configuration. */
+    /** Opens model configuration when this host can provide a route. */
     onOpenSettings: (() -> Unit)? = null,
     initiallyExpanded: Boolean = false
 ) {
@@ -241,6 +241,7 @@ fun LearningPopup(
     val details = listOf(phonetic, partOfSpeech).filter(String::isNotBlank).joinToString("   ·   ")
     val loading = if (dictionaryTab) dictionaryLoading else explanation.loading
     val error = if (dictionaryTab) dictionaryError else explanationErrorMessage
+    val needsModelSetup = !dictionaryTab && explanationFailure == ExplanationFailureCategory.Configuration
     val compactEnglish = !dictionaryTab && language == ExplanationLanguage.English
     val compactHeader = externalOverlay || compactVideo
     val contentInset = if (compactEnglish) 16.dp else 20.dp
@@ -276,17 +277,13 @@ fun LearningPopup(
                             Box(Modifier.size(32.dp, 3.dp).background(colors.outlineVariant, RoundedCornerShape(2.dp)))
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(start = contentInset, end = 4.dp, top = if (centered || externalOverlay) 8.dp else 0.dp),
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = if (centered || externalOverlay) 8.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(context.selection, Modifier.heightIn(max = if (centered) 68.dp else 100.dp)
-                                .verticalScroll(rememberScrollState()), fontFamily = serif,
-                                fontSize = if (compactHeader) 26.sp else 32.sp,
-                                lineHeight = if (compactHeader) 31.sp else 37.sp,
-                                color = colors.onSurface)
-                            if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.labelMedium,
-                                color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
+                        Text(context.selection, Modifier.weight(1f).heightIn(max = if (centered) 68.dp else 100.dp)
+                            .verticalScroll(rememberScrollState()), fontFamily = serif,
+                            fontSize = if (compactHeader) 26.sp else 32.sp,
+                            lineHeight = if (compactHeader) 31.sp else 37.sp,
+                            color = colors.onSurface)
                         SpeakButton(context.selection, speech, playback.text, playback.playing) {
                             speech.speakSelection(context.selection, settings.accent, settings.sentenceSpeechProvider)
                         }
@@ -299,8 +296,13 @@ fun LearningPopup(
                                 Modifier.size(19.dp), tint = colors.onSurfaceVariant)
                         }
                     }
+                    // Give pronunciation and part of speech the same line on both tabs,
+                    // including while a response is loading or has no pronunciation data.
+                    Text(details, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
+                        minLines = 1, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = contentInset).selectableGroup(),
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     LookupTab(stringResource(R.string.reader_lookup_tab_explain), !dictionaryTab, Modifier) {
                         explanationRequested = true; dictionaryTab = false
@@ -321,6 +323,18 @@ fun LearningPopup(
                             externalOverlay -> 12.dp
                             else -> 15.dp
                         })) {
+                        if (needsModelSetup) {
+                            Text(stringResource(R.string.reader_lookup_explanation_failure_configuration),
+                                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { dictionaryTab = true }) {
+                                    Text(stringResource(R.string.reader_lookup_use_offline_dictionary))
+                                }
+                                if (onOpenSettings != null) TextButton(onClick = { speech.stop(); onOpenSettings() }) {
+                                    Text(stringResource(R.string.floating_lookup_open_settings))
+                                }
+                            }
+                        }
                         val meaning = if (dictionaryTab) entry?.meaning.orEmpty() else answer.meaning
                         if (meaning.isNotBlank()) Text(meaning, color = colors.onSurface,
                             fontSize = when {
@@ -403,17 +417,13 @@ fun LearningPopup(
                         }
                         if (dictionaryTab && !loading && entry == null && error == null) Text(
                             stringResource(R.string.reader_lookup_empty_dictionary), style = MaterialTheme.typography.bodyMedium)
-                        error?.let {
+                        error?.takeUnless { needsModelSetup }?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 TextButton(onClick = {
                                     if (dictionaryTab) dictionaryRetry++
                                     else session.retry(context, latestSettings.activeProfileId, latestSettings.model, language)
                                 }, enabled = !loading) { Text(stringResource(R.string.reader_lookup_retry)) }
-                                if (!dictionaryTab && explanationFailure == ExplanationFailureCategory.Configuration &&
-                                    externalOverlay && onOpenSettings != null) {
-                                    TextButton(onClick = { speech.stop(); onOpenSettings() }) { Text(stringResource(R.string.floating_lookup_open_settings)) }
-                                }
                             }
                         }
                         LookupSpeechFailure(playback, speech::dismissFailure)
@@ -442,8 +452,7 @@ fun LearningPopup(
                     expanded -> .97f
                     compactVideo -> .90f
                     landscape -> .82f
-                    dictionaryTab -> .70f
-                    else -> .92f
+                    else -> .86f
                 }
                 val width = when {
                     compactVideo -> 460.dp
@@ -451,7 +460,7 @@ fun LearningPopup(
                     else -> 520.dp
                 }
                 body(modifier.widthIn(max = width)
-                    .fillMaxWidth().heightIn(max = maxHeight * tall))
+                    .fillMaxWidth().height(maxHeight * tall))
             }
         }
     }
@@ -493,7 +502,7 @@ private fun LookupTab(label: String, selected: Boolean, modifier: Modifier, onCl
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
         Box(Modifier.weight(1f, fill = false).heightIn(min = 46.dp), contentAlignment = Alignment.Center) {
             Text(label, style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                fontWeight = FontWeight.Medium,
                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Box(Modifier.fillMaxWidth().height(2.dp).background(

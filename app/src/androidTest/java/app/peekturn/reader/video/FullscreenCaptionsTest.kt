@@ -2,7 +2,6 @@ package app.peekturn.reader.video
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
@@ -20,8 +19,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
@@ -35,13 +32,10 @@ import org.junit.Test
 class FullscreenCaptionsTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun captionsSitNearTheSafeBottomAndClearTheVisibleFooter() {
+    @Test fun landscapeCaptionsClearTheFooterWithOrWithoutControls() {
         val cue = CaptionCue(1, 0, 5_000, "A short sentence.")
         val state = VideoPlaybackState(positionMs = 500, captions = CaptionDocument(
             "video", "en", "en", false, "hash", listOf(cue)))
-        val replayLabel = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-            .targetContext.getString(app.peekturn.reader.R.string.learning_popup_replay_sentence)
-        var replayed: Int? = null
         var controls by mutableStateOf(false)
         var density = 1f
         var safeBottom = 0
@@ -49,8 +43,8 @@ class FullscreenCaptionsTest {
             density = LocalDensity.current.density
             safeBottom = WindowInsets.safeDrawing.getBottom(LocalDensity.current)
             PeekturnTheme {
-                Box(Modifier.height(320.dp).testTag("frame")) {
-                    FullscreenCaptions(state.copy(toolsVisible = controls), onReplay = { replayed = it }) { _, _ -> }
+                Box(Modifier.size(386.dp, 320.dp).testTag("frame")) {
+                    FullscreenCaptions(state.copy(toolsVisible = controls)) { _, _ -> }
                 }
             }
         }
@@ -59,33 +53,29 @@ class FullscreenCaptionsTest {
             val text = compose.onNodeWithText(cue.text).fetchSemanticsNode().boundsInRoot
             return (frame.bottom - text.bottom - safeBottom) / density
         }
-        val replay = compose.onNodeWithContentDescription(replayLabel)
-        replay.assertDoesNotExist()
         val viewingGap = bottomGapDp()
-        assertTrue("Viewing margin: $viewingGap dp", viewingGap in 18f..27f)
+        assertTrue("Caption sits just above the compact footer: $viewingGap dp", viewingGap in 48f..53f)
         compose.runOnIdle { controls = true }
-        replay.performClick()
-        compose.runOnIdle { assertEquals(0, replayed) }
-        val controlsGap = bottomGapDp()
-        assertTrue("Footer clearance: $controlsGap dp", controlsGap in 64f..70f)
+        assertEquals(viewingGap, bottomGapDp(), 1f)
         compose.runOnIdle { controls = false }
         assertEquals(viewingGap, bottomGapDp(), 1f)
     }
 
     @Test fun portraitCaptionSitsJustBelowAWidePictureAndFallsBackForATallPicture() {
-        val cue = CaptionCue(3, 2000, 6000, "A word in context.")
+        val cue = CaptionCue(3, 2000, 6000, "A word in context explains the longer story behind what happened in the next chapter.")
         val state = VideoPlaybackState(positionMs = 3500, captions = CaptionDocument(
             "video", "en", "en", false, "hash", listOf(cue)))
         var aspect by mutableStateOf(16f / 9f)
         var controls by mutableStateOf(false)
         var selected: CaptionSelection? = null
         var density = 1f
+        var safeBottom = 0
         compose.setContent {
             density = LocalDensity.current.density
+            safeBottom = WindowInsets.safeDrawing.getBottom(LocalDensity.current)
             PeekturnTheme {
                 Box(Modifier.size(300.dp, 560.dp).testTag("portrait-frame")) {
-                    FullscreenCaptions(state.copy(aspectRatio = aspect, toolsVisible = controls),
-                        onReplay = {}) { _, word -> selected = word }
+                    FullscreenCaptions(state.copy(aspectRatio = aspect, toolsVisible = controls)) { _, word -> selected = word }
                 }
             }
         }
@@ -99,8 +89,10 @@ class FullscreenCaptionsTest {
             assertEquals(widePictureBottom + 13 * density, text.top, 2f)
         }
         assertBelowPicture()
+        val viewingBounds = sentence.fetchSemanticsNode().boundsInRoot
         compose.runOnIdle { controls = true }
         assertBelowPicture()
+        assertEquals(viewingBounds, sentence.fetchSemanticsNode().boundsInRoot)
         compose.onNodeWithText("00:02").assertDoesNotExist()
         val layouts = mutableListOf<TextLayoutResult>()
         sentence.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
@@ -112,8 +104,9 @@ class FullscreenCaptionsTest {
         }
         val text = sentence.fetchSemanticsNode().boundsInRoot
         val pictureHeight = minOf(frame.height, frame.width / aspect)
-        val margin = (pictureHeight * .09f).coerceIn(12 * density, 64 * density)
-        assertEquals(frame.center.y + pictureHeight / 2 - margin - 5 * density, text.bottom, 2f)
+        val pictureBottomMargin = (frame.height - pictureHeight) / 2 + (pictureHeight * .09f).coerceIn(12 * density, 64 * density)
+        val bottomMargin = maxOf(pictureBottomMargin, safeBottom + 64 * density)
+        assertEquals(frame.bottom - bottomMargin - 5 * density, text.bottom, 2f)
     }
 
     @Test fun longLargeCaptionsScrollInTheBandAboveTheFooter() {
@@ -127,7 +120,7 @@ class FullscreenCaptionsTest {
             inset = WindowInsets.safeDrawing.getBottom(LocalDensity.current)
             PeekturnTheme {
                 Box(Modifier.size(300.dp, 560.dp).testTag("frame")) {
-                    FullscreenCaptions(state, FullscreenCaptionSize.LARGE, onReplay = {}) { _, _ -> }
+                    FullscreenCaptions(state, FullscreenCaptionSize.LARGE) { _, _ -> }
                 }
             }
         }
@@ -151,7 +144,7 @@ class FullscreenCaptionsTest {
         compose.setContent {
             PeekturnTheme {
                 Box(if (portrait) Modifier.size(280.dp, 480.dp) else Modifier.size(300.dp, 240.dp)) {
-                    FullscreenCaptions(state, size, onReplay = {}) { _, _ -> }
+                    FullscreenCaptions(state, size) { _, _ -> }
                 }
             }
         }
@@ -179,13 +172,14 @@ class FullscreenCaptionsTest {
                 Box(Modifier.size(386.dp, 320.dp).testTag("landscape-frame")) {
                     FullscreenCaptions(VideoPlaybackState(positionMs = 500, toolsVisible = controls,
                         captions = CaptionDocument("video", "en", "en", false, "hash", listOf(cue))),
-                        size = FullscreenCaptionSize.SMALL, onReplay = {}) { _, word -> selected = word }
+                        size = FullscreenCaptionSize.SMALL) { _, word -> selected = word }
                 }
             }
         }
         val frame = compose.onNodeWithTag("landscape-frame").fetchSemanticsNode().boundsInRoot
         val bottomEdges = mutableMapOf<Boolean, Float>()
         for (sentence in listOf(short, long)) {
+            var viewingBounds: androidx.compose.ui.geometry.Rect? = null
             for (showControls in listOf(false, true)) {
                 compose.runOnIdle { cue = sentence; controls = showControls }
                 val text = compose.onNodeWithText(sentence.text, useUnmergedTree = true)
@@ -195,6 +189,8 @@ class FullscreenCaptionsTest {
                 val bounds = text.fetchSemanticsNode().boundsInRoot
                 assertEquals(TextAlign.Center, layout.layoutInput.style.textAlign)
                 assertEquals(frame.center.x, bounds.center.x, 2f)
+                if (showControls) assertEquals(viewingBounds, bounds)
+                else viewingBounds = bounds
                 if (sentence == short) bottomEdges[showControls] = bounds.bottom
                 else assertEquals(bottomEdges.getValue(showControls), bounds.bottom, 2f)
                 assertTrue(bounds.width <= frame.width * .82f)

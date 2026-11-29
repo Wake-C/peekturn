@@ -40,12 +40,14 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +63,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import app.peekturn.reader.MainActivity
 import app.peekturn.reader.R
 import app.peekturn.reader.ui.PeekturnIcons
 import app.peekturn.reader.ui.PeekturnIconButton
@@ -81,8 +84,9 @@ import kotlinx.coroutines.launch
 
 private val VideoScrim = Color.Black.copy(alpha = 0.68f)
 private val CaptionScrim = Color.Black.copy(alpha = 0.66f)
-private val LandscapeTransportSize = 76.dp
-private val LandscapeFooterHeight = 56.dp
+private val FullscreenPlaySize = 64.dp
+private val FullscreenFooterHeight = 56.dp
+private val LandscapeFullscreenFooterHeight = 48.dp
 private val CaptionControlsGap = 8.dp
 // Two 48dp touch rows; the system navigation inset is added separately.
 internal val PortraitToolsHeight = 96.dp
@@ -206,6 +210,7 @@ internal fun VideoScreen(
         VideoSettingsSheet(
             state = state,
             captionSize = settings.fullscreenCaptionSize,
+            compactCaption = LocalWindowInfo.current.containerDpSize.height < 360.dp,
             vm = vm,
             onDismiss = { settingsOpen = false },
             downloadState = downloads[state.item?.id],
@@ -235,6 +240,7 @@ internal fun VideoScreen(
 
     val lookup = state.lookup
     if (lookup != null) {
+        val context = LocalContext.current
         key(lookup.context) {
             LearningPopup(
                 context = lookup.context,
@@ -249,6 +255,10 @@ internal fun VideoScreen(
                 onReplay = if (state.phase == VideoPhase.Ready) vm::replayLookupCue else null,
                 onDictionaryFailure = vm::recordDictionaryFailure,
                 placement = if (landscape) LearningPopupPlacement.Center else LearningPopupPlacement.Bottom,
+                onOpenSettings = {
+                    // Leaving the player closes the lookup and keeps playback paused.
+                    context.startActivity(MainActivity.modelSettingsIntent(context).setFlags(0))
+                },
                 onReadableContent = { readable -> vm.onLookupReadable(lookup.context, readable) }
             )
         }
@@ -383,7 +393,7 @@ private fun FullscreenPlayer(
                 PlayerSurface(player, Modifier.matchParentSize())
                 if (state.awaitingFirstFrame) OpeningPicture(state, Modifier.matchParentSize())
                 FullscreenPictureGestures(window, vm::toggleTools, vm::seekBy, Modifier.matchParentSize())
-                FullscreenCaptions(state, captionSize, vm::playCue, vm::openLookup)
+                FullscreenCaptions(state, captionSize, vm::openLookup)
                 if (state.toolsVisible) {
                     FullscreenChrome(
                         state = state,
@@ -568,17 +578,26 @@ private fun FailureContent(
     } else {
         modifier.fillMaxWidth().padding(24.dp)
     }
-    Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (cues.isEmpty()) Spacer(Modifier.weight(1f))
+    val recovery: @Composable () -> Unit = {
         if (state.audioOnly && !state.audioAvailable && kind == VideoFailureKind.Unsupported) {
             Text(stringResource(R.string.video_ui_audio_unavailable))
             TextButton(onClick = { vm.setAudioOnly(false) }) { Text(stringResource(R.string.video_ui_watch_video)) }
         } else {
-            FailureMessage(kind, vm.recoveryVideoLink(), vm::retryLoad)
+            FailureMessage(kind, vm.recoveryVideoLink(), showSource = state.item?.title.isNullOrBlank(), onRetry = vm::retryLoad)
         }
-        if (cues.isEmpty()) {
-            Spacer(Modifier.weight(1f))
-        } else {
+    }
+    if (cues.isEmpty()) {
+        BoxWithConstraints(frame, contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                content = { recovery() }
+            )
+        }
+    } else {
+        Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
+            recovery()
             val document = state.captions
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
@@ -609,36 +628,50 @@ private fun FailureContent(
 }
 
 @Composable
-internal fun FailureMessage(kind: VideoFailureKind, link: VideoLink?, onRetry: () -> Unit) {
+internal fun FailureMessage(
+    kind: VideoFailureKind,
+    link: VideoLink?,
+    showSource: Boolean = true,
+    onRetry: () -> Unit
+) {
     val context = LocalContext.current
     val verify = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) onRetry()
     }
-    Text(
-        stringResource(videoFailureMessage(kind)),
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onBackground
-    )
-    if (kind != VideoFailureKind.InvalidLink) {
-        Spacer(Modifier.height(8.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (kind == VideoFailureKind.SignInRequired && link != null) {
-                Button(onClick = { openYouTubePage(context, link.watchUri()) },
-                    modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.video_ui_open_youtube))
-                }
-            } else if (kind == VideoFailureKind.Verification && link != null) {
-                TextButton(
-                    onClick = {
-                        verify.launch(Intent(context, VideoVerificationActivity::class.java).apply {
-                            data = link.watchUri()
-                        })
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text(stringResource(R.string.video_ui_verify_youtube)) }
+    val externalSignIn = kind == VideoFailureKind.SignInRequired && link != null
+    Surface(
+        modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.video_ui_playback_failure_title), style = MaterialTheme.typography.titleMedium)
+            if (link != null && showSource) {
+                Text("youtu.be/${link.videoId}", style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.video_ui_retry))
+            Text(stringResource(videoFailureMessage(kind)), style = MaterialTheme.typography.bodyMedium)
+            if (kind != VideoFailureKind.InvalidLink) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (link != null && externalSignIn) {
+                        Button(onClick = { openYouTubePage(context, link.watchUri()) },
+                            modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.video_ui_open_youtube))
+                        }
+                    } else if (link != null && kind == VideoFailureKind.Verification) {
+                        Button(
+                            onClick = {
+                                verify.launch(Intent(context, VideoVerificationActivity::class.java).apply {
+                                    data = link.watchUri()
+                                })
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) { Text(stringResource(R.string.video_ui_verify_youtube)) }
+                    }
+                    TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(if (externalSignIn) R.string.video_ui_retry_here else R.string.video_ui_retry))
+                    }
+                }
             }
         }
     }
@@ -741,7 +774,8 @@ private fun FullscreenChrome(
 ) {
     // One full-screen layer: the transport is centered against the screen itself, not against the
     // unequal space left between the top and bottom chrome.
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val footerHeight = if (maxHeight > maxWidth) FullscreenFooterHeight else LandscapeFullscreenFooterHeight
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
             VideoTopBar(
                 title = state.item?.title.orEmpty(),
@@ -767,7 +801,7 @@ private fun FullscreenChrome(
                 enabled = previousCueIndex(state.displayedCues, state.positionMs) != null,
                 onDark = true
             ) { vm.previousCue() }
-            PlayButton(state, vm::togglePlay, size = LandscapeTransportSize, overlay = true)
+            PlayButton(state, vm::togglePlay, size = FullscreenPlaySize, overlay = true)
             CueButton(
                 PeekturnIcons.Next,
                 stringResource(R.string.video_ui_next_subtitle),
@@ -779,16 +813,23 @@ private fun FullscreenChrome(
             Modifier.fillMaxWidth()
                 .align(Alignment.BottomCenter)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-                .heightIn(min = LandscapeFooterHeight)
+                .height(footerHeight)
                 .background(VideoScrim)
-                .padding(horizontal = 20.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             TimeText(state.positionMs, state.durationMs, color = Color.White)
-            Spacer(Modifier.width(12.dp))
-            Box(Modifier.weight(1f)) { SeekBar(state, vm::seekTo, light = true) }
-            Spacer(Modifier.width(12.dp))
-            SpeedControl(state.speed, vm::setSpeed, light = true)
+            Box(Modifier.weight(1f)) { SeekBar(state, vm::seekTo, light = true, compact = true) }
+            val cues = state.displayedCues
+            if (cues.isNotEmpty()) {
+                val current = activeCueIndex(cues, state.positionMs)
+                IconButton(onClick = { current?.let(vm::playCue) }, enabled = current != null, modifier = Modifier.size(48.dp)) {
+                    Icon(PeekturnIcons.Replay, stringResource(R.string.learning_popup_replay_sentence),
+                        Modifier.size(20.dp), tint = Color.White.copy(alpha = if (current != null) 1f else .32f))
+                }
+            }
+            SpeedControl(state.speed, vm::setSpeed, light = true, compact = true)
         }
     }
 }
@@ -832,8 +873,9 @@ private fun SeekBar(
     val enabled = duration > 0L
     val value = (scrub ?: state.positionMs.toFloat()).coerceIn(0f, duration.coerceAtLeast(1L).toFloat())
     val interaction = remember { MutableInteractionSource() }
+    val thumbColor = if (light) Color.White else MaterialTheme.colorScheme.onSurface
     val colors = SliderDefaults.colors(
-        thumbColor = if (light) Color.White else MaterialTheme.colorScheme.onSurface,
+        thumbColor = thumbColor,
         activeTrackColor = if (light) Color.White else MaterialTheme.colorScheme.onSurface,
         inactiveTrackColor = if (light) Color.White.copy(alpha = 0.28f) else MaterialTheme.colorScheme.outlineVariant
     )
@@ -852,8 +894,7 @@ private fun SeekBar(
         thumb = {
             // Fill the bounded touch row so Material's thumb slot cannot top-align the circle.
             if (compact) Box(Modifier.width(10.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(10.dp).background(
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f), CircleShape))
+                Box(Modifier.size(10.dp).background(thumbColor.copy(alpha = if (enabled) 1f else 0.38f), CircleShape))
             } else SliderDefaults.Thumb(interactionSource = interaction, colors = colors, enabled = enabled)
         },
         track = { slider ->
@@ -918,13 +959,14 @@ private fun CueButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier.size(48.dp)
-            .then(if (onDark) Modifier.background(VideoScrim, CircleShape) else Modifier)
     ) {
-        Icon(
-            icon,
-            contentDescription = description,
-            tint = if (enabled) base else base.copy(alpha = 0.32f)
-        )
+        Box(
+            Modifier.then(if (onDark) Modifier.size(34.dp).background(VideoScrim, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = description, modifier = Modifier.size(if (onDark) 20.dp else 24.dp),
+                tint = if (enabled) base else base.copy(alpha = 0.32f))
+        }
     }
 }
 
@@ -1174,7 +1216,6 @@ private fun CaptionFailure(text: String, onRetry: () -> Unit, modifier: Modifier
 internal fun FullscreenCaptions(
     state: VideoPlaybackState,
     size: FullscreenCaptionSize = FullscreenCaptionSize.MEDIUM,
-    onReplay: (Int) -> Unit,
     onLookup: (Int, CaptionSelection) -> Unit
 ) {
     val cues = state.displayedCues
@@ -1190,22 +1231,23 @@ internal fun FullscreenCaptions(
         val direction = LocalLayoutDirection.current
         val horizontalInsets = if (portrait) Modifier.windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Horizontal))
         else Modifier.padding(horizontal = maxOf(safePadding.calculateLeftPadding(direction), safePadding.calculateRightPadding(direction)))
-        val footer = safeBottom + LandscapeFooterHeight + CaptionControlsGap
+        // Reserve the same space for chrome whether it is currently visible or hidden.
+        val footer = safeBottom + if (portrait) {
+            FullscreenFooterHeight + CaptionControlsGap
+        } else {
+            LandscapeFullscreenFooterHeight
+        }
         val captionWidth = if (portrait) 760.dp else minOf(680.dp, maxWidth * .82f)
-        val compact = maxHeight < 360.dp
-        val fontSize = (if (compact) 16.sp else 19.sp) * size.scale
-        val lineHeight = (if (compact) 19.sp else 26.sp) * size.scale
+        val captionStyle = fullscreenCaptionStyle(size, compact = maxHeight < 360.dp)
 
         // PlayerView uses FIT and centers the decoded picture in this same viewport.
         val pictureHeight = minOf(maxHeight, maxWidth / state.aspectRatio)
         val bottomBand = (maxHeight - pictureHeight) / 2
-        val bottomClearance = if (state.toolsVisible) footer else safeBottom + 12.dp
-        val transportEnd = maxHeight / 2 + LandscapeTransportSize / 2 + CaptionControlsGap
-        val bandStart = maxOf(maxHeight - bottomBand + 8.dp, if (state.toolsVisible) transportEnd else 0.dp)
-        val bandSpace = maxHeight - bandStart - bottomClearance
-        val line = with(LocalDensity.current) { lineHeight.toDp() }
-        val minimumBand = maxOf(line, if (state.toolsVisible) 40.dp else 0.dp) + 10.dp
-        val belowPicture = portrait && bandSpace >= minimumBand
+        val transportEnd = maxHeight / 2 + FullscreenPlaySize / 2 + CaptionControlsGap
+        val bandStart = maxOf(maxHeight - bottomBand + 8.dp, transportEnd)
+        val bandSpace = maxHeight - bandStart - footer
+        val line = with(LocalDensity.current) { captionStyle.lineHeight.toDp() }
+        val belowPicture = portrait && bandSpace >= line + 10.dp
         val position: Modifier
         val captionHeight: Dp
         if (belowPicture) {
@@ -1213,14 +1255,10 @@ internal fun FullscreenCaptions(
             position = Modifier.align(Alignment.TopCenter).padding(top = bandStart)
             captionHeight = bandSpace
         } else {
-            val bottom = when {
-                portrait -> maxOf(bottomBand + (pictureHeight * .09f).coerceIn(12.dp, 64.dp), bottomClearance)
-                state.toolsVisible -> footer
-                else -> safeBottom + ((maxHeight - safeBottom) * .065f).coerceIn(16.dp, 36.dp)
-            }
+            val bottom = if (portrait) maxOf(bottomBand + (pictureHeight * .09f).coerceIn(12.dp, 64.dp), footer)
+                else footer
             position = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom)
-            captionHeight = if (portrait && !state.toolsVisible) maxHeight * .26f
-                else (maxHeight / 2 - LandscapeTransportSize / 2 - CaptionControlsGap - bottom).coerceAtLeast(1.dp)
+            captionHeight = (maxHeight - transportEnd - bottom).coerceAtLeast(1.dp)
         }
         Surface(
             modifier = position
@@ -1235,37 +1273,28 @@ internal fun FullscreenCaptions(
         ) {
             // Long cues scroll within the space below the central transport.
             key(state.selectedTrackId, cue.id, cue.text) {
-                Row(
-                    Modifier.padding(horizontal = 14.dp, vertical = if (portrait) 5.dp else 2.dp)
-                        .then(if (portrait) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    if (state.toolsVisible) Spacer(Modifier.width(40.dp))
-                    CaptionText(
-                        cue = cue,
-                        selected = selection,
-                        highlight = Color.White.copy(alpha = 0.24f),
-                        color = Color.White,
-                        fontSize = fontSize,
-                        lineHeight = lineHeight,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f, fill = false)
-                            .align(if (belowPicture) Alignment.Top else Alignment.Bottom)
-                            .then(if (!portrait) Modifier.verticalScroll(rememberScrollState()) else Modifier),
-                        onLookup = { onLookup(cue.id, it) },
-                        onBlankTap = null
-                    )
-                    if (state.toolsVisible) {
-                        IconButton(onClick = { onReplay(index) }, modifier = Modifier.size(40.dp)) {
-                            Icon(PeekturnIcons.Replay, stringResource(R.string.learning_popup_replay_sentence),
-                                Modifier.size(20.dp))
-                        }
-                    }
-                }
+                CaptionText(
+                    cue = cue,
+                    selected = selection,
+                    highlight = Color.White.copy(alpha = 0.24f),
+                    color = Color.White,
+                    fontSize = captionStyle.fontSize,
+                    lineHeight = captionStyle.lineHeight,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = if (portrait) 5.dp else 2.dp)
+                        .verticalScroll(rememberScrollState()),
+                    onLookup = { onLookup(cue.id, it) },
+                    onBlankTap = null
+                )
             }
         }
     }
 }
+
+private fun fullscreenCaptionStyle(size: FullscreenCaptionSize, compact: Boolean) = TextStyle(
+    fontSize = (if (compact) 16.sp else 19.sp) * size.scale,
+    lineHeight = (if (compact) 19.sp else 26.sp) * size.scale
+)
 
 /**
  * One caption line. Tap resolves the word under the finger and looks it up; a blank tap seeks only
@@ -1422,6 +1451,7 @@ private fun CaptionText(
 private fun VideoSettingsSheet(
     state: VideoPlaybackState,
     captionSize: FullscreenCaptionSize,
+    compactCaption: Boolean,
     vm: VideoViewModel,
     onDismiss: () -> Unit,
     onReadingAppearance: (() -> Unit)? = null,
@@ -1470,6 +1500,19 @@ private fun VideoSettingsSheet(
                         }))
                     }
                 }
+            }
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = Color(0xFF202124),
+                contentColor = Color.White
+            ) {
+                Text(
+                    stringResource(R.string.video_ui_caption_size_preview),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    style = fullscreenCaptionStyle(captionSize, compactCaption),
+                    textAlign = TextAlign.Center
+                )
             }
             if (state.captionSizeSaveFailed) Text(stringResource(R.string.video_ui_caption_size_save_failed),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)

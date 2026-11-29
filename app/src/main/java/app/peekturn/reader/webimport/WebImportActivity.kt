@@ -51,12 +51,45 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+internal enum class ImportPageAction(val label: Int) {
+    Import(R.string.web_import_action),
+    Check(R.string.web_import_check_article),
+    Reload(R.string.web_import_retry_page)
+}
+
 internal data class ImportUi(
     val title: String = "",
     val status: Int = R.string.web_import_loading,
-    val canImport: Boolean = false,
-    val working: Boolean = false
-)
+    val action: ImportPageAction? = null,
+    val working: Boolean = false,
+    val mainFrameFailed: Boolean = false
+) {
+    fun pageFailed(status: Int, canReload: Boolean): ImportUi = copy(
+        status = status,
+        action = if (canReload) ImportPageAction.Reload else null,
+        working = false,
+        mainFrameFailed = true
+    )
+
+    fun pageInspected(decision: CaptureDecision?): ImportUi {
+        if (mainFrameFailed) return this
+        if (decision == CaptureDecision.Import) {
+            return copy(status = R.string.web_import_ready, action = ImportPageAction.Import, working = false)
+        }
+        val reason = (decision as? CaptureDecision.Refuse)?.reason
+        return copy(
+            status = when (reason) {
+                CaptureRefusal.ERROR_PAGE -> R.string.web_import_error_page
+                CaptureRefusal.SIGN_IN_REQUIRED -> R.string.web_import_sign_in
+                CaptureRefusal.PREVIEW_ONLY -> R.string.web_import_preview_only
+                CaptureRefusal.NO_ARTICLE -> R.string.web_import_no_article
+                null -> R.string.web_import_not_ready
+            },
+            action = if (reason == CaptureRefusal.ERROR_PAGE) null else ImportPageAction.Check,
+            working = false
+        )
+    }
+}
 
 /**
  * Hosts the interactive import browser. It owns no conversion logic: the vendored converter runs
@@ -111,7 +144,14 @@ class WebImportActivity : AppCompatActivity() {
                 WebImportScreen(
                     ui = ui,
                     onClose = { finish() },
-                    onImport = { importPage() },
+                    onAction = {
+                        when (ui.action) {
+                            ImportPageAction.Import -> importPage()
+                            ImportPageAction.Check -> checkPage()
+                            ImportPageAction.Reload -> webView?.reload()
+                            null -> Unit
+                        }
+                    },
                     createWebView = { context -> createWebView(context, url, direct) }
                 )
             }
@@ -165,19 +205,18 @@ class WebImportActivity : AppCompatActivity() {
                 injecting = false
                 converterWaiters.clear()
                 offeredFullArticle = null
-                ui = ui.copy(status = R.string.web_import_loading, canImport = false, working = false)
+                ui = ImportUi()
             }
 
             override fun onPageFinished(view: WebView, pageUrl: String?) {
-                if (pageUrl == null || pageUrl == "about:blank") return
+                if (pageUrl == null || pageUrl == "about:blank" || ui.mainFrameFailed) return
                 val shouldAutoStart = autoStartOnLoad
                 autoStartOnLoad = false
-                ui = ui.copy(status = R.string.web_import_loading, canImport = false, working = false)
-                val generation = pageGeneration
-                injectConverter(generation) {
-                    if (generation != pageGeneration) return@injectConverter
-                    ui = ui.copy(canImport = true, working = false, status = R.string.web_import_ready)
-                    if (shouldAutoStart) awaitArticleAndImport(automatic = true)
+                if (shouldAutoStart) {
+                    val generation = pageGeneration
+                    injectConverter(generation) { awaitArticleAndImport(automatic = true) }
+                } else {
+                    checkPage()
                 }
             }
 
@@ -185,13 +224,18 @@ class WebImportActivity : AppCompatActivity() {
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) {
                     graph.developerLog.recordFailure("web-import", "webview-${error.errorCode}")
+                    onMainFrameFailure(R.string.web_import_load_failed, canReload = true)
                 }
             }
 
             /** An error page is a failed import target; only the status code is recorded. */
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
                 if (request.isForMainFrame) {
-                    graph.developerLog.recordFailure("web-import", "http-${errorResponse.statusCode}")
+                    val status = errorResponse.statusCode
+                    graph.developerLog.recordFailure("web-import", "http-$status")
+                    val retryable = status == 408 || status == 429 || status in 500..599
+                    val message = if (retryable) R.string.web_import_load_failed else R.string.web_import_error_page
+                    onMainFrameFailure(message, canReload = retryable)
                 }
             }
         }
@@ -220,6 +264,16 @@ class WebImportActivity : AppCompatActivity() {
             }
         }
         return view
+    }
+
+    private fun onMainFrameFailure(status: Int, canReload: Boolean) {
+        readinessJob?.cancel()
+        // WebView can still finish a main-frame error page. Invalidate background callbacks so
+        // only a fresh navigation can make import available again.
+        pageGeneration++
+        converterWaiters.clear()
+        autoStartOnLoad = false
+        ui = ui.pageFailed(status, canReload)
     }
 
     private data class Fetched(val html: String, val url: String)
@@ -330,7 +384,7 @@ class WebImportActivity : AppCompatActivity() {
     private fun awaitArticleAndImport(automatic: Boolean) {
         readinessJob?.cancel()
         readinessJob = lifecycleScope.launch {
-            ui = ui.copy(working = true, canImport = false, status = R.string.web_import_extracting)
+            ui = ui.copy(working = true, action = null, status = R.string.web_import_extracting)
             val started = SystemClock.elapsedRealtime()
             val deadline = started + if (automatic) AUTO_READY_TIMEOUT_MS else MANUAL_READY_TIMEOUT_MS
             var readySince = 0L
@@ -398,19 +452,34 @@ class WebImportActivity : AppCompatActivity() {
         // A new attempt gets fresh transfer state and its own token, so a retry after a failure works.
         val token = UUID.randomUUID().toString()
         bridge?.beginSession(token)
-        ui = ui.copy(working = true, status = R.string.web_import_extracting, canImport = false)
+        ui = ui.copy(working = true, status = R.string.web_import_extracting, action = null)
         webView?.evaluateJavascript("window.__peekturnToken = '$token'", null)
         webView?.evaluateJavascript("window.PeekturnImport && window.PeekturnImport.start()", null)
     }
 
-    private fun importPage() {
-        if (ui.working) return
+    private fun checkPage() {
         readinessJob?.cancel()
-        ui = ui.copy(working = true, status = R.string.web_import_extracting, canImport = false)
+        val generation = pageGeneration
+        ui = ui.copy(status = R.string.web_import_checking, action = null, working = false)
+        injectConverter(generation) {
+            readinessJob = lifecycleScope.launch {
+                val probe = readPageProbe()
+                if (generation == pageGeneration) {
+                    ui = ui.pageInspected(probe?.let { reviewArticleCapture(it.sample) })
+                }
+            }
+        }
+    }
+
+    private fun importPage() {
+        if (ui.working || ui.mainFrameFailed) return
+        readinessJob?.cancel()
+        ui = ui.copy(working = true, status = R.string.web_import_extracting, action = null)
         injectConverter(pageGeneration) { awaitArticleAndImport(automatic = false) }
     }
 
     private fun showStatus(code: String) {
+        if (ui.mainFrameFailed) return
         val status = when (code) {
             "extracting" -> R.string.web_import_extracting
             "building" -> R.string.web_import_building
@@ -418,10 +487,11 @@ class WebImportActivity : AppCompatActivity() {
             else -> return
         }
         Log.i("PeekturnWebImport", "status=$code")
-        ui = ui.copy(status = status, working = true, canImport = false)
+        ui = ui.copy(status = status, working = true, action = null)
     }
 
     private fun showCaptureFailure(decision: CaptureDecision?) {
+        if (ui.mainFrameFailed) return
         val reason = (decision as? CaptureDecision.Refuse)?.reason
         if (reason != null &&
             reason != CaptureRefusal.ERROR_PAGE &&
@@ -429,15 +499,8 @@ class WebImportActivity : AppCompatActivity() {
         ) {
             return
         }
-        val status = when (reason) {
-            CaptureRefusal.ERROR_PAGE -> R.string.web_import_error_page
-            CaptureRefusal.SIGN_IN_REQUIRED -> R.string.web_import_sign_in
-            CaptureRefusal.PREVIEW_ONLY -> R.string.web_import_preview_only
-            CaptureRefusal.NO_ARTICLE -> R.string.web_import_no_article
-            null -> R.string.web_import_not_ready
-        }
         graph.developerLog.recordFailure("web-import", "convert")
-        ui = ui.copy(status = status, working = false, canImport = true)
+        ui = ui.pageInspected(decision)
     }
 
     /**
@@ -450,12 +513,13 @@ class WebImportActivity : AppCompatActivity() {
         reloadedForInteraction = true
         directLoaded = false
         autoStartOnLoad = false
-        ui = ui.copy(status = R.string.web_import_loading, working = false, canImport = false)
+        ui = ui.copy(status = R.string.web_import_loading, working = false, action = null)
         webView?.loadUrl(page)
         return true
     }
 
     private fun showFailure(code: String, cause: Throwable? = null) {
+        if (ui.mainFrameFailed) return
         val knownCode = CaptureRefusal.entries.firstOrNull { it.code == code }?.code ?: "failed"
         Log.w("PeekturnWebImport", "Conversion declined: $knownCode")
         readinessJob?.cancel()
@@ -470,7 +534,7 @@ class WebImportActivity : AppCompatActivity() {
                 followedFullArticle = true
                 directLoaded = false
                 autoStartOnLoad = true
-                ui = ui.copy(status = R.string.web_import_loading, working = false, canImport = false)
+                ui = ui.copy(status = R.string.web_import_loading, working = false, action = null)
                 webView?.loadUrl(target)
                 return
             }
@@ -478,19 +542,15 @@ class WebImportActivity : AppCompatActivity() {
         // A direct fetch has no login session. Hand the same address back to the interactive browser
         // once, so an account wall can be passed by hand instead of ending in a dead end.
         if (needsFullPage && fallBackToInteractivePage()) return
-        val status = when (knownCode) {
-            CaptureRefusal.ERROR_PAGE.code -> R.string.web_import_error_page
-            CaptureRefusal.SIGN_IN_REQUIRED.code -> R.string.web_import_sign_in
-            CaptureRefusal.PREVIEW_ONLY.code -> R.string.web_import_preview_only
-            CaptureRefusal.NO_ARTICLE.code -> R.string.web_import_no_article
-            else -> R.string.web_import_failed
-        }
         graph.developerLog.recordFailure("web-import", "convert", cause)
-        ui = ui.copy(status = status, working = false, canImport = true)
+        val reason = CaptureRefusal.entries.firstOrNull { it.code == knownCode }
+        ui = if (reason != null) ui.pageInspected(CaptureDecision.Refuse(reason))
+        else ui.copy(status = R.string.web_import_failed, working = false, action = ImportPageAction.Check)
     }
 
     private fun saveAndImport(bytes: ByteArray, name: String) {
-        ui = ui.copy(working = true, status = R.string.web_import_saving, canImport = false)
+        if (ui.mainFrameFailed) return
+        ui = ui.copy(working = true, status = R.string.web_import_saving, action = null)
         lifecycleScope.launch {
             val file = File(cacheDir, "webimport-${System.currentTimeMillis()}.epub")
             try {
@@ -504,7 +564,7 @@ class WebImportActivity : AppCompatActivity() {
                     graph.developerLog.recordFailure("web-import", "convert", e)
                 }
                 file.delete()
-                ui = ui.copy(status = R.string.web_import_failed, working = false, canImport = true)
+                ui = ui.copy(status = R.string.web_import_failed, working = false, action = ImportPageAction.Check)
             }
         }
     }
@@ -553,7 +613,7 @@ class WebImportActivity : AppCompatActivity() {
 private fun WebImportScreen(
     ui: ImportUi,
     onClose: () -> Unit,
-    onImport: () -> Unit,
+    onAction: () -> Unit,
     createWebView: (Context) -> WebView
 ) {
     Scaffold(
@@ -579,9 +639,11 @@ private fun WebImportScreen(
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(12.dp))
-                    Button(onClick = onImport, enabled = ui.canImport && !ui.working) {
-                        Text(stringResource(R.string.web_import_action))
+                    ui.action?.let { action ->
+                        Spacer(Modifier.width(12.dp))
+                        Button(onClick = onAction, enabled = !ui.working) {
+                            Text(stringResource(action.label))
+                        }
                     }
                 }
             }

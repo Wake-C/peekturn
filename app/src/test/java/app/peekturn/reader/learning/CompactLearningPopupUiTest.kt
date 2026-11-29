@@ -219,7 +219,7 @@ class CompactLearningPopupUiTest {
         }
     }
 
-    @Test fun externalConfigurationFailureOffersSettingsWithoutReplacingDictionaryOrRetry() {
+    @Test fun externalConfigurationFailureOffersOfflineDictionaryAndSettingsWithoutRetry() {
         val session = LearningSession(source = ExplanationSource { _, _, _ ->
             flowOf(ExplanationEvent.Failure("fixture config failure", ExplanationFailureCategory.Configuration))
         })
@@ -234,12 +234,43 @@ class CompactLearningPopupUiTest {
                 }
             }
             compose.waitUntil(5_000) { session.state.value.failure == ExplanationFailureCategory.Configuration }
-            compose.onNodeWithText(label(R.string.reader_lookup_retry)).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(label(R.string.reader_lookup_retry)).assertDoesNotExist()
             compose.onNodeWithText(label(R.string.floating_lookup_open_settings))
                 .performScrollTo().assertIsDisplayed().performClick()
             compose.runOnIdle { assertEquals(1, opened) }
-            compose.onNodeWithText(label(R.string.reader_lookup_tab_dictionary)).performClick()
+            compose.onNodeWithText(label(R.string.reader_lookup_use_offline_dictionary))
+                .performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithText(label(R.string.reader_lookup_tab_dictionary)).assertIsSelected()
             compose.onNodeWithText(label(R.string.floating_lookup_open_settings)).assertDoesNotExist()
+        } finally {
+            compose.runOnIdle { session.close(); speech.shutdown() }
+        }
+    }
+
+    @Test fun lookupTabsStayInPlaceAcrossExplainAndDictionary() {
+        val session = LearningSession(source = ExplanationSource { _, _, _ ->
+            flowOf(ExplanationEvent.Failure("fixture config failure", ExplanationFailureCategory.Configuration))
+        })
+        val speech = PronunciationPlayer(context)
+        try {
+            compose.setContent {
+                ShortLandscape {
+                    LearningPopup(lookup, AppSettings(), session, OfflineDictionary(context), speech,
+                        language = ExplanationLanguage.English, onClose = {}, onCancel = {},
+                        placement = LearningPopupPlacement.Center)
+                }
+            }
+            compose.waitUntil(5_000) { session.state.value.failure == ExplanationFailureCategory.Configuration }
+            val explain = compose.onNodeWithText(label(R.string.reader_lookup_tab_explain))
+            val dictionary = compose.onNodeWithText(label(R.string.reader_lookup_tab_dictionary))
+            val initialExplain = explain.fetchSemanticsNode().boundsInRoot
+            val initialDictionary = dictionary.fetchSemanticsNode().boundsInRoot
+            dictionary.performClick().assertIsSelected()
+            compose.waitForIdle()
+            assertEquals(initialExplain, explain.fetchSemanticsNode().boundsInRoot)
+            assertEquals(initialDictionary, dictionary.fetchSemanticsNode().boundsInRoot)
+            explain.performClick().assertIsSelected()
+            assertEquals(initialDictionary, dictionary.fetchSemanticsNode().boundsInRoot)
         } finally {
             compose.runOnIdle { session.close(); speech.shutdown() }
         }

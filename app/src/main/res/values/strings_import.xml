@@ -8,8 +8,12 @@
     <string name="web_import_title">Import article</string>
     <string name="web_import_close">Close</string>
     <string name="web_import_loading">Loading page…</string>
-    <string name="web_import_ready">Ready to import</string>
+    <string name="web_import_checking">Looking for article text…</string>
+    <string name="web_import_ready">Article text found</string>
     <string name="web_import_action">Import this page</string>
+    <string name="web_import_check_article">Check for article text</string>
+    <string name="web_import_retry_page">Reload page</string>
+    <string name="web_import_load_failed">The page couldn’t load. Check your connection or reload the page.</string>
     <string name="web_import_extracting">Reading the article…</string>
     <string name="web_import_building">Building the book…</string>
     <string name="web_import_saving">Saving…</string>

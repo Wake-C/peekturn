@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import app.peekturn.reader.R
 
@@ -27,15 +28,20 @@ private val appearanceThemes = listOf(
 /** One direct, accessible theme picker shared by reading and Settings. Palette values stay owned by Theme.kt. */
 @Composable
 internal fun ThemeChoices(selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    val fontScale = LocalDensity.current.fontScale
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val labelStyle = MaterialTheme.typography.labelSmall
+    val themes = appearanceThemes.map { (id, label) -> id to stringResource(label) }
+    val longestWord = themes.maxOf { (_, label) ->
+        label.split(' ').maxOf { measurer.measure(it, style = labelStyle, maxLines = 1).size.width }
+    }
+    val tileWidth = maxOf(48.dp, with(density) { longestWord.toDp() } + 2.dp)
     BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
-        // Keep every existing theme visible; large type or a narrow phone uses two rows, not a hidden menu.
-        val columns = if (maxWidth >= (56.dp * fontScale * 5 + 32.dp)) 5 else 3
+        val columns = listOf(5, 3, 2).firstOrNull { tileWidth * it + 8.dp * (it - 1) <= maxWidth } ?: 1
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            appearanceThemes.chunked(columns).forEach { row ->
+            themes.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { (id, labelRes) ->
-                        val label = stringResource(labelRes)
+                    row.forEach { (id, label) ->
                         val preview = peekturnColorScheme(id)
                         val active = selected == id
                         Column(
@@ -65,7 +71,7 @@ internal fun ThemeChoices(selected: String, onSelect: (String) -> Unit, modifier
                                     Icon(PeekturnIcons.Check, contentDescription = null, modifier = Modifier.padding(2.dp))
                                 }
                             }
-                            Text(label, modifier = Modifier.fillMaxWidth(), style = MaterialTheme.typography.labelSmall,
+                            Text(label, modifier = Modifier.fillMaxWidth(), style = labelStyle,
                                 color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         }

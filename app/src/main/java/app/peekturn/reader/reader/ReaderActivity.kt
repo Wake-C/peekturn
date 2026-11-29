@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.FragmentContainerView
 import androidx.lifecycle.lifecycleScope
+import app.peekturn.reader.MainActivity
 import app.peekturn.reader.PeekturnApp
 import app.peekturn.reader.R
 import app.peekturn.reader.data.ReadingTracker
@@ -80,6 +81,7 @@ class ReaderActivity : AppCompatActivity() {
     private var book by mutableStateOf<Book?>(null)
     private var publication: Publication? = null
     private var chapterTitles: ChapterTitles? = null
+    private var readerContents by mutableStateOf(emptyList<Pair<Int, Link>>())
     private var navigator: EpubNavigatorFragment? = null
     private var tracker: ReadingTracker? = null
     private var initialLocator: Locator? = null
@@ -287,9 +289,7 @@ class ReaderActivity : AppCompatActivity() {
                     }
                     when (panel) {
                         "contents" -> ReaderContentsSheet(
-                            chapters = remember(publication) {
-                                flattenContents(publication?.tableOfContents.orEmpty())
-                            },
+                            chapters = readerContents,
                             currentChapter = chapterLabel,
                             onOpen = { link -> panel = null; goSafely(link) },
                             onSearch = { panel = "search" },
@@ -326,6 +326,10 @@ class ReaderActivity : AppCompatActivity() {
                                 onClose = { dismissLookup(true, "popup close") },
                                 onCancel = { dismissLookup(true, "popup outside dismissal") },
                                 onAdjust = { dismissLookup(false, "popup adjust") },
+                                onOpenSettings = {
+                                    dismissLookup(true, "lookup settings")
+                                    startActivity(MainActivity.modelSettingsIntent(this@ReaderActivity).setFlags(0))
+                                },
                                 onDictionaryFailure = { cause ->
                                     graph.developerLog.recordFailure("dictionary", "lookup", cause)
                                 }
@@ -344,6 +348,10 @@ class ReaderActivity : AppCompatActivity() {
                 val opened = graph.engine.open(File(loaded.filePath))
                 publication = opened
                 chapterTitles = ChapterTitles.of(opened.tableOfContents, opened.readingOrder)
+                val builtInContents = if (loaded.title == BuiltinBook.TITLE && loaded.author == BuiltinBook.AUTHOR) {
+                    withContext(Dispatchers.IO) { BuiltinBook.readingContents(opened) }
+                } else emptyList()
+                readerContents = flattenContents(builtInContents.ifEmpty { opened.tableOfContents })
                 lifecycleScope.launch {
                     // Readium paginates a single resource, so a whole-book count is derived from the
                     // publication's text: the layout's characters-per-page measured on real chapters
@@ -370,7 +378,9 @@ class ReaderActivity : AppCompatActivity() {
                     }
                 }
                 val json = savedInstanceState?.getString(STATE_LOCATOR) ?: loaded.locatorJson
-                initialLocator = json?.let { runCatching { Locator.fromJSON(JSONObject(it)) }.getOrNull() }
+                initialLocator = if (json == null) {
+                    builtInContents.firstOrNull()?.let(opened::locatorFromLink)
+                } else runCatching { Locator.fromJSON(JSONObject(json)) }.getOrNull()
                 if (initialLocator?.let(::isSafeReaderLocator) == false) error("Unsafe saved fragment identifier.")
                 lastLocator = initialLocator
                 positionLabel = ""
@@ -1101,7 +1111,8 @@ class ReaderActivity : AppCompatActivity() {
                 query = searchQuery,
                 results = searchResults,
                 status = searchStatus,
-                hasMore = !searchEnded && searchIterator != null
+                hasMore = !searchEnded && searchIterator != null,
+                loadingMore = searchBusy && searchResults.isNotEmpty()
             ),
             chapterTitle = { locator -> chapterTitles?.titleFor(locator).orEmpty() },
             onQueryChange = { searchQuery = it },

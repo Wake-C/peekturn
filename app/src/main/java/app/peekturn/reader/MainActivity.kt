@@ -15,15 +15,23 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,6 +55,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private val graph get() = (application as PeekturnApp).graph
     private val vm: MainViewModel by viewModels { MainViewModel.Factory(graph) }
+    private var pendingModelSettings by mutableStateOf(false)
     private val pickEpub = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importBook) }
     private val overlayGrant = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (Settings.canDrawOverlays(this)) requestScreenCapture()
@@ -82,6 +91,7 @@ class MainActivity : AppCompatActivity() {
         applyAppTheme(graph.store.settings.value.appTheme)
         val videoEntry = intent.getBooleanExtra(EXTRA_VIDEO_TAB, false)
         val settingsEntry = intent.getBooleanExtra(EXTRA_SETTINGS_TAB, false)
+        pendingModelSettings = intent.getBooleanExtra(EXTRA_MODEL_SETTINGS, false)
         if (settingsEntry) vm.tab(3) else if (videoEntry) vm.showVideos()
         if (savedInstanceState == null) intent.getStringExtra(EXTRA_PLAYLIST_LINK)?.let(vm::importPlaylistLink)
         vm.initialize(reopen = savedInstanceState == null && !videoEntry && !settingsEntry)
@@ -102,7 +112,12 @@ class MainActivity : AppCompatActivity() {
                     onOpen = { id -> startActivity(ReaderActivity.intent(this, id)) },
                     onOpenVideo = { id, playlist -> startActivity(VideoActivity.intent(this, id, playlistId = playlist)) },
                     onResumeVideo = { id, playlist -> startActivity(VideoActivity.intent(this, id, resumeOnLaunch = true, playlistId = playlist)) },
-                    onFloatingLookup = ::toggleFloatingLookup
+                    onFloatingLookup = ::toggleFloatingLookup,
+                    openModelSettings = pendingModelSettings,
+                    onModelSettingsOpened = {
+                        pendingModelSettings = false
+                        intent.removeExtra(EXTRA_MODEL_SETTINGS)
+                    }
                 )
             }
         }
@@ -122,6 +137,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        pendingModelSettings = intent.getBooleanExtra(EXTRA_MODEL_SETTINGS, false)
         if (intent.getBooleanExtra(EXTRA_SETTINGS_TAB, false)) vm.tab(3)
         else if (intent.getBooleanExtra(EXTRA_VIDEO_TAB, false)) vm.showVideos()
         intent.getStringExtra(EXTRA_PLAYLIST_LINK)?.let(vm::importPlaylistLink)
@@ -132,9 +148,13 @@ class MainActivity : AppCompatActivity() {
         fun playlistIntent(context: Context, url: String) = videoIntent(context).putExtra(EXTRA_PLAYLIST_LINK, url)
         private const val EXTRA_VIDEO_TAB = "video_tab"
         private const val EXTRA_SETTINGS_TAB = "settings_tab"
+        private const val EXTRA_MODEL_SETTINGS = "model_settings"
         fun settingsIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_SETTINGS_TAB, true)
+        fun modelSettingsIntent(context: Context): Intent = settingsIntent(context)
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(EXTRA_MODEL_SETTINGS, true)
         fun videoIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_VIDEO_TAB, true)
@@ -150,7 +170,9 @@ private fun PeekturnHome(
     onOpen: (Long) -> Unit,
     onOpenVideo: (Long, String?) -> Unit,
     onResumeVideo: (Long, String?) -> Unit,
-    onFloatingLookup: () -> Unit
+    onFloatingLookup: () -> Unit,
+    openModelSettings: Boolean,
+    onModelSettingsOpened: () -> Unit
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val books by vm.graph.store.books.collectAsStateWithLifecycle()
@@ -197,28 +219,7 @@ private fun PeekturnHome(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = {
-            // The bar is a plinth, not a shadow: a luminance step from the page plus one hairline marks
-            // where the scrolling content ends, so a row clipped at the fold reads as "more below"
-            // instead of being cut by an invisible edge. The selected pill keeps its theme role.
-            Column {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                    listOf(
-                        stringResource(R.string.shell_library_title),
-                        stringResource(R.string.video_shell_title),
-                        stringResource(R.string.shell_statistics_title),
-                        stringResource(R.string.settings_title)
-                    ).forEachIndexed { index, label ->
-                        NavigationBarItem(selected = state.tab == index, onClick = { vm.tab(index) },
-                            icon = { Icon(when(index) { 0 -> PeekturnIcons.BookOpen; 1 -> PeekturnIcons.Video; 2 -> PeekturnIcons.Statistics; else -> PeekturnIcons.Settings }, label) },
-                            label = { Text(label) },
-                            colors = NavigationBarItemDefaults.colors(indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                selectedIconColor = MaterialTheme.colorScheme.primary, selectedTextColor = MaterialTheme.colorScheme.primary))
-                    }
-                }
-            }
-        }
+        bottomBar = { HomeNavigation(state.tab, vm::tab) }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             if (!state.ready) CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -284,7 +285,9 @@ private fun PeekturnHome(
                     vm.graph.developerLog::clear,
                     vm.graph.developerLog.updates,
                     floatingLookupActive,
-                    onFloatingLookup
+                    onFloatingLookup,
+                    openModelSettings = openModelSettings,
+                    onModelSettingsOpened = onModelSettingsOpened
                 )
             }
             if (state.busy) Surface(color = MaterialTheme.colorScheme.background.copy(alpha = .96f), modifier = Modifier.fillMaxSize()) {
@@ -341,5 +344,63 @@ private fun PeekturnHome(
         PlaylistImportDialog(import, updating = import is PlaylistImport.Preview && playlists.any { it.id == import.playlist.id },
             onDismiss = vm::cancelPlaylistImport, onLoad = vm::loadPlaylist, onSave = vm::savePlaylist,
             onOpenVideo = { vm.cancelPlaylistImport(); onImportUrl(it) })
+    }
+}
+
+@Composable
+private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
+    val labels = listOf(
+        stringResource(R.string.shell_library_title),
+        stringResource(R.string.video_shell_title),
+        stringResource(R.string.shell_statistics_title),
+        stringResource(R.string.settings_title)
+    )
+    val icons = listOf(PeekturnIcons.BookOpen, PeekturnIcons.Video, PeekturnIcons.Statistics, PeekturnIcons.Settings)
+    val colors = MaterialTheme.colorScheme
+    val labelStyle = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    Column {
+        HorizontalDivider(color = colors.outlineVariant)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val slotWidth = with(density) { (maxWidth / labels.size - 16.dp).roundToPx() }
+            val needsTwoRows = labels.any { measurer.measure(it, style = labelStyle, maxLines = 1).size.width > slotWidth }
+            if (needsTwoRows) {
+                Column(Modifier.fillMaxWidth().background(colors.surface)
+                    .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+                    .selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    labels.indices.chunked(2).forEach { indices ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            indices.forEach { index ->
+                                val selected = selectedTab == index
+                                val color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                                Row(
+                                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
+                                        .background(if (selected) colors.primaryContainer else colors.surface)
+                                        .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(icons[index], contentDescription = null, modifier = Modifier.size(20.dp), tint = color)
+                                    Text(labels[index], style = labelStyle, color = color)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
+                    labels.forEachIndexed { index, label ->
+                        NavigationBarItem(selected = selectedTab == index, onClick = { onSelect(index) },
+                            icon = { Icon(icons[index], contentDescription = null) },
+                            label = { Text(label, maxLines = 1, softWrap = false) },
+                            colors = NavigationBarItemDefaults.colors(indicatorColor = colors.primaryContainer,
+                                selectedIconColor = colors.primary, selectedTextColor = colors.primary))
+                    }
+                }
+            }
+        }
     }
 }

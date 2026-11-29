@@ -41,6 +41,7 @@ class VideoSignInRecoveryTest {
         try {
             val external = compose.onNodeWithText(context.getString(R.string.video_ui_open_youtube))
             val anonymous = compose.onNodeWithText(context.getString(R.string.video_ui_verify_youtube))
+            compose.onNodeWithText("youtu.be/SZhUit28l9o").assertIsDisplayed()
             anonymous.assertDoesNotExist()
             external.performClick()
             compose.runOnIdle {
@@ -50,7 +51,7 @@ class VideoSignInRecoveryTest {
                 assertNull(intent.component)
                 assertEquals(0, retries)
             }
-            compose.onNodeWithText(context.getString(R.string.video_ui_retry)).performClick()
+            compose.onNodeWithText(context.getString(R.string.video_ui_retry_here)).performClick()
             compose.runOnIdle {
                 assertEquals(1, retries)
                 failure = VideoFailureKind.Verification

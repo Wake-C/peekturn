@@ -61,8 +61,12 @@
     <string name="shell_search_busy">正在搜索…</string>
     <string name="shell_search_no_matches">没有找到匹配内容。</string>
     <string name="shell_search_failed">搜索失败，请重新提交查询。</string>
-    <string name="shell_search_matches">共 %1$d 条匹配</string>
-    <string name="shell_search_matches_more">已载入 %1$d 条匹配</string>
+    <plurals name="shell_search_matches">
+        <item quantity="other">共 %1$d 条结果</item>
+    </plurals>
+    <plurals name="shell_search_matches_more">
+        <item quantity="other">已找到 %1$d 条结果，还可继续搜索</item>
+    </plurals>
     <string name="shell_more_results">更多结果</string>
     <string name="shell_open_match">打开匹配项</string>
     <string name="shell_close">关闭</string>

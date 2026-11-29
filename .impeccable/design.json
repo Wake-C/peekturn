@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-28T08:32:22.564453+00:00",
+  "title": "Peekturn design system",
+  "extensions": {
+    "breakpoints": [
+      {
+        "name": "Two-row bottom navigation",
+        "value": "When a full localized label exceeds its single-row slot"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Video options",
+      "kind": "button",
+      "refersTo": "video-options",
+      "description": "Title-specific overflow for the full title, original link, and actions for the item.",
+      "html": "<button class=\"ds-action\" aria-label=\"Options for Me at the zoo\"><svg aria-hidden=\"true\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><circle cx=\"5\" cy=\"12\" r=\"1\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/></svg></button>",
+      "css": ".ds-action{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:#656a70}.ds-action:hover{background:#f0f2f4}.ds-action:focus-visible,.ds-primary:focus-visible,.ds-resume:focus-visible{outline:2px solid #3267c8;outline-offset:2px}"
+    },
+    {
+      "name": "Continue watching",
+      "kind": "card",
+      "refersTo": "resume-row",
+      "description": "Low tonal fill groups the most recent item.",
+      "html": "<button class=\"ds-resume\"><strong>Essence of linear algebra</strong><small>Ep. 7 · Inverse matrices</small></button>",
+      "css": ".ds-resume{font-family:system-ui,sans-serif;display:grid;gap:3px;text-align:start;border:0;border-radius:12px;background:#f5f6f7;color:#282c31;padding:14px 12px}.ds-resume strong{font-size:20px}.ds-resume small{color:#656a70}.ds-resume:hover{background:#f0f2f4}.ds-resume:focus-visible{outline:2px solid #3267c8}"
+    },
+    {
+      "name": "Lookup surface",
+      "kind": "custom",
+      "refersTo": "lookup",
+      "description": "The selected word leads the sheet.",
+      "html": "<section class=\"ds-lookup\"><strong>light</strong><div>Dictionary</div><p>Not heavy.</p></section>",
+      "css": ".ds-lookup{font-family:system-ui,sans-serif;padding:16px 20px;border-radius:20px;background:#fff;color:#282c31;box-shadow:0 3px 6px #0002}.ds-lookup strong{font-size:32px}.ds-lookup div{width:fit-content;padding:12px 0;border-bottom:2px solid #3267c8}"
+    },
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "primary-action",
+      "description": "Filled button for the main recovery action.",
+      "html": "<button class=\"ds-primary\">Open in YouTube</button>",
+      "css": ".ds-primary{font-family:system-ui,sans-serif;background:#3267c8;color:#fff;border:0;border-radius:24px;padding:0 24px;height:48px;font-size:14px;font-weight:500}.ds-primary:hover{background:#2b5db7}.ds-primary:focus-visible{outline:2px solid #3267c8;outline-offset:2px}"
+    },
+    {
+      "name": "Viewing position",
+      "kind": "custom",
+      "refersTo": "metadata",
+      "description": "Compact secondary text below the title.",
+      "html": "<span class=\"ds-meta\">07:45 / 51:28</span>",
+      "css": ".ds-meta{font-family:system-ui,sans-serif;font-size:12px;line-height:18px;color:#656a70}"
+    }
+  ],
+  "narrative": {
+    "overview": "A book page, a subtitle or a selected word gets the strongest emphasis on its screen. The surrounding controls use a small set of recognizable outlines, labels and blue selection cues. On the library shelf, for example, the cover and title open the item, while a quiet trailing icon opens its source. Those two touch targets matter more than a decorative boundary around the row."
+  }
+}

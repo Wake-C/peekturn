@@ -542,11 +542,13 @@ class FloatingLookupService : Service() {
         val insets = displayInsets
         val availableWidth = screenWidth - insets.left - insets.right - dp(16)
         val width = minOf(dp(520), availableWidth).coerceAtLeast(1)
-        val maxHeight = (screenHeight - insets.top - insets.bottom - dp(16)).coerceAtLeast(1)
+        val safeHeight = screenHeight - insets.top - insets.bottom
+        val top = insets.top + (safeHeight * .12f).roundToInt().coerceAtLeast(dp(8))
+        val maxHeight = (screenHeight - insets.bottom - top - dp(8)).coerceAtLeast(1)
         val p = params(width, WindowManager.LayoutParams.WRAP_CONTENT,
             insets.left + (availableWidth + dp(16) - width) / 2,
-            (insets.top - insets.bottom) / 2, focusable = true).apply {
-            gravity = Gravity.LEFT or Gravity.CENTER_VERTICAL
+            top, focusable = true).apply {
+            gravity = Gravity.LEFT or Gravity.TOP
         }
         current = context
         val view = cardOverlay {
@@ -559,7 +561,7 @@ class FloatingLookupService : Service() {
                         modifier = Modifier.heightIn(max = with(LocalDensity.current) { maxHeight.toDp() }),
                         onOpenSettings = {
                             closeCard()
-                            startActivity(MainActivity.settingsIntent(this@FloatingLookupService))
+                            startActivity(MainActivity.modelSettingsIntent(this@FloatingLookupService))
                         })
                 }
             }

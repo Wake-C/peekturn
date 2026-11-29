@@ -61,8 +61,14 @@
     <string name="shell_search_busy">Searching…</string>
     <string name="shell_search_no_matches">No matches.</string>
     <string name="shell_search_failed">Search failed. Submit the query to try again.</string>
-    <string name="shell_search_matches">%1$d matches</string>
-    <string name="shell_search_matches_more">%1$d matches loaded</string>
+    <plurals name="shell_search_matches">
+        <item quantity="one">%1$d match</item>
+        <item quantity="other">%1$d matches</item>
+    </plurals>
+    <plurals name="shell_search_matches_more">
+        <item quantity="one">%1$d match so far</item>
+        <item quantity="other">%1$d matches so far</item>
+    </plurals>
     <string name="shell_more_results">More results</string>
     <string name="shell_open_match">Open match</string>
     <string name="shell_close">Close</string>
