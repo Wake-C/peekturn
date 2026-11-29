@@ -8,12 +8,10 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import app.peekturn.reader.reader.rememberReaderFontFamily
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -31,22 +29,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.peekturn.reader.R
-import app.peekturn.reader.ui.PeekturnIconButton
 import app.peekturn.reader.ui.PeekturnIcons
 import app.peekturn.reader.data.OfflineDictionary
 import app.peekturn.reader.model.*
@@ -54,7 +48,6 @@ import app.peekturn.reader.speech.PronunciationPlayer
 import app.peekturn.reader.speech.SpeechReport
 import app.peekturn.reader.speech.SpeechState
 import kotlinx.coroutines.CancellationException
-import kotlin.math.roundToInt
 
 /**
  * Where the answer layer sits. [Bottom] is the reader's docked sheet above the text edge; [Center]
@@ -131,6 +124,7 @@ fun LearningPopup(
     session: LearningSession,
     dictionary: OfflineDictionary,
     speech: PronunciationPlayer,
+    modifier: Modifier = Modifier,
     initialDictionary: Boolean = false,
     // Resolved from the Activity's actual configuration at request time; "follow system" therefore
     // works without a second stored language, and an explicit app language already won there.
@@ -237,6 +231,7 @@ fun LearningPopup(
     }
     val landscape = LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val centered = placement == LearningPopupPlacement.Center || landscape
+    val compactVideo = landscape && placement == LearningPopupPlacement.Center
     var expanded by rememberSaveable(context.selection, context.sectionKey) { mutableStateOf(initiallyExpanded) }
     var showOriginal by rememberSaveable(context) { mutableStateOf(false) }
     val serif = rememberReaderFontFamily("source-serif-4")
@@ -246,6 +241,9 @@ fun LearningPopup(
     val details = listOf(phonetic, partOfSpeech).filter(String::isNotBlank).joinToString("   ·   ")
     val loading = if (dictionaryTab) dictionaryLoading else explanation.loading
     val error = if (dictionaryTab) dictionaryError else explanationErrorMessage
+    val compactEnglish = !dictionaryTab && language == ExplanationLanguage.English
+    val compactHeader = externalOverlay || compactVideo
+    val contentInset = if (compactEnglish) 16.dp else 20.dp
     val density = LocalDensity.current
     var dragged by remember { mutableFloatStateOf(0f) }
     val drag = rememberDraggableState { dragged += it }
@@ -278,12 +276,13 @@ fun LearningPopup(
                             Box(Modifier.size(32.dp, 3.dp).background(colors.outlineVariant, RoundedCornerShape(2.dp)))
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = if (centered || externalOverlay) 8.dp else 0.dp),
+                    Row(Modifier.fillMaxWidth().padding(start = contentInset, end = 4.dp, top = if (centered || externalOverlay) 8.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(context.selection, Modifier.heightIn(max = if (centered) 68.dp else 100.dp)
                                 .verticalScroll(rememberScrollState()), fontFamily = serif,
-                                fontSize = if (externalOverlay) 26.sp else 32.sp, lineHeight = if (externalOverlay) 31.sp else 37.sp,
+                                fontSize = if (compactHeader) 26.sp else 32.sp,
+                                lineHeight = if (compactHeader) 31.sp else 37.sp,
                                 color = colors.onSurface)
                             if (details.isNotEmpty()) Text(details, style = MaterialTheme.typography.labelMedium,
                                 color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -301,7 +300,7 @@ fun LearningPopup(
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).selectableGroup(),
+                Row(Modifier.fillMaxWidth().padding(horizontal = contentInset).selectableGroup(),
                     horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     LookupTab(stringResource(R.string.reader_lookup_tab_explain), !dictionaryTab, Modifier) {
                         explanationRequested = true; dictionaryTab = false
@@ -310,22 +309,34 @@ fun LearningPopup(
                 }
                 HorizontalDivider(color = colors.outlineVariant)
                 key(context, dictionaryTab) {
-                    Column(Modifier.weight(1f, fill = !externalOverlay).fillMaxWidth()
+                    Column(Modifier.weight(1f, fill = false).fillMaxWidth()
                         .testTag("learning-popup-scroll").verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = if (externalOverlay) 12.dp else 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (externalOverlay) 12.dp else 15.dp)) {
+                        .padding(horizontal = contentInset, vertical = when {
+                            compactEnglish || compactVideo -> 10.dp
+                            externalOverlay -> 12.dp
+                            else -> 16.dp
+                        }),
+                        verticalArrangement = Arrangement.spacedBy(when {
+                            compactEnglish || compactVideo -> 9.dp
+                            externalOverlay -> 12.dp
+                            else -> 15.dp
+                        })) {
                         val meaning = if (dictionaryTab) entry?.meaning.orEmpty() else answer.meaning
                         if (meaning.isNotBlank()) Text(meaning, color = colors.onSurface,
-                            fontSize = if (dictionaryTab) 16.sp else 20.sp,
-                            lineHeight = if (dictionaryTab) 24.sp else 28.sp,
+                            fontSize = when {
+                                dictionaryTab -> 16.sp
+                                compactEnglish -> 18.sp
+                                else -> 20.sp
+                            },
+                            lineHeight = if (compactEnglish || dictionaryTab) 24.sp else 28.sp,
                             fontWeight = if (dictionaryTab) FontWeight.Normal else FontWeight.Medium)
                         if (!dictionaryTab && answer.examples.isNotEmpty()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(if (compactEnglish) 4.dp else 5.dp)) {
                                 Text(stringResource(R.string.reader_lookup_section_examples),
                                     style = MaterialTheme.typography.titleSmall)
                                 answer.examples.forEachIndexed { index, example ->
                                     val active = playback.playing && playback.text == example.spokenText
-                                    ExplanationExampleRow(example, language, active, tight = externalOverlay) {
+                                    ExplanationExampleRow(example, language, active, tight = compactEnglish || externalOverlay) {
                                         if (active) speech.stop()
                                         else speech.speakExample(example.spokenText, settings.accent, settings.sentenceSpeechProvider)
                                     }
@@ -334,14 +345,18 @@ fun LearningPopup(
                             }
                         }
                         if (!dictionaryTab && (answer.synonyms.isNotBlank() || answer.antonyms.isNotBlank())) {
-                            HorizontalDivider(color = colors.outlineVariant)
-                            ExplanationRelations(answer, explanation.complete, tight = externalOverlay)
+                            Column(verticalArrangement = Arrangement.spacedBy(if (compactEnglish) 7.dp else 12.dp)) {
+                                HorizontalDivider(color = colors.outlineVariant)
+                                ExplanationRelations(answer, explanation.complete, tight = compactEnglish || externalOverlay)
+                            }
                         }
                         if (!dictionaryTab && answer.context.isNotBlank()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(if (compactEnglish) 3.dp else 5.dp)) {
                                 Text(stringResource(R.string.reader_lookup_section_context),
                                     style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
-                                Text(answer.context, style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp))
+                                Text(answer.context, style = MaterialTheme.typography.bodyMedium.copy(
+                                    lineHeight = if (compactEnglish) 19.sp else 22.sp
+                                ))
                             }
                         }
                         if (!dictionaryTab && (context.before.isNotBlank() || context.after.isNotBlank())) {
@@ -411,7 +426,7 @@ fun LearningPopup(
         }
     }
     if (externalOverlay) {
-        body(Modifier.fillMaxWidth().heightIn(max = 440.dp))
+        body(modifier.fillMaxWidth())
     } else Popup(alignment = Alignment.Center, onDismissRequest = { speech.stop(); onCancel() },
         properties = PopupProperties(focusable = true, clippingEnabled = true)) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -423,8 +438,20 @@ fun LearningPopup(
             BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(horizontal = if (centered) 14.dp else 8.dp, vertical = 6.dp),
                 contentAlignment = align) {
-                val tall = if (expanded) .94f else if (centered) .82f else .59f
-                body(Modifier.widthIn(max = if (centered) 640.dp else 520.dp).fillMaxWidth().height(maxHeight * tall))
+                val tall = when {
+                    expanded -> .97f
+                    compactVideo -> .90f
+                    landscape -> .82f
+                    dictionaryTab -> .70f
+                    else -> .92f
+                }
+                val width = when {
+                    compactVideo -> 460.dp
+                    centered -> 640.dp
+                    else -> 520.dp
+                }
+                body(modifier.widthIn(max = width)
+                    .fillMaxWidth().heightIn(max = maxHeight * tall))
             }
         }
     }

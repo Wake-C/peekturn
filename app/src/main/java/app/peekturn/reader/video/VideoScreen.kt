@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -381,7 +382,7 @@ private fun FullscreenPlayer(
             VideoPhase.Ready -> {
                 PlayerSurface(player, Modifier.matchParentSize())
                 if (state.awaitingFirstFrame) OpeningPicture(state, Modifier.matchParentSize())
-                FullscreenPictureGestures(window, vm::toggleTools, Modifier.matchParentSize())
+                FullscreenPictureGestures(window, vm::toggleTools, vm::seekBy, Modifier.matchParentSize())
                 FullscreenCaptions(state, captionSize, vm::playCue, vm::openLookup)
                 if (state.toolsVisible) {
                     FullscreenChrome(
@@ -423,6 +424,16 @@ internal fun VideoTopBar(
     if (!controlsVisible) return
     val foreground = if (landscape) Color.White else MaterialTheme.colorScheme.onSurface
     val container = if (landscape) VideoScrim else MaterialTheme.colorScheme.surface
+    var showingTitle by rememberSaveable(title) { mutableStateOf(false) }
+    val titleAction = when {
+        onEpisodes != null -> Modifier
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.playlist_episodes), onClick = onEpisodes)
+            .heightIn(min = 48.dp)
+        title.isNotBlank() -> Modifier
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.video_ui_full_title)) { showingTitle = true }
+            .heightIn(min = 48.dp)
+        else -> Modifier
+    }
     Column(
         Modifier.fillMaxWidth()
             .then(if (landscape) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)) else if (applySystemInsets) Modifier.statusBarsPadding() else Modifier)
@@ -437,12 +448,11 @@ internal fun VideoTopBar(
                     contentDescription = stringResource(R.string.video_ui_back),
                     tint = foreground)
             }
-            Column(Modifier.weight(1f).then(if (onEpisodes == null) Modifier else Modifier
-                .clickable(role = Role.Button, onClick = onEpisodes).heightIn(min = 48.dp)),
+            Column(Modifier.weight(1f).then(titleAction),
                 verticalArrangement = Arrangement.Center) {
                 Text(title.ifBlank { stringResource(R.string.video_ui_title) },
                     style = MaterialTheme.typography.titleMedium, color = foreground,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    maxLines = if (landscape) 1 else 2, overflow = TextOverflow.Ellipsis)
                 if (onEpisodes != null) Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.playlist_episodes), style = MaterialTheme.typography.labelMedium,
                         color = foreground)
@@ -462,6 +472,7 @@ internal fun VideoTopBar(
         }
         if (!landscape) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
+    if (showingTitle) VideoTitleDialog(title, onDismiss = { showingTitle = false })
 }
 
 @Composable
@@ -1110,18 +1121,12 @@ internal fun VideoTranscriptRow(
             .wrapContentHeight(Alignment.CenterVertically)
             .padding(horizontal = 8.dp, vertical = 4.dp)
     ) {
-        Row(Modifier.widthIn(min = 52.dp).alignByBaseline(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                (if (cue.timingApproximate) "~ " else "") + formatClock(cue.startMs),
-                style = MaterialTheme.typography.labelSmall,
-                color = if (current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            // Reserve the glyph width on every row so text keeps its wrapping when the active cue changes.
-            Box(Modifier.width(20.dp), contentAlignment = Alignment.Center) {
-                if (replay) Icon(PeekturnIcons.Replay, playLabel, Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.primary)
-            }
-        }
+        Text(
+            (if (cue.timingApproximate) "~ " else "") + formatClock(cue.startMs),
+            modifier = Modifier.widthIn(min = 52.dp).alignByBaseline().padding(end = 8.dp),
+            style = MaterialTheme.typography.labelSmall,
+            color = if (current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+        )
         CaptionText(
             cue = cue,
             selected = selected,
@@ -1179,8 +1184,14 @@ internal fun FullscreenCaptions(
     val tapBlocker = remember { MutableInteractionSource() }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         val portrait = maxHeight > maxWidth
-        val safeBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        val safeDrawing = WindowInsets.safeDrawing
+        val safePadding = safeDrawing.asPaddingValues()
+        val safeBottom = safePadding.calculateBottomPadding()
+        val direction = LocalLayoutDirection.current
+        val horizontalInsets = if (portrait) Modifier.windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Horizontal))
+        else Modifier.padding(horizontal = maxOf(safePadding.calculateLeftPadding(direction), safePadding.calculateRightPadding(direction)))
         val footer = safeBottom + LandscapeFooterHeight + CaptionControlsGap
+        val captionWidth = if (portrait) 760.dp else minOf(680.dp, maxWidth * .82f)
         val compact = maxHeight < 360.dp
         val fontSize = (if (compact) 16.sp else 19.sp) * size.scale
         val lineHeight = (if (compact) 19.sp else 26.sp) * size.scale
@@ -1205,7 +1216,7 @@ internal fun FullscreenCaptions(
             val bottom = when {
                 portrait -> maxOf(bottomBand + (pictureHeight * .09f).coerceIn(12.dp, 64.dp), bottomClearance)
                 state.toolsVisible -> footer
-                else -> safeBottom + ((maxHeight - safeBottom) * .09f).coerceIn(20.dp, 48.dp)
+                else -> safeBottom + ((maxHeight - safeBottom) * .065f).coerceIn(16.dp, 36.dp)
             }
             position = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom)
             captionHeight = if (portrait && !state.toolsVisible) maxHeight * .26f
@@ -1213,9 +1224,9 @@ internal fun FullscreenCaptions(
         }
         Surface(
             modifier = position
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .then(horizontalInsets)
                 .padding(horizontal = if (portrait) 16.dp else 24.dp)
-                .widthIn(max = 760.dp)
+                .widthIn(max = captionWidth)
                 .heightIn(max = captionHeight)
                 .clickable(interactionSource = tapBlocker, indication = null) { },
             shape = RoundedCornerShape(8.dp),
@@ -1226,19 +1237,10 @@ internal fun FullscreenCaptions(
             key(state.selectedTrackId, cue.id, cue.text) {
                 Row(
                     Modifier.padding(horizontal = 14.dp, vertical = if (portrait) 5.dp else 2.dp)
-                        .verticalScroll(rememberScrollState()),
+                        .then(if (portrait) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                     verticalAlignment = Alignment.Top
                 ) {
-                    if (portrait && state.toolsVisible) Spacer(Modifier.width(40.dp))
-                    if (!portrait) {
-                        Text(
-                            formatClock(cue.startMs),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.72f),
-                            modifier = Modifier.padding(top = 4.dp)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                    }
+                    if (state.toolsVisible) Spacer(Modifier.width(40.dp))
                     CaptionText(
                         cue = cue,
                         selected = selection,
@@ -1246,9 +1248,10 @@ internal fun FullscreenCaptions(
                         color = Color.White,
                         fontSize = fontSize,
                         lineHeight = lineHeight,
-                        textAlign = if (portrait) TextAlign.Center else TextAlign.Start,
-                        modifier = Modifier.weight(1f, fill = !portrait)
-                            .align(if (belowPicture) Alignment.Top else Alignment.Bottom),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.weight(1f, fill = false)
+                            .align(if (belowPicture) Alignment.Top else Alignment.Bottom)
+                            .then(if (!portrait) Modifier.verticalScroll(rememberScrollState()) else Modifier),
                         onLookup = { onLookup(cue.id, it) },
                         onBlankTap = null
                     )
@@ -1441,6 +1444,10 @@ private fun VideoSettingsSheet(
                 .padding(bottom = 24.dp)
         ) {
             Text(stringResource(R.string.video_ui_settings), style = MaterialTheme.typography.titleLarge)
+            state.item?.title?.takeIf { it.isNotBlank() }?.let {
+                Text(it, Modifier.padding(top = 6.dp, bottom = 10.dp),
+                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (onReadingAppearance != null) {
                 SettingsDisclosure(stringResource(R.string.reader_typography_title),
                     stringResource(R.string.video_ui_shared_reading_appearance), onClick = onReadingAppearance)

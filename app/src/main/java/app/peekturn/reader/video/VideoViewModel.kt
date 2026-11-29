@@ -414,10 +414,10 @@ internal class VideoViewModel(
         val next = Request(id, url, preferDownload)
         val speed = _state.value.speed.takeIf { id != null && _state.value.item?.id == id } ?: 1f
         val current = _state.value
-        val targetHeight = if (newOpen) DEFAULT_VIDEO_QUALITY_HEIGHT else current.preferredHeight
+        val targetHeight = if (newOpen) graph.store.preferredVideoQualityHeight() else current.preferredHeight
         if (!force && current.phase !is VideoPhase.Failed &&
             (request == next || id != null && current.item?.id == id && current.phase is VideoPhase.Ready)) {
-            // Opening the same shelf item can reuse a live service and clock. Reset only the target;
+            // Opening the same shelf item can reuse a live service and clock. Update only the target;
             // an Activity being recreated within this viewing session retains the manual choice.
             if (newOpen) {
                 _state.update { it.copy(preferredHeight = targetHeight, qualityUnavailable = false) }
@@ -880,6 +880,7 @@ internal class VideoViewModel(
         val available = current.qualities.find { it.height == height }
         if (available != null) selectQuality(available)
         else if (height in current.knownQualityHeights) {
+            graph.store.rememberVideoQualityHeight(height)
             _state.update { it.copy(preferredHeight = height) }
             refreshQualities(height)
         }
@@ -893,6 +894,7 @@ internal class VideoViewModel(
     fun selectQuality(quality: VideoQuality) {
         val current = _state.value
         if (current.modeSaving || current.qualities.none { it.id == quality.id }) return
+        graph.store.rememberVideoQualityHeight(quality.height)
         _state.update { it.copy(preferredHeight = quality.height.takeIf { h -> h > 0 } ?: it.preferredHeight,
             qualityUnavailable = false) }
         switchQuality(quality)
@@ -1078,6 +1080,8 @@ internal class VideoViewModel(
         player.seekTo(target)
         _state.update { it.copy(positionMs = target, ended = false) }
     }
+
+    fun seekBy(offsetMs: Long) = seekTo(lastKnownPosition() + offsetMs)
 
     fun playCue(index: Int) {
         if (_state.value.displayedCues.getOrNull(index) == null) return

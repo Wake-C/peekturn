@@ -19,6 +19,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
@@ -61,7 +62,7 @@ class FullscreenCaptionsTest {
         val replay = compose.onNodeWithContentDescription(replayLabel)
         replay.assertDoesNotExist()
         val viewingGap = bottomGapDp()
-        assertTrue("Viewing margin: $viewingGap dp", viewingGap in 22f..36f)
+        assertTrue("Viewing margin: $viewingGap dp", viewingGap in 18f..27f)
         compose.runOnIdle { controls = true }
         replay.performClick()
         compose.runOnIdle { assertEquals(0, replayed) }
@@ -165,5 +166,48 @@ class FullscreenCaptionsTest {
                 assertEquals((if (upright) 26f else 19f) * choice.scale, style.lineHeight.value, .01f)
             }
         }
+    }
+
+    @Test fun landscapeCaptionsCenterShortAndWrappedLinesOnTheSameBottomEdge() {
+        val short = CaptionCue(1, 0, 5_000, "A few words in the middle.")
+        val long = short.copy(id = 2, text = "A longer sentence wraps at the edge of the centered subtitle area, and stays in the middle on the next line.")
+        var cue by mutableStateOf(short)
+        var controls by mutableStateOf(false)
+        var selected: CaptionSelection? = null
+        compose.setContent {
+            PeekturnTheme {
+                Box(Modifier.size(386.dp, 320.dp).testTag("landscape-frame")) {
+                    FullscreenCaptions(VideoPlaybackState(positionMs = 500, toolsVisible = controls,
+                        captions = CaptionDocument("video", "en", "en", false, "hash", listOf(cue))),
+                        size = FullscreenCaptionSize.SMALL, onReplay = {}) { _, word -> selected = word }
+                }
+            }
+        }
+        val frame = compose.onNodeWithTag("landscape-frame").fetchSemanticsNode().boundsInRoot
+        val bottomEdges = mutableMapOf<Boolean, Float>()
+        for (sentence in listOf(short, long)) {
+            for (showControls in listOf(false, true)) {
+                compose.runOnIdle { cue = sentence; controls = showControls }
+                val text = compose.onNodeWithText(sentence.text, useUnmergedTree = true)
+                val layouts = mutableListOf<TextLayoutResult>()
+                text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                val layout = layouts.single()
+                val bounds = text.fetchSemanticsNode().boundsInRoot
+                assertEquals(TextAlign.Center, layout.layoutInput.style.textAlign)
+                assertEquals(frame.center.x, bounds.center.x, 2f)
+                if (sentence == short) bottomEdges[showControls] = bounds.bottom
+                else assertEquals(bottomEdges.getValue(showControls), bounds.bottom, 2f)
+                assertTrue(bounds.width <= frame.width * .82f)
+                assertTrue(if (sentence == short) layout.lineCount == 1 else layout.lineCount > 1)
+                val lineCenter = (layout.getLineLeft(0) + layout.getLineRight(0)) / 2f
+                assertEquals(frame.center.x, bounds.left + lineCenter, 2f)
+            }
+        }
+        compose.runOnIdle { cue = short }
+        val text = compose.onNodeWithText(short.text, useUnmergedTree = true)
+        val layouts = mutableListOf<TextLayoutResult>()
+        text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        text.performTouchInput { click(layouts.single().getBoundingBox(3).center) }
+        compose.runOnIdle { assertEquals("few", selected?.term) }
     }
 }

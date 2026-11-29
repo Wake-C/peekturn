@@ -2,6 +2,15 @@
 <resources>
     <string name="video_download_title">Offline playback</string>
     <string name="video_download_action">Download</string>
+    <string name="video_download_playlist_title">Download playlist</string>
+    <plurals name="video_download_playlist_count">
+        <item quantity="one">%1$d episode to download</item>
+        <item quantity="other">%1$d episodes to download</item>
+    </plurals>
+    <string name="video_download_playlist_quality_note">If an episode lacks the selected resolution, Peekturn uses an available resolution.</string>
+    <string name="video_download_playlist_saved">%1$d/%2$d downloaded</string>
+    <string name="video_download_playlist_pending">%1$d in queue</string>
+    <string name="video_download_playlist_failed">%1$d failed</string>
     <string name="video_download_detail">Saves audio in Read or Audio only, or the selected video quality in Watch, with available subtitles. Download only content you have permission to save.</string>
     <string name="video_download_channel">Video downloads</string>
     <string name="video_download_notification">Saving media for offline playback</string>

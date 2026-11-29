@@ -14,6 +14,8 @@
     <string name="video_ui_not_started">未观看</string>
     <string name="video_ui_open_video">打开 %1$s</string>
     <string name="video_ui_video_options">%1$s 的选项</string>
+    <string name="video_ui_continue_options">继续观看《%1$s》的选项</string>
+    <string name="video_ui_full_title">完整标题</string>
     <string name="video_ui_remove_video_title">移除这个视频？</string>
     <string name="video_ui_remove_video_message">要移除“%1$s”、已保存的字幕、观看位置和观看时长吗？原视频不会下载到本机。</string>
     <string name="video_ui_remove">移除</string>
@@ -39,7 +41,6 @@
     <string name="video_ui_error_provider">请求失败，请重试。</string>
     <string name="video_ui_error_sign_in">YouTube 要求登录。请前往 YouTube 登录并继续观看此视频。</string>
     <string name="video_ui_open_youtube">在 YouTube 中打开</string>
-    <string name="video_ui_open_source">在 YouTube 中打开《%1$s》</string>
     <string name="video_ui_no_youtube_handler">没有可用于打开 YouTube 的应用。</string>
     <string name="video_ui_error_verification">YouTube 要求先完成验证，才能在 Peekturn 播放此视频。</string>
     <string name="video_ui_verify_youtube">尝试 YouTube 验证</string>
@@ -74,6 +75,7 @@
     <string name="video_ui_speed">倍速</string>
     <string name="video_ui_hide_controls">收起工具</string>
     <string name="video_ui_seek">从这里播放</string>
+    <string name="video_ui_quick_seek_feedback">%1$s%2$d 秒</string>
     <string name="video_ui_change_subtitles">切换字幕：%1$s</string>
     <string name="video_ui_audio_only">仅音频</string>
     <string name="video_ui_audio_detail">只加载声音，不加载画面；为此视频单独记忆。</string>

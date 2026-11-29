@@ -1,11 +1,14 @@
 package app.peekturn.reader.learning
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
@@ -126,6 +129,53 @@ class ExplanationRelationsUiTest {
                 file.outputStream().use { output ->
                     InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
                         .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, output)
+                }
+            }
+        } finally {
+            compose.runOnIdle { session.close(); speech.shutdown() }
+        }
+    }
+
+    @Test fun normalPortraitShowsTheCompleteExplanationBeforeAnyScrolling() {
+        val answer = Explanation(term = "corollary", partOfSpeech = "noun", usIpa = "/ˈkɔːrəleri/",
+            meaning = "Something that naturally follows from something else.",
+            context = "The point that follows from what was just said is brutal. Hiding how smart you are may help you succeed.",
+            examples = listOf(
+                ExplanationExample("A corollary of the new rule is that everyone must arrive earlier.", "新规定的一个自然结果是每个人都要早点到。"),
+                ExplanationExample("Higher prices had one corollary: fewer people bought the product.", "价格上涨带来的一个结果是购买这种产品的人少了。")),
+            synonyms = "consequence, result, outcome", antonyms = "cause, origin")
+        val session = LearningSession(source = ExplanationSource { _, _, _ -> flowOf(ExplanationEvent.Complete(answer)) })
+        val speech = PronunciationPlayer(context)
+        var language by mutableStateOf(ExplanationLanguage.English)
+        try {
+            compose.setContent {
+                PeekturnTheme {
+                    Box(Modifier.width(340.dp)) {
+                        LearningPopup(LookupContext(answer.term, before = "And the ", after = " he adds is brutal."),
+                            AppSettings(), session, OfflineDictionary(context), speech,
+                            language = language, onClose = {}, onCancel = {}, externalOverlay = true,
+                            modifier = Modifier.heightIn(max = 630.dp))
+                    }
+                }
+            }
+            for (choice in listOf(ExplanationLanguage.English, ExplanationLanguage.Chinese)) {
+                compose.runOnIdle { language = choice }
+                compose.waitUntil(5_000) { session.state.value.complete }
+                val texts = listOf(answer.meaning, answer.context,
+                    label(R.string.reader_lookup_synonyms, answer.synonyms),
+                    label(R.string.reader_lookup_antonyms, answer.antonyms)) + answer.examples.flatMap { example ->
+                    if (choice == ExplanationLanguage.Chinese) listOf(example.text, example.translation) else listOf(example.text)
+                }
+                texts.forEach { value ->
+                    val node = compose.onNodeWithText(value, useUnmergedTree = true).assertIsDisplayed()
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    node.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+                    val layout = layouts.single()
+                    assertTrue("Clipped text in $choice: $value",
+                        node.fetchSemanticsNode().boundsInRoot.height >= layout.getLineBottom(layout.lineCount - 1) - 1)
+                }
+                if (choice == ExplanationLanguage.English) {
+                    answer.examples.forEach { compose.onNodeWithText(it.translation).assertDoesNotExist() }
                 }
             }
         } finally {

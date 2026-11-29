@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import app.peekturn.reader.R
+import app.peekturn.reader.model.DEFAULT_VIDEO_QUALITY_HEIGHT
 import app.peekturn.reader.ui.PeekturnIcons
 
 private sealed interface ShelfEntry {
@@ -38,7 +41,8 @@ private sealed interface ShelfEntry {
         override val resumeVideo get() = item
     }
 
-    data class Playlist(val playlist: VideoPlaylist, val covers: List<String>, val completed: Int, override val resumeVideo: VideoItem?) : ShelfEntry {
+    data class Playlist(val playlist: VideoPlaylist, val episodes: List<VideoItem>, val covers: List<String>,
+        val completed: Int, override val resumeVideo: VideoItem?) : ShelfEntry {
         override val title get() = playlist.title
         override val key get() = "playlist-${playlist.id}"
     }
@@ -57,7 +61,9 @@ internal fun VideoLibraryScreen(
     playlists: List<VideoPlaylist> = emptyList(),
     onOpenPlaylist: (VideoPlaylist, VideoItem) -> Unit = { _, _ -> },
     onRemovePlaylist: (String) -> Unit = {},
-    lastPlaylistId: String? = null
+    lastPlaylistId: String? = null,
+    preferredDownloadHeight: Int = DEFAULT_VIDEO_QUALITY_HEIGHT,
+    onDownloadPlaylist: (List<VideoItem>, Int) -> Unit = { _, _ -> }
 ) {
     val ordered = remember(items, playlists) {
         val byId = items.associateBy(VideoItem::id)
@@ -68,13 +74,14 @@ internal fun VideoLibraryScreen(
                 val covers = videoThumbnailUrls(representative?.videoId, playlist.thumbnailUrl, representative?.thumbnailUrl)
                 val recent = members.maxByOrNull { it.lastWatchedAt }?.takeIf { it.lastWatchedAt > 0 }
                 val resume = recent ?: orderedEpisodes(members, playlist.sortOrder).firstOrNull()?.value
-                add(ShelfEntry.Playlist(playlist, covers, members.count { it.watchState == VideoWatchState.COMPLETED }, resume))
+                add(ShelfEntry.Playlist(playlist, members, covers, members.count { it.watchState == VideoWatchState.COMPLETED }, resume))
             }
             items.filter(VideoItem::isStandalone).forEach { add(ShelfEntry.Single(it)) }
         }.sortedWith(compareByDescending<ShelfEntry> { it.resumeVideo?.lastWatchedAt ?: 0 }
             .thenBy { it.title.lowercase() })
     }
     var deleting by rememberSaveable { mutableStateOf<String?>(null) }
+    var downloadingPlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = remember(ordered, lastPlaylistId) {
         val latest = ordered.firstOrNull()?.resumeVideo?.lastWatchedAt ?: 0L
         if (latest == 0L) null else {
@@ -105,7 +112,6 @@ internal fun VideoLibraryScreen(
                     Text(stringResource(R.string.video_ui_empty_title), style = MaterialTheme.typography.headlineSmall)
                     Text(stringResource(R.string.video_ui_empty_detail), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    VideoImportButton(onImport)
                 }
             }
         } else {
@@ -139,16 +145,30 @@ internal fun VideoLibraryScreen(
                 when (entry) {
                     is ShelfEntry.Single -> {
                         val item = entry.item
-                        VideoRow(item, narrow, onOpen = { onOpen(item) }, onRemove = { deleting = entry.key },
+                        VideoRow(item, onOpen = { onOpen(item) }, onRemove = { deleting = entry.key },
                             download = downloads[item.id], onDownload = { onDownload(item) },
                             onRemoveDownload = { onRemoveDownload(item) }, onDownloadVideo = { onDownloadVideo(item) })
                     }
-                    is ShelfEntry.Playlist -> PlaylistRow(entry, narrow, onOpen = { episode -> onOpenPlaylist(entry.playlist, episode) },
-                        onRemove = { deleting = entry.key })
+                    is ShelfEntry.Playlist -> PlaylistRow(
+                        entry, downloads,
+                        onOpen = { episode -> onOpenPlaylist(entry.playlist, episode) },
+                        onDownload = { downloadingPlaylistId = entry.playlist.id },
+                        onRemove = { deleting = entry.key }
+                    )
                 }
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
+    }
+
+    ordered.filterIsInstance<ShelfEntry.Playlist>().firstOrNull { it.playlist.id == downloadingPlaylistId }?.let { entry ->
+        val pending = entry.episodes.filter { downloads[it.id].canQueuePicture() }
+        PlaylistDownloadDialog(entry.title, pending.size, preferredDownloadHeight,
+            onDismiss = { downloadingPlaylistId = null },
+            onConfirm = { height ->
+                downloadingPlaylistId = null
+                onDownloadPlaylist(pending, height)
+            })
     }
 
     ordered.firstOrNull { it.key == deleting }?.let { entry ->
@@ -191,10 +211,14 @@ internal fun VideoLibraryScreen(
 }
 
 @Composable
-private fun PlaylistRow(entry: ShelfEntry.Playlist, narrow: Boolean, onOpen: (VideoItem) -> Unit, onRemove: () -> Unit) {
+private fun PlaylistRow(entry: ShelfEntry.Playlist, downloads: Map<Long, VideoDownloadState>,
+    onOpen: (VideoItem) -> Unit, onDownload: () -> Unit, onRemove: () -> Unit) {
     val playlist = entry.playlist
     val context = LocalContext.current
-    var menuOpen by remember(playlist.id) { mutableStateOf(false) }
+    val downloadStates = entry.episodes.mapNotNull { downloads[it.id] }
+    val saved = downloadStates.count { it.phase == VideoDownloadPhase.Complete && !it.audioOnly }
+    val pending = downloadStates.count { it.active && !it.audioOnly }
+    val failed = downloadStates.count { it.phase == VideoDownloadPhase.Failed && !it.audioOnly }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f)
@@ -206,7 +230,7 @@ private fun PlaylistRow(entry: ShelfEntry.Playlist, narrow: Boolean, onOpen: (Vi
             VideoThumbnail(entry.covers, 0L, Modifier.width(84.dp).aspectRatio(16f / 9f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(playlist.title, style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Text(if (entry.completed == 0)
                     pluralStringResource(R.plurals.playlist_library_episodes, playlist.videoIds.size, playlist.videoIds.size)
                     else stringResource(R.string.playlist_completed_count, entry.completed, playlist.videoIds.size),
@@ -216,24 +240,78 @@ private fun PlaylistRow(entry: ShelfEntry.Playlist, narrow: Boolean, onOpen: (Vi
                         episode.title), style = MaterialTheme.typography.bodySmall, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                if (saved + pending + failed > 0) {
+                    val status = when {
+                        pending > 0 -> stringResource(R.string.video_download_playlist_pending, pending)
+                        failed > 0 -> stringResource(R.string.video_download_playlist_failed, failed)
+                        else -> null
+                    }
+                    val offlineCount = stringResource(R.string.video_download_playlist_saved, saved, entry.episodes.size)
+                    Text(listOfNotNull(offlineCount, status).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (pending == 0 && failed > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
-        ShelfActions(narrow) {
-            YouTubeSourceButton(playlist.title) {
-                openYouTubePage(context, YouTubeUrls.playlistUrl(playlist.id).toUri())
+        VideoEntryMenu(
+            title = playlist.title,
+            onOpenSource = { openYouTubePage(context, YouTubeUrls.playlistUrl(playlist.id).toUri()) },
+            description = stringResource(R.string.playlist_library_options, playlist.title)
+        ) { dismiss ->
+            if (entry.episodes.any { downloads[it.id].canQueuePicture() }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.video_download_playlist_title)) },
+                    onClick = { dismiss(); onDownload() })
             }
-            Box {
-                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
-                    Icon(PeekturnIcons.More, stringResource(R.string.playlist_library_options, playlist.title),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.playlist_library_remove)) },
-                        onClick = { menuOpen = false; onRemove() })
-                }
-            }
+            DropdownMenuItem(text = { Text(stringResource(R.string.playlist_library_remove)) },
+                onClick = { dismiss(); onRemove() })
         }
     }
+}
+
+@Composable
+private fun PlaylistDownloadDialog(title: String, count: Int, preferredHeight: Int,
+    onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+    val heights = remember(preferredHeight) { listOf(360, 480, 720, 1080, preferredHeight).distinct().sortedDescending() }
+    var height by rememberSaveable(title, preferredHeight) { mutableIntStateOf(preferredHeight) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = if (LocalWindowInfo.current.containerDpSize.width <= 360.dp) Modifier.padding(horizontal = 12.dp) else Modifier,
+        shape = MaterialTheme.shapes.large,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text(stringResource(R.string.video_download_playlist_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(pluralStringResource(R.plurals.video_download_playlist_count, count, count),
+                    Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).selectableGroup()) {
+                    heights.forEach { choice ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .selectable(height == choice, role = Role.RadioButton) { height = choice },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            RadioButton(selected = height == choice, onClick = null)
+                            Text(stringResource(R.string.video_ui_quality_label, choice))
+                        }
+                    }
+                }
+                Text(stringResource(R.string.video_download_playlist_quality_note),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(height) }, enabled = count > 0, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.video_download_action))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.shell_cancel))
+            }
+        }
+    )
 }
 
 @Composable
@@ -246,6 +324,7 @@ private fun VideoImportButton(onImport: () -> Unit) {
 
 @Composable
 private fun ContinueRow(item: VideoItem, narrow: Boolean, title: String = item.title, subtitle: String = item.author, onOpen: () -> Unit) {
+    val openSource = rememberOpenYouTubeVideo()
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow),
         verticalAlignment = Alignment.CenterVertically
@@ -266,7 +345,7 @@ private fun ContinueRow(item: VideoItem, narrow: Boolean, title: String = item.t
                 Text(
                     title,
                     style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp),
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -279,12 +358,17 @@ private fun ContinueRow(item: VideoItem, narrow: Boolean, title: String = item.t
                 ProgressLine(item)
             }
         }
-        YouTubeSourceButton(item)
+        VideoEntryMenu(
+            title = title,
+            onOpenSource = { openSource(item) },
+            description = stringResource(R.string.video_ui_continue_options, title),
+            secondaryTitle = item.title.takeUnless { it == title }
+        )
     }
 }
 
 @Composable
-private fun VideoRow(item: VideoItem, narrow: Boolean, onOpen: () -> Unit, onRemove: () -> Unit,
+private fun VideoRow(item: VideoItem, onOpen: () -> Unit, onRemove: () -> Unit,
     download: VideoDownloadState?, onDownload: () -> Unit, onRemoveDownload: () -> Unit, onDownloadVideo: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(
@@ -305,7 +389,7 @@ private fun VideoRow(item: VideoItem, narrow: Boolean, onOpen: () -> Unit, onRem
                 Text(
                     item.title,
                     style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
@@ -324,16 +408,8 @@ private fun VideoRow(item: VideoItem, narrow: Boolean, onOpen: () -> Unit, onRem
                     color = if (download.phase == VideoDownloadPhase.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        ShelfActions(narrow) {
-            YouTubeSourceButton(item)
-            VideoOptions(item, onRemove, download, onDownload, onRemoveDownload, onDownloadVideo)
-        }
+        VideoOptions(item, onRemove, download, onDownload, onRemoveDownload, onDownloadVideo)
     }
-}
-
-@Composable
-private fun ShelfActions(stacked: Boolean, content: @Composable () -> Unit) {
-    if (stacked) Column { content() } else Row { content() }
 }
 
 @Composable
@@ -376,29 +452,20 @@ private fun positionText(item: VideoItem): String {
 @Composable
 private fun VideoOptions(item: VideoItem, onRemove: () -> Unit,
     download: VideoDownloadState?, onDownload: () -> Unit, onRemoveDownload: () -> Unit, onDownloadVideo: () -> Unit) {
-    var expanded by remember(item.id) { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.size(48.dp)) {
-            Icon(
-                PeekturnIcons.More,
-                contentDescription = stringResource(R.string.video_ui_video_options, item.title),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            if (download == null || download.phase == VideoDownloadPhase.Failed) DropdownMenuItem(
-                text = { Text(stringResource(if (download == null) R.string.video_download_action else R.string.video_download_retry)) },
-                onClick = { expanded = false; onDownload() })
-            if (download?.phase == VideoDownloadPhase.Complete && download.audioOnly) DropdownMenuItem(
-                text = { Text(stringResource(R.string.video_download_add_video)) },
-                onClick = { expanded = false; onDownloadVideo() })
-            if (download != null && download.phase != VideoDownloadPhase.Removing) DropdownMenuItem(
-                text = { Text(stringResource(if (download.active) R.string.video_download_cancel else R.string.video_download_remove)) },
-                onClick = { expanded = false; onRemoveDownload() })
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.video_ui_remove)) },
-                onClick = { expanded = false; onRemove() }
-            )
-        }
+    val openSource = rememberOpenYouTubeVideo()
+    VideoEntryMenu(title = item.title, onOpenSource = { openSource(item) }) { dismiss ->
+        if (download == null || download.phase == VideoDownloadPhase.Failed) DropdownMenuItem(
+            text = { Text(stringResource(if (download == null) R.string.video_download_action else R.string.video_download_retry)) },
+            onClick = { dismiss(); onDownload() })
+        if (download?.phase == VideoDownloadPhase.Complete && download.audioOnly) DropdownMenuItem(
+            text = { Text(stringResource(R.string.video_download_add_video)) },
+            onClick = { dismiss(); onDownloadVideo() })
+        if (download != null && download.phase != VideoDownloadPhase.Removing) DropdownMenuItem(
+            text = { Text(stringResource(if (download.active) R.string.video_download_cancel else R.string.video_download_remove)) },
+            onClick = { dismiss(); onRemoveDownload() })
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.video_ui_remove)) },
+            onClick = { dismiss(); onRemove() }
+        )
     }
 }

@@ -183,7 +183,7 @@ class CompactLearningPopupUiTest {
             compose.waitUntil(5_000) { session.state.value.complete }
             val popup = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot
             val density = context.resources.displayMetrics.density
-            assertTrue("Popup wider than compact cap", popup.width <= 640f * density + 1)
+            assertTrue("Video popup wider than compact cap", popup.width <= 460f * density + 1)
             assertTrue("Popup fills the short window", popup.height < 320f * density)
             compose.onNodeWithContentDescription(label(R.string.reader_lookup_close_description)).assertIsDisplayed()
             capturePopupIfRequested("compact-popup-large-type")

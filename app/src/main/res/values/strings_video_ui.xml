@@ -14,6 +14,8 @@
     <string name="video_ui_not_started">Not started</string>
     <string name="video_ui_open_video">Open %1$s</string>
     <string name="video_ui_video_options">Options for %1$s</string>
+    <string name="video_ui_continue_options">Continue watching options for %1$s</string>
+    <string name="video_ui_full_title">Full title</string>
     <string name="video_ui_remove_video_title">Remove video?</string>
     <string name="video_ui_remove_video_message">Remove “%1$s”, its saved subtitles, position and viewing time? The original video is not downloaded.</string>
     <string name="video_ui_remove">Remove</string>
@@ -39,7 +41,6 @@
     <string name="video_ui_error_provider">The request failed. Try again.</string>
     <string name="video_ui_error_sign_in">YouTube requires sign-in. Open the video on YouTube to sign in and keep watching there.</string>
     <string name="video_ui_open_youtube">Open in YouTube</string>
-    <string name="video_ui_open_source">Open %1$s on YouTube</string>
     <string name="video_ui_no_youtube_handler">No app is available to open YouTube.</string>
     <string name="video_ui_error_verification">YouTube needs you to complete a verification check before Peekturn can play this video.</string>
     <string name="video_ui_verify_youtube">Try YouTube verification</string>
@@ -76,6 +77,7 @@
     <string name="video_ui_speed">Playback speed</string>
     <string name="video_ui_hide_controls">Hide controls</string>
     <string name="video_ui_seek">Play from here</string>
+    <string name="video_ui_quick_seek_feedback">%1$s%2$d s</string>
     <string name="video_ui_change_subtitles">Change subtitles: %1$s</string>
     <string name="video_ui_audio_only">Audio only</string>
     <string name="video_ui_audio_detail">Only sound, no video data. Remembered for this video.</string>

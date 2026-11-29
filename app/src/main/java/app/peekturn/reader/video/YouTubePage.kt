@@ -5,15 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import app.peekturn.reader.R
-import app.peekturn.reader.ui.PeekturnIconButton
-import app.peekturn.reader.ui.PeekturnIcons
 
 internal fun VideoLink.watchUri(): Uri = canonicalUrl.toUri().buildUpon().apply {
     startMs?.takeIf { it >= 1000L }?.let { appendQueryParameter("t", "${it / 1000}s") }
@@ -41,20 +37,4 @@ internal fun openYouTubePage(context: Context, uri: Uri): Boolean {
 internal fun rememberOpenYouTubeVideo(): (VideoItem) -> Unit {
     val context = LocalContext.current
     return remember(context) { { video -> openYouTubePage(context, video.watchUri()) } }
-}
-
-@Composable
-internal fun YouTubeSourceButton(item: VideoItem, onOpen: (VideoItem) -> Unit = rememberOpenYouTubeVideo()) {
-    YouTubeSourceButton(item.title) { onOpen(item) }
-}
-
-@Composable
-internal fun YouTubeSourceButton(title: String, onClick: () -> Unit) {
-    PeekturnIconButton(
-        icon = PeekturnIcons.ExternalLink,
-        description = stringResource(R.string.video_ui_open_source, title),
-        tooltipText = stringResource(R.string.video_ui_open_youtube),
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        onClick = onClick
-    )
 }

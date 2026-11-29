@@ -2,6 +2,14 @@
 <resources>
     <string name="video_download_title">离线播放</string>
     <string name="video_download_action">下载</string>
+    <string name="video_download_playlist_title">下载合集</string>
+    <plurals name="video_download_playlist_count">
+        <item quantity="other">将下载 %1$d 集</item>
+    </plurals>
+    <string name="video_download_playlist_quality_note">个别分集没有所选清晰度时，将使用该集可用的清晰度。</string>
+    <string name="video_download_playlist_saved">已下载 %1$d/%2$d 集</string>
+    <string name="video_download_playlist_pending">%1$d 集在队列中</string>
+    <string name="video_download_playlist_failed">%1$d 集下载失败</string>
     <string name="video_download_detail">阅读或仅音频模式保存音频，观看模式保存所选清晰度的视频，并保存可用字幕。请仅下载你有权保存的内容。</string>
     <string name="video_download_channel">视频下载</string>
     <string name="video_download_notification">正在保存媒体以供离线播放</string>

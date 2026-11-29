@@ -1,5 +1,8 @@
 package app.peekturn.reader.learning
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -29,25 +32,33 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowInsets
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import android.view.WindowManager
 import android.widget.Toast
 import android.widget.FrameLayout
+import android.view.animation.DecelerateInterpolator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +66,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.core.content.edit
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -126,11 +141,15 @@ class FloatingLookupService : Service() {
     private var bubble: DragOverlayView? = null
     private var bubbleParams: WindowManager.LayoutParams? = null
     private var dockJob: Job? = null
-    private var docked = false
+    private var dockAnimator: ValueAnimator? = null
+    private var docked by mutableStateOf(false)
+    private val overlayPreferences by lazy { getSharedPreferences("floating_lookup", Context.MODE_PRIVATE) }
+    private var autoDock by mutableStateOf(true)
     private var card: CardOverlayView? = null
     private var current: LookupContext? = null
     private var screenWidth = 0
     private var screenHeight = 0
+    private var displayInsets = Rect()
     private var stopping = false
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -213,25 +232,47 @@ class FloatingLookupService : Service() {
             screenWidth = size.x
             screenHeight = size.y
         }
+        displayInsets = safeInsets()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        cancelDock()
         capture?.cancel()
         closeCard()
         display?.setSurface(null)
+        val oldScreenWidth = screenWidth
         readDisplaySize()
         // Resize the existing display; a second createVirtualDisplay would invalidate the grant.
         display?.resize(screenWidth, screenHeight, resources.configuration.densityDpi)
         bubbleParams?.let { params ->
-            params.x = if (docked) dockX(params.x, screenWidth, params.width)
+            params.x = if (docked) {
+                if (params.x == 0) 0 else (screenWidth - params.width).coerceAtLeast(0)
+            }
+                else if (params.x + params.width / 2 > oldScreenWidth / 2)
+                    (screenWidth - (oldScreenWidth - params.x)).coerceIn(0, (screenWidth - params.width).coerceAtLeast(0))
                 else params.x.coerceIn(0, (screenWidth - params.width).coerceAtLeast(0))
-            params.y = params.y.coerceIn(0, (screenHeight - params.height).coerceAtLeast(0))
+            params.y = bubbleY(params.y, params.height)
             bubble?.let { windows.updateViewLayout(it, params); it.visibility = View.VISIBLE }
         }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).roundToInt()
+
+    private fun safeInsets(): Rect {
+        if (Build.VERSION.SDK_INT >= 30) {
+            val insets = windows.maximumWindowMetrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            )
+            return Rect(insets.left, insets.top, insets.right, insets.bottom)
+        }
+        return Rect(0, dp(32), 0, dp(24))
+    }
+
+    private fun bubbleY(y: Int, height: Int): Int {
+        return y.coerceIn(displayInsets.top,
+            (screenHeight - displayInsets.bottom - height).coerceAtLeast(displayInsets.top))
+    }
 
     private fun params(width: Int, height: Int, x: Int, y: Int, focusable: Boolean = false): WindowManager.LayoutParams =
         WindowManager.LayoutParams(width, height, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -251,27 +292,48 @@ class FloatingLookupService : Service() {
     }
 
     private fun dockBubble() {
-        if (capture?.isActive == true) return
+        if (!autoDock || docked || card != null || capture?.isActive == true) return
         val p = bubbleParams ?: return
         val view = bubble ?: return
-        p.x = dockX(p.x, screenWidth, p.width)
-        windows.updateViewLayout(view, p)
-        docked = true
+        val target = dockX(p.x, screenWidth, p.width)
+        if (p.x == target) {
+            docked = true
+            return
+        }
+        val animator = ValueAnimator.ofInt(p.x, target).apply {
+            duration = 220
+            interpolator = DecelerateInterpolator()
+            addUpdateListener {
+                p.x = it.animatedValue as Int
+                windows.updateViewLayout(view, p)
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    dockAnimator = null
+                    docked = p.x == target
+                }
+            })
+        }
+        dockAnimator = animator
+        animator.start()
+    }
+
+    private fun cancelDock() {
+        dockJob?.cancel()
+        dockAnimator?.cancel()
     }
 
     private fun scheduleDock() {
         dockJob?.cancel()
+        if (!autoDock || docked || stopping || card != null) return
         dockJob = scope.launch { delay(3_200); dockBubble() }
     }
 
     private fun showBubble() {
         val size = dp(54)
         val height = dp(68)
-        val p = params(size, height, screenWidth - size - dp(12), screenHeight / 3).apply {
-            // Without NO_LIMITS Android clamps the window back inside the display, so a half-
-            // hidden icon would still sit a full window-width away from the actual edge.
-            flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-        }
+        autoDock = overlayPreferences.getBoolean("auto_dock", true)
+        val p = params(size, height, screenWidth - size - dp(12), bubbleY(screenHeight / 3, height))
         var dragging by mutableStateOf(false)
         val view = DragOverlayView(this).apply {
             setViewTreeLifecycleOwner(owner)
@@ -289,9 +351,15 @@ class FloatingLookupService : Service() {
                             contentAlignment = Alignment.Center) {
                             Box(Modifier.size(3.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
                         }
-                        Surface(modifier = Modifier.offset(y = 30.dp).size(33.dp),
-                            shape = CircleShape, color = MaterialTheme.colorScheme.surface.copy(alpha = .76f),
-                            shadowElevation = 2.dp) {
+                        val dockedAlign = if (p.x == 0) Alignment.BottomStart else Alignment.BottomEnd
+                        Surface(
+                            modifier = if (docked) Modifier.align(dockedAlign)
+                                .padding(horizontal = 4.dp, vertical = 2.dp).size(30.dp, 40.dp)
+                                else Modifier.offset(y = 30.dp).size(33.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = if (docked) .96f else .82f),
+                            shadowElevation = 2.dp
+                        ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(PeekturnIcons.Search, contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
@@ -308,7 +376,7 @@ class FloatingLookupService : Service() {
         view.onDragTouch = { event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    dockJob?.cancel()
+                    cancelDock()
                     startX = event.rawX; startY = event.rawY
                     originX = p.x; originY = p.y
                     dragging = false
@@ -319,14 +387,11 @@ class FloatingLookupService : Service() {
                     val dy = event.rawY - startY
                     if (!dragging && kotlin.math.abs(dx) + kotlin.math.abs(dy) > dp(8)) {
                         dragging = true
-                        if (docked) {
-                            originX = if (p.x < 0) 0 else screenWidth - size
-                            docked = false
-                        }
+                        docked = false
                     }
                     if (dragging) {
                         p.x = (originX + dx).roundToInt().coerceIn(0, (screenWidth - size).coerceAtLeast(0))
-                        p.y = (originY + dy).roundToInt().coerceIn(0, (screenHeight - height + dp(16)).coerceAtLeast(0))
+                        p.y = bubbleY((originY + dy).roundToInt(), height)
                         windows.updateViewLayout(view, p)
                     }
                     true
@@ -347,16 +412,7 @@ class FloatingLookupService : Service() {
                 else -> false
             }
         }
-        view.setOnClickListener {
-            if (docked) {
-                // Edge navigation can take a swipe from a half-hidden icon. Tap to bring it
-                // into the safe drag area; a second tap opens the Stop control.
-                p.x = if (p.x < 0) dp(12) else screenWidth - size - dp(12)
-                docked = false
-                windows.updateViewLayout(view, p)
-                scheduleDock()
-            } else showStopControl()
-        }
+        view.setOnClickListener { showBubbleMenu() }
         windows.addView(view, p)
         bubble = view
         bubbleParams = p
@@ -366,6 +422,7 @@ class FloatingLookupService : Service() {
     private fun lookupAt(x: Float, y: Float) {
         if (capture?.isActive == true || display == null) return
         closeCard()
+        cancelDock()
         capture = scope.launch {
             bubble?.visibility = View.INVISIBLE
             try {
@@ -377,7 +434,7 @@ class FloatingLookupService : Service() {
                 val found = screenLookup(screenLines(result), x, y, dp(10).toFloat())
                 if (found == null) Toast.makeText(this@FloatingLookupService,
                     R.string.floating_lookup_no_word, Toast.LENGTH_SHORT).show()
-                else showCard(found, x, y)
+                else showCard(found)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -421,29 +478,42 @@ class FloatingLookupService : Service() {
         } finally { padded.recycle() }
     }
 
-    private fun showStopControl() {
+    private fun showBubbleMenu() {
         if (capture?.isActive == true) return
         if (card != null) { closeCard(); return }
         val bubblePosition = bubbleParams ?: return
-        val width = dp(120)
-        val left = (bubblePosition.x + bubblePosition.width - width)
-            .coerceIn(dp(12), (screenWidth - width - dp(12)).coerceAtLeast(dp(12)))
-        val top = (bubblePosition.y + bubblePosition.height + dp(8))
-            .coerceAtMost(screenHeight - dp(80))
+        cancelDock()
+        val leftEdge = displayInsets.left + dp(8)
+        val rightEdge = screenWidth - displayInsets.right - dp(8)
+        val width = minOf(dp(224), rightEdge - leftEdge).coerceAtLeast(1)
+        val left = (bubblePosition.x + bubblePosition.width / 2 - width / 2)
+            .coerceIn(leftEdge, (rightEdge - width).coerceAtLeast(leftEdge))
+        val below = bubblePosition.y + bubblePosition.height + dp(6)
+        val menuHeight = dp(128)
+        val top = if (below + menuHeight <= screenHeight - displayInsets.bottom) below
+            else (bubblePosition.y - menuHeight).coerceAtLeast(displayInsets.top + dp(8))
         val view = cardOverlay {
             setContent {
                 val settings by graph.store.settings.collectAsState()
                 PeekturnTheme(settings.appTheme) {
                     Surface(shape = MaterialTheme.shapes.medium,
                         color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = { stopLookup("stop-requested") }) {
-                                Text(getString(R.string.floating_lookup_stop),
-                                    color = MaterialTheme.colorScheme.error)
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                .toggleable(autoDock, role = Role.Switch, onValueChange = ::changeAutoDock)
+                                .padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(R.string.floating_lookup_auto_dock),
+                                    Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium)
+                                Switch(checked = autoDock, onCheckedChange = null)
                             }
-                            IconButton(onClick = ::closeCard) {
-                                Icon(PeekturnIcons.Close,
-                                    contentDescription = getString(R.string.shell_close))
+                            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .clickable(role = Role.Button) { stopLookup("stop-requested") }
+                                .padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                val error = MaterialTheme.colorScheme.error
+                                Icon(PeekturnIcons.Stop, null, Modifier.size(17.dp), tint = error)
+                                Text(stringResource(R.string.floating_lookup_stop_menu), Modifier.padding(start = 10.dp),
+                                    color = error, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -455,15 +525,29 @@ class FloatingLookupService : Service() {
         card = view
     }
 
-    private fun showCard(context: LookupContext, x: Float, y: Float) {
-        val width = minOf(dp(420), screenWidth - dp(24))
-        val safeTop = dp(40)
-        val height = minOf(dp(440), screenHeight - safeTop - dp(24))
-        val left = (x - width / 2).roundToInt().coerceIn(dp(12), (screenWidth - width - dp(12)).coerceAtLeast(dp(12)))
-        val below = y.roundToInt() + dp(24)
-        val top = if (below + height < screenHeight - dp(12)) below
-            else (y - height - dp(24)).roundToInt().coerceAtLeast(safeTop)
-        val p = params(width, WindowManager.LayoutParams.WRAP_CONTENT, left, top, focusable = true)
+    private fun changeAutoDock(enabled: Boolean) {
+        autoDock = enabled
+        overlayPreferences.edit { putBoolean("auto_dock", enabled) }
+        if (!enabled && docked) {
+            val p = bubbleParams ?: return
+            val view = bubble ?: return
+            val margin = dp(12)
+            p.x = if (p.x == 0) margin else (screenWidth - p.width - margin).coerceAtLeast(0)
+            docked = false
+            windows.updateViewLayout(view, p)
+        }
+    }
+
+    private fun showCard(context: LookupContext) {
+        val insets = displayInsets
+        val availableWidth = screenWidth - insets.left - insets.right - dp(16)
+        val width = minOf(dp(520), availableWidth).coerceAtLeast(1)
+        val maxHeight = (screenHeight - insets.top - insets.bottom - dp(16)).coerceAtLeast(1)
+        val p = params(width, WindowManager.LayoutParams.WRAP_CONTENT,
+            insets.left + (availableWidth + dp(16) - width) / 2,
+            (insets.top - insets.bottom) / 2, focusable = true).apply {
+            gravity = Gravity.LEFT or Gravity.CENTER_VERTICAL
+        }
         current = context
         val view = cardOverlay {
             setContent {
@@ -471,7 +555,9 @@ class FloatingLookupService : Service() {
                 PeekturnTheme(settings.appTheme) {
                     LearningPopup(context, settings, session, graph.dictionary, speech,
                         onClose = ::closeCard, onCancel = ::closeCard,
-                        externalOverlay = true, onOpenSettings = {
+                        externalOverlay = true,
+                        modifier = Modifier.heightIn(max = with(LocalDensity.current) { maxHeight.toDp() }),
+                        onOpenSettings = {
                             closeCard()
                             startActivity(MainActivity.settingsIntent(this@FloatingLookupService))
                         })
@@ -509,7 +595,7 @@ class FloatingLookupService : Service() {
         if (active.value) graph.developerLog.recordEvent("floating-lookup", "service-destroyed")
         active.value = false
         FloatingLookupTileService.refresh(this)
-        dockJob?.cancel()
+        cancelDock()
         capture?.cancel()
         closeCard()
         bubble?.let { windows.removeView(it) }
@@ -528,9 +614,9 @@ class FloatingLookupService : Service() {
     }
 }
 
-/** Window center sits on the nearest side, leaving exactly half of the round icon visible. */
+/** Keep the drag target onscreen while placing the handle on the nearest edge. */
 internal fun dockX(x: Int, screenWidth: Int, windowWidth: Int): Int =
-    if (x + windowWidth / 2 < screenWidth / 2) -windowWidth / 2 else screenWidth - windowWidth / 2
+    if (x + windowWidth / 2 < screenWidth / 2) 0 else (screenWidth - windowWidth).coerceAtLeast(0)
 
 // A visible card owns the gesture until Back commits or an outside tap finishes. Dismissing on
 // ACTION_OUTSIDE (the initial touch) would let the same edge swipe navigate the underlying app.

@@ -30,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.peekturn.reader.R
 import app.peekturn.reader.ui.PeekturnIcons
-import app.peekturn.reader.model.DEFAULT_VIDEO_QUALITY_HEIGHT
 import app.peekturn.reader.model.AppSettings
 import app.peekturn.reader.learning.FloatingLookupService
 import app.peekturn.reader.narration.NarrationService
@@ -41,6 +40,7 @@ import app.peekturn.reader.webimport.normalizeHttpUrl
 import app.peekturn.reader.video.VideoActivity
 import app.peekturn.reader.video.VideoLibraryScreen
 import app.peekturn.reader.video.YouTubeUrls
+import app.peekturn.reader.video.canQueuePicture
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -250,13 +250,21 @@ private fun PeekturnHome(
                         }
                     },
                     downloads = downloads,
+                    preferredDownloadHeight = vm.graph.store.preferredVideoQualityHeight(),
+                    onDownloadPlaylist = { episodes, height ->
+                        val manager = vm.graph.videoDownloads
+                        episodes.filter { manager.states.value[it.id].canQueuePicture() }.forEach {
+                            manager.download(it, audioOnly = false, height = height)
+                        }
+                    },
                     onDownload = {
                         if (downloads[it.id]?.phase == app.peekturn.reader.video.VideoDownloadPhase.Failed) vm.graph.videoDownloads.retry(it.id)
                         else vm.graph.videoDownloads.download(it,
-                            app.peekturn.reader.video.preferredAudioOnly(it, settings.videoAudioOnly), DEFAULT_VIDEO_QUALITY_HEIGHT)
+                            app.peekturn.reader.video.preferredAudioOnly(it, settings.videoAudioOnly),
+                            vm.graph.store.preferredVideoQualityHeight())
                     },
                     onRemoveDownload = { vm.graph.videoDownloads.remove(it.id) },
-                    onDownloadVideo = { vm.graph.videoDownloads.download(it, false, DEFAULT_VIDEO_QUALITY_HEIGHT) })
+                    onDownloadVideo = { vm.graph.videoDownloads.download(it, false, vm.graph.store.preferredVideoQualityHeight()) })
                 2 -> StatisticsScreen(stats, books, videos, vm::open, { video ->
                     onOpenVideo(video.id, playlists.firstOrNull { !video.isStandalone && video.id in it.videoIds }?.id)
                 })

@@ -2,6 +2,7 @@ package app.peekturn.reader.video
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -78,6 +79,7 @@ internal fun EpisodeSheet(
     var changedOrder by rememberSaveable(playlist.id) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     var choosingOrder by remember { mutableStateOf(false) }
+    var showingTitle by rememberSaveable(playlist.id) { mutableStateOf(false) }
     var savingOrder by remember { mutableStateOf(false) }
     var orderSaveFailed by remember { mutableStateOf(false) }
     var refreshing by remember(playlist.id) { mutableStateOf(false) }
@@ -99,8 +101,10 @@ internal fun EpisodeSheet(
     val date = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).withZone(ZoneOffset.UTC) }
     ModalBottomSheet(onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Text(playlist.title, Modifier.padding(horizontal = 22.dp), style = MaterialTheme.typography.headlineSmall,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(playlist.title, Modifier.fillMaxWidth()
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.video_ui_full_title)) { showingTitle = true }
+            .padding(horizontal = 22.dp), style = MaterialTheme.typography.headlineSmall,
+            maxLines = 3, overflow = TextOverflow.Ellipsis)
         Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(pluralStringResource(R.plurals.playlist_library_episodes, episodes.size, episodes.size),
                 Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -158,6 +162,7 @@ internal fun EpisodeSheet(
             }
         }
     }
+    if (showingTitle) VideoTitleDialog(playlist.title, onDismiss = { showingTitle = false })
 }
 
 @Composable
@@ -182,13 +187,13 @@ private fun EpisodeRow(number: Int, episode: VideoItem, selected: Boolean, date:
             VideoThumbnail(videoThumbnailUrls(episode.videoId, episode.thumbnailUrl), episode.durationMs,
                 Modifier.width(80.dp).aspectRatio(16f / 9f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(episode.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                Text(episode.title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis,
                     color = if (selected) colors.primary else colors.onSurface)
                 Text(metadata, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             if (selected) Icon(PeekturnIcons.Play, stringResource(R.string.playlist_current_episode),
                 Modifier.size(16.dp), tint = colors.primary)
         }
-        YouTubeSourceButton(episode, onOpenSource)
+        VideoEntryMenu(title = episode.title, onOpenSource = { onOpenSource(episode) })
     }
 }

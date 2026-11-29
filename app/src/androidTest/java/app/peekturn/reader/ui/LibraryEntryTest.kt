@@ -64,7 +64,7 @@ class LibraryEntryTest {
         compose.runOnIdle { assertEquals(1, imported) }
     }
 
-    @Test fun videoEntriesOpenWithoutContinueCopyWhileOptionsAndImportStaySeparate() {
+    @Test fun videoEntriesOpenWhileTheContinueHeadingOptionsAndImportStaySeparate() {
         val second = video.copy(id = 2, title = "Another video", lastWatchedAt = 0)
         val opened = mutableListOf<Long>()
         var imported = 0
@@ -72,7 +72,7 @@ class LibraryEntryTest {
         compose.setContent {
             PeekturnTheme { VideoLibraryScreen(listOf(video, second), { opened += it.id }, { imported++ }, { removed++ }) }
         }
-        noDuplicateContinueText()
+        compose.onAllNodesWithText(text(R.string.design_continue_video)).assertCountEquals(1)
         compose.onAllNodesWithText(video.title).assertCountEquals(2)[0].performClick()
         compose.onNodeWithText(second.title).performClick()
         compose.onNodeWithText(text(R.string.video_ui_import_video)).assertDoesNotExist()

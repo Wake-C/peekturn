@@ -3,8 +3,11 @@ package app.peekturn.reader.video
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.platform.app.InstrumentationRegistry
 import app.peekturn.reader.R
 import app.peekturn.reader.model.ReadingStats
@@ -38,8 +41,8 @@ class VideoSourceLinkTest {
             }
         }
 
-        tapSource(latest.title, "https://www.youtube.com/watch?v=SZhUit28l9o&t=65s")
-        tapSource(playlist.title, "https://www.youtube.com/playlist?list=PL0123456789")
+        tapSource(playlist.title, "https://www.youtube.com/watch?v=SZhUit28l9o&t=65s", R.string.video_ui_continue_options)
+        tapSource(playlist.title, "https://www.youtube.com/playlist?list=PL0123456789", R.string.playlist_library_options)
         tapSource(standalone.title, "https://www.youtube.com/watch?v=jNQXAC9IVRw")
         compose.onNodeWithText(standalone.title).performClick()
         compose.runOnIdle { assertEquals(listOf(standalone.id), opened) }
@@ -78,9 +81,34 @@ class VideoSourceLinkTest {
         compose.runOnIdle { assertEquals(listOf(latest.id), opened) }
     }
 
-    private fun tapSource(title: String, expectedUrl: String) {
+    @Test fun longShelfTitleCanBeReadInFullWithoutPlayingTheVideo() {
+        val title = "A detailed guide to lessons from everyday language, with examples you can hear and use in conversation. ".repeat(3).trim()
+        val item = standalone.copy(title = title, lastWatchedAt = 0)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        var opens = 0
+        compose.setContent {
+            PeekturnTheme { VideoLibraryScreen(listOf(item), onOpen = { opens++ }, onImport = {}, onDelete = {}) }
+        }
+        val rowTitle = compose.onNodeWithText(title, useUnmergedTree = true)
+        val preview = mutableListOf<TextLayoutResult>()
+        rowTitle.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(preview) }
+        assertEquals(3, preview.single().lineCount)
+        assertTrue(preview.single().isLineEllipsized(2))
+        compose.onNodeWithContentDescription(context.getString(R.string.video_ui_video_options, title)).performClick()
+        compose.onNodeWithText(context.getString(R.string.video_ui_full_title)).performClick()
+        val fullTitle = compose.onNode(hasText(title) and hasAnyAncestor(isDialog()), useUnmergedTree = true)
+        val full = mutableListOf<TextLayoutResult>()
+        fullTitle.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(full) }
+        assertEquals(title.length, full.single().getLineEnd(full.single().lineCount - 1))
+        compose.runOnIdle { assertEquals(0, opens) }
+    }
+
+    private fun tapSource(title: String, expectedUrl: String, @StringRes options: Int = R.string.video_ui_video_options) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val label = instrumentation.targetContext.getString(R.string.video_ui_open_source, title)
+        val context = instrumentation.targetContext
+        val label = context.getString(options, title)
+        val source = compose.onNodeWithText(context.getString(R.string.video_ui_open_youtube))
+        source.assertDoesNotExist()
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription(label))
         val intents = mutableListOf<Intent>()
         val monitor = object : Instrumentation.ActivityMonitor() {
@@ -93,6 +121,7 @@ class VideoSourceLinkTest {
         try {
             compose.onNodeWithContentDescription(label).assertHasClickAction().assertIsDisplayed()
                 .performTouchInput { click() }
+            source.assertIsDisplayed().performClick()
             compose.runOnIdle {
                 val intent = intents.single()
                 assertEquals(Intent.ACTION_VIEW, intent.action)

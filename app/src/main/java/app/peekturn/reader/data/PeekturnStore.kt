@@ -50,6 +50,13 @@ class PeekturnStore internal constructor(private val context: Context, private v
     private val _stats = MutableStateFlow(ReadingStats())
     val stats: StateFlow<ReadingStats> = _stats.asStateFlow()
 
+    internal fun preferredVideoQualityHeight(): Int =
+        prefs.getInt("preferred_video_quality_height", DEFAULT_VIDEO_QUALITY_HEIGHT)
+
+    internal fun rememberVideoQualityHeight(height: Int) {
+        if (height in 1..8640) prefs.edit().putInt("preferred_video_quality_height", height).apply()
+    }
+
     suspend fun load() = withContext(Dispatchers.IO) { writes.withLock { refresh() } }
     suspend fun findBook(id: Long): Book? = withContext(Dispatchers.IO) {
         db.readableDatabase.query("books", null, "id=?", arrayOf(id.toString()), null, null, null).use { c ->

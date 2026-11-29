@@ -30,3 +30,9 @@ internal data class VideoDownloadState(
 ) {
     val active: Boolean get() = phase in listOf(VideoDownloadPhase.Queued, VideoDownloadPhase.Downloading)
 }
+
+internal fun VideoDownloadState?.canQueuePicture(): Boolean = when (this?.phase) {
+    null, VideoDownloadPhase.Failed -> true
+    VideoDownloadPhase.Complete -> audioOnly
+    else -> false
+}

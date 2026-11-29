@@ -18,6 +18,8 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import app.peekturn.reader.R
 import app.peekturn.reader.ui.PeekturnTheme
 import org.junit.Assert.*
 import org.junit.Rule
@@ -48,6 +50,9 @@ class CaptionViewportTest {
             }
         }
         val first = compose.onNode(hasText(short.text) and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        val replayLabel = InstrumentationRegistry.getInstrumentation().targetContext
+            .getString(R.string.learning_popup_replay_sentence)
+        compose.onNodeWithContentDescription(replayLabel, useUnmergedTree = true).assertDoesNotExist()
         val next = compose.onNode(hasText(long.text) and hasClickAction()).fetchSemanticsNode().boundsInRoot
         assertEquals(48f * density, first.height, 1f)
         assertEquals(first.bottom, next.top, 1f)

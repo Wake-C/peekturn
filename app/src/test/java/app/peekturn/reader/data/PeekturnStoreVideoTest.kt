@@ -44,6 +44,14 @@ class PeekturnStoreVideoTest {
         assertTrue(reopened.settings.value.videoMergeCaptions)
     }
 
+    @Test fun lastSelectedVideoResolutionSurvivesStoreRecreation() {
+        assertEquals(720, store.preferredVideoQualityHeight())
+        store.rememberVideoQualityHeight(1080)
+        assertEquals(1080, store.preferredVideoQualityHeight())
+        store.rememberVideoQualityHeight(0)
+        assertEquals(1080, PeekturnStore(context).preferredVideoQualityHeight())
+    }
+
     @Test fun olderQualitySelectionsDoNotChangeNewSessionsOrSurviveTheNextSettingsWrite() = runBlocking {
         val prefs = context.getSharedPreferences("peekturn", Context.MODE_PRIVATE)
         for (height in listOf(360, 1080)) {

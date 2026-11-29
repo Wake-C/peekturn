@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -89,5 +90,33 @@ class VideoPlaylistShelfTest {
         }
         compose.onAllNodesWithText(video.title).assertCountEquals(2)[0].performClick()
         compose.runOnIdle { assertEquals(video.id, openedVideo) }
+    }
+
+    @Test fun playlistDownloadConfirmsAResolutionAndQueuesOnlyMissingVideoCopies() {
+        val episodes = (1L..5L).map { VideoItem(it, "episode-$it", "Episode $it", "Channel", 1_000, null,
+            isStandalone = false) }
+        val playlist = VideoPlaylist("PLtest", "English lessons", episodes.map { it.id })
+        val downloads = mapOf(
+            1L to VideoDownloadState(VideoDownloadPhase.Complete, audioOnly = false),
+            2L to VideoDownloadState(VideoDownloadPhase.Queued, audioOnly = false),
+            3L to VideoDownloadState(VideoDownloadPhase.Complete, audioOnly = true),
+            4L to VideoDownloadState(VideoDownloadPhase.Failed, audioOnly = false)
+        )
+        val requests = mutableListOf<Pair<List<Long>, Int>>()
+        compose.setContent {
+            PeekturnTheme {
+                VideoLibraryScreen(episodes, {}, {}, {}, downloads = downloads, playlists = listOf(playlist),
+                    preferredDownloadHeight = 1080, onDownloadPlaylist = { items, height ->
+                        requests += items.map { it.id } to height
+                    })
+            }
+        }
+        compose.onNodeWithContentDescription(context.getString(R.string.playlist_library_options, playlist.title)).performClick()
+        compose.onNodeWithText(context.getString(R.string.video_download_playlist_title)).performClick()
+        compose.onNodeWithText(context.getString(R.string.video_ui_quality_label, 1080)).assertIsSelected()
+        compose.onNodeWithText(context.getString(R.string.video_ui_quality_label, 480)).performClick()
+        compose.runOnIdle { assertEquals(emptyList<Pair<List<Long>, Int>>(), requests) }
+        compose.onNodeWithText(context.getString(R.string.video_download_action)).performClick()
+        compose.runOnIdle { assertEquals(listOf(listOf(3L, 4L, 5L) to 480), requests) }
     }
 }
