@@ -44,6 +44,16 @@ internal data class CaptionWatchSegment(
 
 private val watchCaptionToken = Regex("[^\\s\\p{Z}\\u0085]+")
 
+/** Transient display ownership only; source end times remain the lookup/replay bounds. */
+internal fun captionDisplayEndMs(cues: List<CaptionCue>, cueIndex: Int): Long {
+    val cue = cues[cueIndex]
+    for (index in cueIndex + 1 until cues.size) {
+        val nextStart = cues[index].startMs
+        if (nextStart > cue.startMs) return minOf(cue.endMs, nextStart)
+    }
+    return cue.endMs
+}
+
 /**
  * Preserves the caller's cue indexes and exact text, including whitespace. Only the watching
  * surface consumes these slices; replay, previous/next, reading positions and lookup identity
@@ -74,7 +84,7 @@ internal fun watchingCaptionSegments(
         val spans = if (matches) timeline.spans.subList(sourceIndex, sourceIndex + row.size)
             else captionTextTimeline(listOf(cue)).spans
         sourceIndex += row.size
-        watchSegmentsForCue(cue, row, spans, budget)
+        watchSegmentsForCue(cue, row, spans, captionDisplayEndMs(cues, index), budget)
     }
 }
 
@@ -99,6 +109,7 @@ private fun watchSegmentsForCue(
     cue: CaptionCue,
     tokens: List<MatchResult>,
     spans: List<CaptionTextSpan>,
+    displayEndMs: Long,
     budget: CaptionWatchBudget
 ): List<CaptionWatchSegment> {
     if (tokens.isEmpty()) return listOf(CaptionWatchSegment(cue.text, 0, cue.text.length,
@@ -155,7 +166,11 @@ private fun watchSegmentsForCue(
             })
     }
     for ((index, unit) in units.withIndex()) {
-        if (index > first && overWatchBudget(words + unit.words, characters + unit.characters,
+        // A newer cue can own the picture before this source cue ends. Keep later source units
+        // in the last reachable slice instead of scheduling their text outside its display window.
+        // The slice retains its full source interval and every anchor; only its page clock is bounded.
+        if (index > first && unit.startMs < displayEndMs &&
+            overWatchBudget(words + unit.words, characters + unit.characters,
                 unit.endMs - units[first].startMs, budget)) {
             emit(index - 1)
             first = index

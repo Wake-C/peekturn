@@ -156,10 +156,12 @@ class LandscapeCaptionDeviceBoundaryTest {
             }
         }
         assertTrue(layout(page()).layoutInput.text.text.contains("here"))
-        compose.runOnIdle { position.value = 3_000L }
-        assertTrue("The real word anchor keeps 'here' current until 6000 ms; a visual page must not " +
-            "discard it early. Visible=${layout(page()).layoutInput.text.text}",
-            layout(page()).layoutInput.text.text.contains("here"))
+        for (at in listOf(3_000L, 5_999L)) {
+            compose.runOnIdle { position.value = at }
+            assertTrue("The real word anchor keeps 'here' current until 6000 ms; a visual page must not " +
+                "discard it at $at ms. Visible=${layout(page()).layoutInput.text.text}",
+                layout(page()).layoutInput.text.text.contains("here"))
+        }
         compose.runOnIdle { position.value = 7_050L }
         assertTrue("An exact later word anchor must select its containing page",
             layout(page()).layoutInput.text.text.contains("open"))
@@ -189,8 +191,8 @@ class LandscapeCaptionDeviceBoundaryTest {
         val letter = chosenPage.indexOfFirst { it.isLetter() }
         page().performTouchInput { click(chosen.getBoundingBox(letter).center) }
         compose.runOnIdle { assertTrue(state.value.lookup != null) }
-        for (position in listOf(8_000L, 8_500L, 9_500L)) {
-            compose.runOnIdle { state.value = state.value.copy(positionMs = position, isPlaying = true) }
+        for (position in listOf(4_000L, 8_000L, 8_500L, 9_500L)) {
+            compose.runOnIdle { state.value = state.value.copy(positionMs = position, isPlaying = position < cue.endMs) }
             val rendered = layout(page())
             assertEquals("Lookup retains its page at $position ms", chosenPage, rendered.layoutInput.text.text)
             assertTrue("The source selection remains highlighted", rendered.layoutInput.text.spanStyles.isNotEmpty())

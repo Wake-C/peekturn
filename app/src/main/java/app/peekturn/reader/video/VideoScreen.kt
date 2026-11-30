@@ -1417,7 +1417,8 @@ private fun LandscapeFullscreenCaption(
     val displayAnchors = remember(segment.anchors, flowing) {
         segment.anchors.map { it.copy(textOffset = flowing.toDisplayOffset(it.textOffset)) }
     }
-    val clockPage = captionPageAtPosition(pages, segment.startMs, segment.endMs, state.positionMs, displayAnchors)
+    val displayEndMs = minOf(segment.endMs, captionDisplayEndMs(state.displayedCues, cueIndex))
+    val clockPage = captionPageAtPosition(pages, segment.startMs, displayEndMs, state.positionMs, displayAnchors)
     var manualPage by remember(state.selectedTrackId, cue.id, cue.text, segment.sourceStart, pages) {
         mutableStateOf<Int?>(null)
     }
@@ -1470,7 +1471,8 @@ private fun LandscapeFullscreenCaption(
                     if (canPage && pageIndex < pages.lastIndex) add(CustomAccessibilityAction(nextLabel) { turnPage(1) })
                 }
             }
-            .pointerInput(canPage, pageIndex, pages.size) {
+            // Match manualPage identity so a paused cue seek cannot retain its old state holder.
+            .pointerInput(state.selectedTrackId, cue.id, cue.text, segment.sourceStart, pages, canPage, pageIndex) {
                 if (!canPage) return@pointerInput
                 var distance = 0f
                 detectHorizontalDragGestures(
