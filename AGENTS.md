@@ -11,7 +11,7 @@ Help people stay with content they care about and finish more of it. Reading, li
 - Keep help close at hand, brief and easy to dismiss.
 - Protect continuity. Looking up a word, opening controls or changing presentation should preserve the user's place and playback intent.
 - Trust familiar reading and playback habits. Do not explain or duplicate actions the interface already makes clear.
-- Keep frequent actions within reach; place occasional choices and technical details outside the main experience.
+- Keep frequent actions within reach. Put occasional choices and technical details behind clearly named controls; keep them discoverable and editable.
 - Make shared actions, reading preferences and controls consistent across books and videos.
 - Keep normal operation quiet. Show honest empty states and clear, recoverable failures.
 
