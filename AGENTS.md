@@ -54,7 +54,7 @@ Help people stay with content they care about and finish more of it. Reading, li
 | Rule | Enforcement |
 | --- | --- |
 | Keep fullscreen subtitle geometry independent of playback controls, with separate portrait and landscape contracts. | `tools/ci/ui_lint.py` rejects control-visibility coupling; `FullscreenCaptionUiContractTest` checks native layout. |
-| Display pages must retain the original text, cue identity and available timing anchors. | `CaptionWatchSegment` owns source ranges and anchors; `CaptionWatchSegmentsTest`, `LandscapeCaptionBoundaryRegressionTest` and `LandscapeCaptionDeviceBoundaryTest` cover lossless text, timing and lookup transitions. |
+| Display pages must retain the original text, cue identity and available timing anchors. | `CaptionWatchSegment` owns source ranges and anchors; `captionDisplayEndMs` owns display time bounds. `CaptionWatchSegmentsTest`, `LandscapeCaptionBoundaryRegressionTest`, `LandscapeCaptionOwnershipRegressionTest` and their device tests cover lossless text, timing, lookup and touch transitions. |
 | Provider presets must leave custom endpoint and model identifiers editable and intact. | `ModelConfigurationUiTest` exercises advanced fields; `ModelProfilePersistenceTest` checks reload; `ExplanationClientTest` checks the transmitted model and endpoint. |
 | Publish a GitHub release from the reviewed main commit and its named version tag. | `tools/release.sh github <tag>` checks the commit and pushes the two refs atomically. The Release APK workflow builds and signs the download. |
 | Identify the failed signing credential lookup and its exit status. | Both local packagers use `tools/lib/signed-gradle.sh`. A simulated Keychain failure exercises both commands in `tools/tests/test_local_release.py`. |

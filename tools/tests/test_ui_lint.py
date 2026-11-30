@@ -33,6 +33,22 @@ private fun FullscreenChrome(state: VideoPlaybackState) {
 '''
         self.assertEqual(ui_lint.fullscreen_caption_errors(source), [])
 
+    def test_extracted_landscape_caption_cannot_restore_a_control_dependent_gap(self):
+        source = '''internal fun FullscreenCaptions(state: VideoPlaybackState) {
+    LandscapeFullscreenCaption(state)
+}
+
+private fun LandscapeFullscreenCaption(state: VideoPlaybackState) {
+    val bottom = if (state.toolsVisible) 48.dp else 0.dp
+    Surface(Modifier.padding(bottom = bottom)) { CaptionText(state) }
+}
+'''
+        errors = ui_lint.fullscreen_caption_errors(source)
+
+        self.assertEqual(len(errors), 1)
+        self.assertTrue(errors[0].startswith('6: [CaptionChromeCoupling]'))
+        self.assertIn('LandscapeFullscreenCaption reads toolsVisible', errors[0])
+
     def test_repository_ui_lint(self):
         source = (ROOT / ui_lint.VIDEO_SCREEN).read_text(encoding='utf-8')
         self.assertEqual(ui_lint.fullscreen_caption_errors(source), [])
