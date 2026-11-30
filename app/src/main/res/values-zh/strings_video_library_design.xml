@@ -1,0 +1,10 @@
+<resources>
+    <string name="video_design_search">搜索视频和合集</string>
+    <string name="video_design_close_search">关闭搜索</string>
+    <string name="video_design_clear_search">清空搜索</string>
+    <string name="video_design_results">搜索结果</string>
+    <string name="video_design_no_matches">没有匹配的视频或合集</string>
+    <string name="video_design_show_all">显示全部视频</string>
+    <string name="video_design_watch_again">重新观看</string>
+    <string name="video_design_read_again">重新阅读</string>
+</resources>

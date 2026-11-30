@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_ui_caption_presentation">全屏字幕</string>
+    <string name="video_ui_caption_length">横屏字幕长度</string>
+    <string name="video_ui_caption_length_short">短段</string>
+    <string name="video_ui_caption_length_standard">标准</string>
+    <string name="video_ui_caption_length_detail">最多两行，贴画面底边。有时间标记时，短段会采用更短的词组。长字幕随播放接续显示；暂停时可左右滑动查看前后段。</string>
+    <string name="video_ui_caption_length_save_failed">无法保存字幕长度，请重试。</string>
+    <string name="video_ui_caption_previous_page">上一段字幕</string>
+    <string name="video_ui_caption_next_page">下一段字幕</string>
+    <string name="video_ui_caption_page">第 %1$d 段，共 %2$d 段</string>
+    <string name="video_ui_mode_title">播放模式</string>
+    <string name="video_ui_mode_watch">观看视频</string>
+    <string name="video_ui_mode_audio">仅音频</string>
+    <string name="video_ui_mode_read">阅读字幕</string>
+    <string name="video_ui_option_not_selected">未选择</string>
+</resources>

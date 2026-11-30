@@ -72,6 +72,9 @@ enum class FullscreenCaptionSize(val scale: Float) {
     SMALL(0.85f), MEDIUM(1f), LARGE(1.25f)
 }
 
+/** A display-only budget. Original subtitles and their seek targets remain unchanged. */
+enum class FullscreenCaptionLength { SHORT, STANDARD }
+
 const val DEFAULT_VIDEO_QUALITY_HEIGHT = 720
 
 /** Appearance for a new installation or a missing/invalid saved choice. */
@@ -92,7 +95,8 @@ data class AppSettings(
     val videoMergeCaptions: Boolean = true,
     /** Compatibility default for videos without an explicit per-video playback mode. */
     val videoAudioOnly: Boolean = false,
-    val fullscreenCaptionSize: FullscreenCaptionSize = FullscreenCaptionSize.MEDIUM
+    val fullscreenCaptionSize: FullscreenCaptionSize = FullscreenCaptionSize.MEDIUM,
+    val fullscreenCaptionLength: FullscreenCaptionLength = FullscreenCaptionLength.STANDARD
 ) {
     val model: ModelConfig
         get() = profiles.firstOrNull { it.id == activeProfileId }?.config ?: ModelConfig()

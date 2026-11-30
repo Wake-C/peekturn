@@ -10,6 +10,26 @@ import org.junit.Test
 import java.util.Locale
 
 class VideoPlaybackPolicyTest {
+    @Test fun `page fragments expand to the existing whole word policy in original UTF16 coordinates`() {
+        val source = "🌙\n  ‘don't’ take a well-known_route."
+        for (term in listOf("don't", "well-known_route")) {
+            val start = source.indexOf(term)
+            val result = completeCaptionWords(source, CaptionSelection(start + 2, start + 3, term.substring(2, 3)))
+            assertEquals(CaptionSelection(start, start + term.length, term), result)
+        }
+    }
+
+    @Test fun `page phrase expansion preserves source range while reflowing query whitespace`() {
+        val source = "an extraordinarily\n  long-term phrase"
+        val start = source.indexOf("extraordinarily") + 4
+        val end = source.indexOf("long-term") + 4
+        assertEquals(CaptionSelection(source.indexOf("extraordinarily"), source.indexOf(" phrase"),
+            "extraordinarily long-term"), completeCaptionWords(source, CaptionSelection(start, end, "fragment")))
+        assertNull(completeCaptionWords(source, CaptionSelection(-1, 3, "bad")))
+        assertNull(completeCaptionWords(source, CaptionSelection(2, 2, "")))
+        assertNull(completeCaptionWords(source, CaptionSelection(0, source.length + 1, "bad")))
+    }
+
 
     private fun cue(id: Int, start: Long, end: Long, text: String = "line $id") =
         CaptionCue(id, start, end, text)

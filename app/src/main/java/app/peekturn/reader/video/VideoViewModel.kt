@@ -30,6 +30,7 @@ import app.peekturn.reader.AppGraph
 import app.peekturn.reader.data.OfflineDictionary
 import app.peekturn.reader.learning.LearningSession
 import app.peekturn.reader.model.FullscreenCaptionSize
+import app.peekturn.reader.model.FullscreenCaptionLength
 import app.peekturn.reader.model.DEFAULT_VIDEO_QUALITY_HEIGHT
 import app.peekturn.reader.model.LookupContext
 import app.peekturn.reader.model.ReaderPreferences
@@ -97,6 +98,8 @@ internal data class VideoPlaybackState(
     val modeSaveFailed: Boolean = false,
     val captionSizeSaving: Boolean = false,
     val captionSizeSaveFailed: Boolean = false,
+    val captionLengthSaving: Boolean = false,
+    val captionLengthSaveFailed: Boolean = false,
     val watchSwitchFailure: VideoFailureKind? = null,
     val resumeSaveFailed: Boolean = false,
     val preferredHeight: Int = DEFAULT_VIDEO_QUALITY_HEIGHT,
@@ -970,6 +973,22 @@ internal class VideoViewModel(
     catch (failure: Exception) {
         graph.developerLog.recordFailure("video", "reading-appearance", failure)
         false
+    }
+
+    fun setFullscreenCaptionLength(length: FullscreenCaptionLength) {
+        if (_state.value.captionLengthSaving || length == graph.store.settings.value.fullscreenCaptionLength) return
+        _state.update { it.copy(captionLengthSaving = true, captionLengthSaveFailed = false) }
+        viewModelScope.launch {
+            try {
+                graph.store.updateSettings { it.copy(fullscreenCaptionLength = length) }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) {
+                graph.developerLog.recordFailure("video", "fullscreen-caption-length", failure)
+                _state.update { it.copy(captionLengthSaveFailed = true) }
+            } finally {
+                _state.update { it.copy(captionLengthSaving = false) }
+            }
+        }
     }
 
     fun setAudioOnly(enabled: Boolean) {

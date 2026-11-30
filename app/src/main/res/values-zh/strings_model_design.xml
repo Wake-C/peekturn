@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model_endpoint_summary">Base URL：%1$s</string>
+    <string name="model_key_help">填写后可使用 AI 解释并测试连接。</string>
+    <string name="model_advanced_settings">高级设置</string>
+    <string name="model_advanced_summary">自定义 Base URL、模型 ID 和配置名称。</string>
+    <string name="model_advanced_expanded">已展开</string>
+    <string name="model_advanced_collapsed">已收起</string>
+    <string name="model_compatible_help">填写兼容 OpenAI Chat Completions 的服务或第三方网关参数。</string>
+    <string name="model_name_help">用于区分配置，不影响请求中的模型 ID。</string>
+    <string name="model_endpoint_help">填写服务方提供的地址，可包含 /v1 等路径，也可填写完整的 /chat/completions 地址。</string>
+    <string name="model_identifier_help">填写服务方给出的完整模型 ID 或别名，不必与配置名称相同。</string>
+</resources>

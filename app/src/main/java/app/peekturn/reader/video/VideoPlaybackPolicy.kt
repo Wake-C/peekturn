@@ -225,6 +225,16 @@ private fun Char.isWordCharacter(): Boolean = isLetterOrDigit() || this == '\'' 
 /** One selected range inside a displayed cue; both offsets are UTF-16 indices into its text. */
 internal data class CaptionSelection(val start: Int, val end: Int, val term: String)
 
+/** A screen page may show part of a long word. Lookup always receives the complete source word. */
+internal fun completeCaptionWords(text: String, selection: CaptionSelection): CaptionSelection? {
+    if (selection.start !in text.indices || selection.end <= selection.start || selection.end > text.length) return null
+    val first = wordSelectionAt(text, selection.start) ?: return null
+    val last = wordSelectionAt(text, selection.end - 1) ?: return null
+    val start = minOf(first.start, last.start)
+    val end = maxOf(first.end, last.end)
+    return CaptionSelection(start, end, VideoReadingText.from(text.substring(start, end)).text)
+}
+
 /**
  * A text offset is not proof of a hit: Compose maps a tap in unused space to the nearest character.
  * Only a point inside one of the word's rendered glyph rectangles may open a lookup; anything else

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_ui_caption_presentation">Fullscreen captions</string>
+    <string name="video_ui_caption_length">Landscape caption length</string>
+    <string name="video_ui_caption_length_short">Short</string>
+    <string name="video_ui_caption_length_standard">Standard</string>
+    <string name="video_ui_caption_length_detail">At most two lines at the picture edge. Short uses smaller phrases when timing is available. Long captions continue during playback; swipe left or right while paused.</string>
+    <string name="video_ui_caption_length_save_failed">Could not save caption length. Please try again.</string>
+    <string name="video_ui_caption_previous_page">Previous caption part</string>
+    <string name="video_ui_caption_next_page">Next caption part</string>
+    <string name="video_ui_caption_page">Part %1$d of %2$d</string>
+    <string name="video_ui_mode_title">Playback mode</string>
+    <string name="video_ui_mode_watch">Watch video</string>
+    <string name="video_ui_mode_audio">Audio only</string>
+    <string name="video_ui_mode_read">Read captions</string>
+    <string name="video_ui_option_not_selected">Not selected</string>
+</resources>

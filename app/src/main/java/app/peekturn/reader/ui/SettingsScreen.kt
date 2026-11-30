@@ -21,9 +21,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -132,7 +135,11 @@ fun SettingsScreen(
                 settings.profiles.forEachIndexed { index, profile ->
                     ProfilePreference(
                         title = profile.config.name.ifBlank { unnamedProfile },
-                        subtitle = if (profile.config.apiKey.isBlank()) stringResource(R.string.settings_not_configured) else profile.config.model,
+                        subtitle = listOfNotNull(
+                            profile.config.model.takeIf { it.isNotBlank() },
+                            profile.config.endpoint.takeIf { it.isNotBlank() },
+                            if (profile.config.apiKey.isBlank()) stringResource(R.string.settings_not_configured) else null
+                        ).joinToString("\n"),
                         selected = profile.id == settings.activeProfileId,
                         onSelect = {
                             onSave { latest ->
@@ -684,15 +691,19 @@ private fun PreviewAction(label: String, playing: Boolean, modifier: Modifier = 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ModelConfigurationDialog(
+internal fun ModelConfigurationDialog(
     initial: ModelConfig,
     onDismiss: () -> Unit,
     onSave: (ModelConfig) -> Unit,
     onTestConnection: suspend (ModelConfig) -> Result<String>
 ) {
     // Never save credentials in instance-state bundles or display them in provider errors.
-    var draft by remember { mutableStateOf(initial) }
-    var temperatureDraft by remember { mutableStateOf(initial.temperature.toString()) }
+    var draft by remember(initial) { mutableStateOf(initial) }
+    var temperatureDraft by remember(initial) { mutableStateOf(initial.temperature.toString()) }
+    var advancedOpen by remember(initial) {
+        mutableStateOf(initial.name.isBlank() || initial.endpoint.isBlank() || initial.model.isBlank() ||
+            !ModelConfig.validTemperature(initial.temperature))
+    }
     var testing by remember { mutableStateOf(false) }
     var resultMessage by remember { mutableStateOf<String?>(null) }
     var testFailed by remember { mutableStateOf(false) }
@@ -704,8 +715,9 @@ private fun ModelConfigurationDialog(
     fun updateTemperature(text: String) { temperatureDraft = text; resultMessage = null }
     val failedMessage = stringResource(R.string.settings_connection_test_failed)
     val incompleteMessage = stringResource(R.string.settings_connection_test_incomplete)
+    val advancedState = stringResource(if (advancedOpen) R.string.model_advanced_expanded else R.string.model_advanced_collapsed)
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxWidth().padding(16.dp).imePadding().heightIn(max = 640.dp), shape = MaterialTheme.shapes.large,
+        Surface(Modifier.padding(16.dp).widthIn(max = 640.dp).fillMaxWidth().imePadding().heightIn(max = 640.dp), shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column {
@@ -716,24 +728,63 @@ private fun ModelConfigurationDialog(
                 )
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OutlinedTextField(draft.name, { update(draft.copy(name = it)) }, label = { Text(stringResource(R.string.settings_profile_name)) },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing)
-                    OutlinedTextField(draft.endpoint, { update(draft.copy(endpoint = it)) }, label = { Text(stringResource(R.string.settings_base_url)) },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-                    OutlinedTextField(draft.model, { update(draft.copy(model = it)) }, label = { Text(stringResource(R.string.settings_model_identifier)) },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing)
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(draft.name.ifBlank { stringResource(R.string.settings_unnamed_profile) },
+                            style = MaterialTheme.typography.titleMedium)
+                        if (draft.model.isNotBlank()) Text(draft.model,
+                            style = MaterialTheme.typography.bodyMedium)
+                        if (draft.endpoint.isNotBlank()) Text(
+                            stringResource(R.string.model_endpoint_summary, draft.endpoint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     OutlinedTextField(draft.apiKey, { update(draft.copy(apiKey = it)) }, label = { Text(stringResource(R.string.settings_api_key)) },
                         modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
+                        supportingText = { Text(stringResource(R.string.model_key_help)) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
-                    OutlinedTextField(temperatureDraft, { updateTemperature(it) }, label = { Text(stringResource(R.string.settings_temperature)) },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
-                        isError = temperature == null,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                    Text(stringResource(R.string.settings_temperature_detail),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (temperature == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(
+                        onClick = { advancedOpen = !advancedOpen },
+                        enabled = !testing,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { stateDescription = advancedState },
+                        contentPadding = PaddingValues(vertical = 8.dp)
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.model_advanced_settings),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface)
+                            Text(stringResource(R.string.model_advanced_summary),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(if (advancedOpen) PeekturnIcons.ChevronUp else PeekturnIcons.ChevronDown, contentDescription = null)
+                    }
+                    if (advancedOpen) {
+                        Text(stringResource(R.string.model_compatible_help),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        OutlinedTextField(draft.name, { update(draft.copy(name = it)) }, label = { Text(stringResource(R.string.settings_profile_name)) },
+                            supportingText = { Text(stringResource(R.string.model_name_help)) },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing)
+                        OutlinedTextField(draft.endpoint, { update(draft.copy(endpoint = it)) }, label = { Text(stringResource(R.string.settings_base_url)) },
+                            supportingText = { Text(stringResource(R.string.model_endpoint_help)) },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None,
+                                autoCorrectEnabled = false, keyboardType = KeyboardType.Uri))
+                        OutlinedTextField(draft.model, { update(draft.copy(model = it)) }, label = { Text(stringResource(R.string.settings_model_identifier)) },
+                            supportingText = { Text(stringResource(R.string.model_identifier_help)) },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
+                            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None,
+                                autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii))
+                        OutlinedTextField(temperatureDraft, { updateTemperature(it) }, label = { Text(stringResource(R.string.settings_temperature)) },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !testing,
+                            isError = temperature == null,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                        Text(stringResource(R.string.settings_temperature_detail),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (temperature == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text(stringResource(R.string.settings_test_charge_detail),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedButton(onClick = {

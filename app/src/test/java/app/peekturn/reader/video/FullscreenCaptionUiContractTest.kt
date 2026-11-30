@@ -52,24 +52,27 @@ class FullscreenCaptionUiContractTest {
             }
         }
 
-        val caption = compose.onNodeWithText(cue.text, useUnmergedTree = true)
+        fun caption() = if (portrait.value) compose.onNodeWithText(cue.text, useUnmergedTree = true)
+            else compose.onNodeWithTag("landscape-caption-page", useUnmergedTree = true)
         fun lineCount(): Int {
             val results = mutableListOf<TextLayoutResult>()
-            caption.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+            caption().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
             return results.single().lineCount
         }
         for (isPortrait in listOf(true, false)) {
             compose.runOnIdle { portrait.value = isPortrait; controls.value = false }
-            val viewingBounds = caption.fetchSemanticsNode().boundsInRoot
+            val viewingBounds = caption().fetchSemanticsNode().boundsInRoot
             val viewingLines = lineCount()
             assertTrue("The cue must wrap to test the caption layout", viewingLines > 1)
             if (!isPortrait) {
                 val picture = compose.onNodeWithTag("picture").fetchSemanticsNode().boundsInRoot
-                val bottomGap = (picture.bottom - viewingBounds.bottom - safeBottom) / density
-                assertTrue("Landscape cue should sit just above the footer: $bottomGap dp", bottomGap in 48f..53f)
+                val pictureBottom = picture.center.y + minOf(picture.height, picture.width / state.aspectRatio) / 2
+                val bottomGap = (pictureBottom - viewingBounds.bottom) / density
+                assertEquals("Landscape caption has no added gap from the FIT picture", 0f, bottomGap, 1f)
+                assertEquals("A long landscape cue is paged into two measured lines", 2, viewingLines)
             }
             compose.runOnIdle { controls.value = true }
-            assertEquals(viewingBounds, caption.fetchSemanticsNode().boundsInRoot)
+            assertEquals(viewingBounds, caption().fetchSemanticsNode().boundsInRoot)
             assertEquals(viewingLines, lineCount())
         }
     }

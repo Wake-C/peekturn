@@ -23,6 +23,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -628,30 +632,52 @@ private fun WebImportScreen(
                 }
             )
         },
-        bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Row(
-                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        stringResource(ui.status),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    ui.action?.let { action ->
-                        Spacer(Modifier.width(12.dp))
-                        Button(onClick = onAction, enabled = !ui.working) {
-                            Text(stringResource(action.label))
-                        }
-                    }
-                }
-            }
-        }
+        bottomBar = { WebImportStatusBar(ui, onAction) }
+
     ) { padding ->
         AndroidView(
             factory = { context -> createWebView(context) },
             modifier = Modifier.fillMaxSize().padding(padding)
         )
+    }
+}
+
+
+/** The status and its recovery action stay readable at phone widths and larger font scales. */
+@Composable
+internal fun WebImportStatusBar(ui: ImportUi, onAction: () -> Unit, modifier: Modifier = Modifier) {
+    val statusColor = if (ui.mainFrameFailed || ui.status == R.string.web_import_error_page ||
+        ui.status == R.string.web_import_load_failed || ui.status == R.string.web_import_failed) MaterialTheme.colorScheme.error
+        else MaterialTheme.colorScheme.onSurfaceVariant
+    Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
+            BoxWithConstraints(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                val stacked = maxWidth / LocalDensity.current.fontScale < 480.dp
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (ui.working) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    if (stacked) {
+                        Text(stringResource(ui.status), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.bodyMedium, color = statusColor)
+                        ui.action?.let { action ->
+                            Button(onClick = onAction, enabled = !ui.working,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                Text(stringResource(action.label))
+                            }
+                        }
+                    } else {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Text(stringResource(ui.status), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                                style = MaterialTheme.typography.bodyMedium, color = statusColor)
+                            ui.action?.let { action ->
+                                Button(onClick = onAction, enabled = !ui.working, modifier = Modifier.heightIn(min = 48.dp)) {
+                                    Text(stringResource(action.label))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

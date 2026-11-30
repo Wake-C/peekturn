@@ -4,6 +4,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class VideoReadingTextTest {
+    @Test fun sourceAnchorsUseALowerBoundThroughLeadingAndCollapsedWhitespace() {
+        val source = " \n🌙\t  Wait\n here.  "
+        val flowing = VideoReadingText.from(source)
+        assertEquals("🌙 Wait here.", flowing.text)
+        assertEquals(0, flowing.toDisplayOffset(0))
+        assertEquals(flowing.text.indexOf("Wait"), flowing.toDisplayOffset(source.indexOf("Wait")))
+        assertEquals(flowing.text.indexOf("Wait"), flowing.toDisplayOffset(source.indexOf("Wait") - 1))
+        assertEquals(flowing.text.length, flowing.toDisplayOffset(source.length))
+        val emoji = flowing.toSource(CaptionSelection(0, 2, "🌙"))!!
+        assertEquals("🌙", source.substring(emoji.start, emoji.end))
+    }
+
     @Test fun softSubtitleLinesFlowWithoutChangingWordsOrPunctuation() {
         val text = VideoReadingText.from("  The rabbit\n took\r\n a\twatch.\u00a0“Why?”  ")
         assertEquals("The rabbit took a watch. “Why?”", text.text)

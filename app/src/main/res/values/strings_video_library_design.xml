@@ -1,0 +1,10 @@
+<resources>
+    <string name="video_design_search">Search videos and playlists</string>
+    <string name="video_design_close_search">Close search</string>
+    <string name="video_design_clear_search">Clear search</string>
+    <string name="video_design_results">Search results</string>
+    <string name="video_design_no_matches">No matching videos or playlists</string>
+    <string name="video_design_show_all">Show all videos</string>
+    <string name="video_design_watch_again">Watch again</string>
+    <string name="video_design_read_again">Read again</string>
+</resources>

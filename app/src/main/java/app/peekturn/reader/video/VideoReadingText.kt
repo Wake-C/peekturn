@@ -6,6 +6,10 @@ internal class VideoReadingText private constructor(
     private val sourceOffsets: IntArray,
     private val sourceLength: Int
 ) {
+    /** Lower bound preserves a real source anchor through whitespace-only reflow. */
+    fun toDisplayOffset(sourceOffset: Int): Int = sourceOffsets.binarySearch(sourceOffset.coerceIn(0, sourceLength))
+        .let { if (it >= 0) it else -it - 1 }
+
     fun toSource(selection: CaptionSelection): CaptionSelection? {
         if (selection.start < 0 || selection.end > text.length || selection.start >= selection.end) return null
         return CaptionSelection(sourceOffsets[selection.start], sourceOffsets[selection.end - 1] + 1,
@@ -14,9 +18,8 @@ internal class VideoReadingText private constructor(
 
     fun toDisplay(selection: CaptionSelection?): CaptionSelection? {
         if (selection == null || selection.start < 0 || selection.end > sourceLength || selection.start >= selection.end) return null
-        fun boundary(offset: Int): Int = sourceOffsets.binarySearch(offset).let { if (it >= 0) it else -it - 1 }
-        val start = boundary(selection.start)
-        val end = boundary(selection.end)
+        val start = toDisplayOffset(selection.start)
+        val end = toDisplayOffset(selection.end)
         return if (start < end) CaptionSelection(start, end, text.substring(start, end)) else null
     }
 

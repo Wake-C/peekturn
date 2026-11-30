@@ -107,7 +107,7 @@ private const val SELECTION_ALPHA = 0.32f
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onNextParagraph: () -> Unit,
-    onSpeed: () -> Unit,
+    onSpeed: (Float) -> Unit,
     onStop: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier

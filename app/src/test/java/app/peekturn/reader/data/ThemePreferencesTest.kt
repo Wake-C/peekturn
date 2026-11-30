@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.peekturn.reader.model.AppSettings
 import app.peekturn.reader.model.FullscreenCaptionSize
+import app.peekturn.reader.model.FullscreenCaptionLength
 import app.peekturn.reader.model.ModelConfig
 import app.peekturn.reader.model.LlmProfile
 import app.peekturn.reader.model.ReaderPreferences
@@ -66,6 +67,26 @@ class ThemePreferencesTest {
         val repaired = PeekturnStore(context).settings.value
         assertEquals(FullscreenCaptionSize.MEDIUM, repaired.fullscreenCaptionSize)
         assertEquals("UK", repaired.accent)
+    }
+
+    @Test fun landscapeCaptionLengthPersistsIndependentlyOfTypographyAndRepairsInvalidValues() = runBlocking {
+        val store = PeekturnStore(context)
+        assertEquals(FullscreenCaptionLength.STANDARD, store.settings.value.fullscreenCaptionLength)
+        store.updateSettings { it.copy(fullscreenCaptionLength = FullscreenCaptionLength.SHORT,
+            fullscreenCaptionSize = FullscreenCaptionSize.LARGE, reading = ReaderPreferences(fontSize = 140.0)) }
+        val restored = PeekturnStore(context)
+        assertEquals(FullscreenCaptionLength.SHORT, restored.settings.value.fullscreenCaptionLength)
+        assertEquals(FullscreenCaptionSize.LARGE, restored.settings.value.fullscreenCaptionSize)
+        assertEquals(140.0, restored.settings.value.reading.fontSize, 0.0)
+        restored.updateSettings { it.copy(quickExplain = true) }
+        assertEquals(FullscreenCaptionLength.SHORT, PeekturnStore(context).settings.value.fullscreenCaptionLength)
+        for (invalid in listOf("\"unknown\"", "null", "12", "{}")) {
+            context.getSharedPreferences("peekturn", Context.MODE_PRIVATE).edit().putString(
+                "settings", """{"fullscreenCaptionLength":$invalid,"accent":"UK"}""").commit()
+            val repaired = PeekturnStore(context).settings.value
+            assertEquals(FullscreenCaptionLength.STANDARD, repaired.fullscreenCaptionLength)
+            assertEquals("UK", repaired.accent)
+        }
     }
 
     @Test fun invalidAppearanceUsesWhiteWithoutResettingOtherChoices() = runBlocking {

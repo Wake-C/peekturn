@@ -31,6 +31,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import app.peekturn.reader.ui.peekturnColorScheme
 import app.peekturn.reader.R
 import app.peekturn.reader.ui.PeekturnIcons
 import app.peekturn.reader.model.AppSettings
@@ -52,7 +57,8 @@ private val readerSheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.
     onApply: (ReaderPreferences, String) -> Unit,
     onDismiss: () -> Unit,
     saving: Boolean = false,
-    saveError: String? = null
+    saveError: String? = null,
+    previewText: String = ""
 ) {
     var draft by remember(settings.reading) { mutableStateOf(settings.reading) }
     var draftTheme by remember(settings.appTheme) { mutableStateOf(settings.appTheme) }
@@ -60,6 +66,9 @@ private val readerSheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val selected = readerFontFor(draft.fontFamily)
     var choosingFont by remember { mutableStateOf(false) }
+    val fallbackPreview = stringResource(R.string.reader_preview_sample)
+    // Keep the sampled passage stable while settings or a playing video update underneath.
+    val sample = remember { previewText.trim().take(500).ifBlank { fallbackPreview } }
 
     ModalBottomSheet(
         onDismissRequest = { if (!saving) onDismiss() },
@@ -72,6 +81,7 @@ private val readerSheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+                ReaderTypographyPreview(sample, draft, draftTheme)
                 Text(stringResource(R.string.reader_typography_theme), style = MaterialTheme.typography.titleSmall)
                 ThemeChoices(draftTheme, { draftTheme = it }, Modifier.padding(top = 8.dp, bottom = 12.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -130,6 +140,46 @@ private val readerSheetShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.
             }
         )
     }
+}
+
+/** A native sample of the saved type preferences; EPUB layout remains Readium-owned. */
+@Composable
+internal fun ReaderTypographyPreview(text: String, preferences: ReaderPreferences, theme: String) {
+    val scheme = peekturnColorScheme(theme)
+    val fontFamily = rememberReaderFontFamily(preferences.fontFamily)
+    val density = LocalDensity.current
+    Text(stringResource(R.string.reader_preview_title), style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+    Surface(
+        color = scheme.background,
+        contentColor = scheme.onBackground,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp, max = 220.dp)
+    ) {
+        BoxWithConstraints {
+            val metrics = readerTextMetrics(preferences, maxWidth.value)
+            val paragraphGap = with(density) { metrics.paragraphGapSp.sp.toDp() }
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = metrics.sidePaddingDp.dp)
+                    .padding(top = metrics.topPaddingDp.dp, bottom = metrics.bottomPaddingDp.dp),
+                verticalArrangement = Arrangement.spacedBy(paragraphGap)
+            ) {
+                text.split(Regex("\\n\\s*\\n")).forEachIndexed { index, paragraph ->
+                    Text(paragraph, fontFamily = fontFamily,
+                        fontSize = metrics.fontSizeSp.sp,
+                        lineHeight = metrics.lineHeightSp.sp,
+                        letterSpacing = metrics.letterSpacingEm.em,
+                        color = scheme.onBackground,
+                        modifier = Modifier.fillMaxWidth().testTag("reader-preview-paragraph-$index"))
+                }
+            }
+        }
+    }
+    Text(stringResource(R.string.reader_preview_help), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 6.dp, bottom = 14.dp))
 }
 
 @Composable private fun FontChoice(

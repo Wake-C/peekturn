@@ -32,7 +32,7 @@ import org.junit.Test
 class FullscreenCaptionsTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun landscapeCaptionsClearTheFooterWithOrWithoutControls() {
+    @Test fun landscapeCaptionsTouchTheFitPictureBottomWithOrWithoutControls() {
         val cue = CaptionCue(1, 0, 5_000, "A short sentence.")
         val state = VideoPlaybackState(positionMs = 500, captions = CaptionDocument(
             "video", "en", "en", false, "hash", listOf(cue)))
@@ -51,10 +51,11 @@ class FullscreenCaptionsTest {
         val frame = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
         fun bottomGapDp(): Float {
             val text = compose.onNodeWithText(cue.text).fetchSemanticsNode().boundsInRoot
-            return (frame.bottom - text.bottom - safeBottom) / density
+            val pictureBottom = frame.center.y + minOf(frame.height, frame.width / state.aspectRatio) / 2
+            return (pictureBottom - text.bottom) / density
         }
         val viewingGap = bottomGapDp()
-        assertTrue("Caption sits just above the compact footer: $viewingGap dp", viewingGap in 48f..53f)
+        assertEquals("Caption has no added gap from the picture", 0f, viewingGap, 1f)
         compose.runOnIdle { controls = true }
         assertEquals(viewingGap, bottomGapDp(), 1f)
         compose.runOnIdle { controls = false }
@@ -182,7 +183,7 @@ class FullscreenCaptionsTest {
             var viewingBounds: androidx.compose.ui.geometry.Rect? = null
             for (showControls in listOf(false, true)) {
                 compose.runOnIdle { cue = sentence; controls = showControls }
-                val text = compose.onNodeWithText(sentence.text, useUnmergedTree = true)
+                val text = compose.onNodeWithTag("landscape-caption-page", useUnmergedTree = true)
                 val layouts = mutableListOf<TextLayoutResult>()
                 text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 val layout = layouts.single()
@@ -193,8 +194,8 @@ class FullscreenCaptionsTest {
                 else viewingBounds = bounds
                 if (sentence == short) bottomEdges[showControls] = bounds.bottom
                 else assertEquals(bottomEdges.getValue(showControls), bounds.bottom, 2f)
-                assertTrue(bounds.width <= frame.width * .82f)
-                assertTrue(if (sentence == short) layout.lineCount == 1 else layout.lineCount > 1)
+                assertTrue(bounds.width <= frame.width)
+                assertTrue(if (sentence == short) layout.lineCount == 1 else layout.lineCount == 2)
                 val lineCenter = (layout.getLineLeft(0) + layout.getLineRight(0)) / 2f
                 assertEquals(frame.center.x, bounds.left + lineCenter, 2f)
             }

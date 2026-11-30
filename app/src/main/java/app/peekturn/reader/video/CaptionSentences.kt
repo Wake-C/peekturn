@@ -11,14 +11,13 @@ private val standaloneCaptionDirection = Regex("^(?:\\[[^\\]]+\\]\\s*)+$")
 internal data class CaptionTextSpan(val from: Int, val through: Int, val cue: CaptionCue,
     val startMs: Long, val precise: Boolean)
 
-internal fun sentenceCaptions(
-    document: CaptionDocument,
-    algorithm: SentenceAlgorithm = SentenceAlgorithm.READABLE
-): List<CaptionCue> {
-    if (document.cues.isEmpty()) return emptyList()
+internal data class CaptionTextTimeline(val text: String, val spans: List<CaptionTextSpan>)
+
+/** The source's real anchors, shared by reading sentences and transient watching segments. */
+internal fun captionTextTimeline(cues: List<CaptionCue>): CaptionTextTimeline {
     val text = StringBuilder()
     val spans = ArrayList<CaptionTextSpan>()
-    for (cue in document.cues) {
+    for (cue in cues) {
         val tokens = normalizedCaptionText(cue.text).split(' ')
         val timed = cue.words?.takeIf { it.map { word -> word.text } == tokens }
         for ((index, token) in tokens.withIndex()) {
@@ -29,7 +28,15 @@ internal fun sentenceCaptions(
                 timed?.get(index)?.startMs ?: cue.startMs, timed?.get(index)?.exact ?: (index == 0))
         }
     }
-    val content = text.toString()
+    return CaptionTextTimeline(text.toString(), spans)
+}
+
+internal fun sentenceCaptions(
+    document: CaptionDocument,
+    algorithm: SentenceAlgorithm = SentenceAlgorithm.READABLE
+): List<CaptionCue> {
+    if (document.cues.isEmpty()) return emptyList()
+    val (content, spans) = captionTextTimeline(document.cues)
     val boundaries = when (algorithm) {
         SentenceAlgorithm.PUNCTUATION, SentenceAlgorithm.READABLE -> Regex("[.!?][\\\"'”’)]*(?=\\s|$)")
             .findAll(content).map { it.range.last + 1 }.toMutableSet()

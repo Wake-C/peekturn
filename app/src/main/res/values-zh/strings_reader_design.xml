@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_preview_title">排版预览</string>
+    <string name="reader_preview_help">示例文字，书中排版可能有所不同。</string>
+    <string name="reader_preview_sample">The page was quiet. I read one sentence, then another.\n\nThere was no need to hurry.</string>
+</resources>

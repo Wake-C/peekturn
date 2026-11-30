@@ -49,10 +49,13 @@ Help people stay with content they care about and finish more of it. Reading, li
 - VibeReading is a separate product, not a source of code or assets.
 - Update this guide only when intent, design principles or working standards change. Keep implementation detail beside code and history in Git; do not append task diaries or feature inventories. README files are for users.
 
-## Enforced release rules
+## Enforced contracts
 
 | Rule | Enforcement |
 | --- | --- |
+| Keep fullscreen subtitle geometry independent of playback controls, with separate portrait and landscape contracts. | `tools/ci/ui_lint.py` rejects control-visibility coupling; `FullscreenCaptionUiContractTest` checks native layout. |
+| Display pages must retain the original text, cue identity and available timing anchors. | `CaptionWatchSegment` owns source ranges and anchors; `CaptionWatchSegmentsTest`, `LandscapeCaptionBoundaryRegressionTest` and `LandscapeCaptionDeviceBoundaryTest` cover lossless text, timing and lookup transitions. |
+| Provider presets must leave custom endpoint and model identifiers editable and intact. | `ModelConfigurationUiTest` exercises advanced fields; `ModelProfilePersistenceTest` checks reload; `ExplanationClientTest` checks the transmitted model and endpoint. |
 | Publish a GitHub release from the reviewed main commit and its named version tag. | `tools/release.sh github <tag>` checks the commit and pushes the two refs atomically. The Release APK workflow builds and signs the download. |
 | Identify the failed signing credential lookup and its exit status. | Both local packagers use `tools/lib/signed-gradle.sh`. A simulated Keychain failure exercises both commands in `tools/tests/test_local_release.py`. |
 
