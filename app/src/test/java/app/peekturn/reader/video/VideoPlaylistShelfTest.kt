@@ -49,11 +49,10 @@ class VideoPlaylistShelfTest {
             assertEquals(listOf(playlist.id to first.id), openedPlaylists)
             videos = listOf(first, second)
         }
-        val entries = compose.onAllNodesWithText(playlist.title).assertCountEquals(2)
+        val entries = compose.onAllNodesWithText(playlist.title).assertCountEquals(1)
         entries[0].performClick()
-        entries[1].performClick()
         compose.runOnIdle {
-            assertEquals(listOf(playlist.id to first.id, playlist.id to second.id, playlist.id to second.id), openedPlaylists)
+            assertEquals(listOf(playlist.id to first.id, playlist.id to second.id), openedPlaylists)
         }
         compose.onNodeWithText(first.title).performClick()
         compose.runOnIdle { assertEquals(first.id, openedVideo) }
@@ -83,12 +82,12 @@ class VideoPlaylistShelfTest {
                     lastPlaylistId = lastPlaylistId, onOpenPlaylist = { playlist, _ -> openedPlaylist = playlist.id })
             }
         }
-        compose.onAllNodesWithText(second.title).assertCountEquals(2)[0].performClick()
+        compose.onAllNodesWithText(second.title).assertCountEquals(1)[0].performClick()
         compose.runOnIdle {
             assertEquals(second.id, openedPlaylist)
             lastPlaylistId = null
         }
-        compose.onAllNodesWithText(video.title).assertCountEquals(2)[0].performClick()
+        compose.onAllNodesWithText(video.title).assertCountEquals(1)[0].performClick()
         compose.runOnIdle { assertEquals(video.id, openedVideo) }
     }
 

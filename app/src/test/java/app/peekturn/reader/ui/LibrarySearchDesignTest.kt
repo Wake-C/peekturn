@@ -80,7 +80,7 @@ class LibrarySearchDesignTest {
         compose.onNodeWithText("Book 20").assertIsDisplayed()
         compose.onNodeWithContentDescription("Search by title or author").performClick()
         compose.onNode(hasSetTextAction()).performTextInput("Book 00")
-        compose.onNodeWithText("Book 00").assertIsDisplayed()
+        compose.onNode(hasText("Book 00") and !hasSetTextAction()).assertIsDisplayed()
         compose.onNodeWithContentDescription("Close search").performClick()
         compose.onNodeWithText("Book 20").assertIsDisplayed()
     }

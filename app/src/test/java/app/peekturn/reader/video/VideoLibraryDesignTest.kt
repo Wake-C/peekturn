@@ -67,7 +67,7 @@ class VideoLibraryDesignTest {
         val search = compose.onNode(hasSetTextAction())
         for (query in listOf("Math channel", "Algebra", "Learning series")) {
             search.performTextReplacement(query)
-            compose.onNodeWithText("Learning series").assertIsDisplayed()
+            compose.onNode(hasText("Learning series") and !hasSetTextAction()).assertIsDisplayed()
             compose.onNodeWithText(video.title).assertDoesNotExist()
         }
         search.performTextReplacement("Blue channel")
