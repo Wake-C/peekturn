@@ -1,0 +1,227 @@
+{
+  "evidenceType": "real-emulator component-layout fixture",
+  "isPlaybackE2E": false,
+  "captureApi": "UiAutomation.takeScreenshot",
+  "fixtureProtocol": "caption-revision-native-fence-v1",
+  "fixtureLabel": "pr_final_ready",
+  "fixtureVariant": "after",
+  "scene": "interaction",
+  "fixtureScenes": "interaction",
+  "fixtureSourceSha256ProvidedByOperator": "e2d5bb1c609e55b96b45552a62ce4bd9e99a459f4b953e6071d97976e88cd82f",
+  "sourceRevisionProvidedByOperator": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+  "apiLevel": 35,
+  "deviceFingerprint": "Android\/sdk_phone64_x86_64\/emu64x:15\/AE3A.240806.019\/12368160:userdebug\/test-keys",
+  "targetPackage": "app.peekturn.reader.debug",
+  "viewport": "landscape",
+  "widthDp": 800,
+  "heightDp": 360,
+  "density": 2,
+  "densityDpi": 320,
+  "fontScale": 1,
+  "localeTags": "en-US",
+  "hostRootBoundsPx": {
+    "left": 0,
+    "top": 0,
+    "right": 1600,
+    "bottom": 720,
+    "width": 1600,
+    "height": 720
+  },
+  "hostSafeDrawingInsetsPx": {
+    "top": 0,
+    "bottom": 0,
+    "left": 128,
+    "right": 0
+  },
+  "captionSize": "MEDIUM",
+  "aspectRatio": 1.7777777777777777,
+  "clock": "Manual Compose clock. Playback position is a supplied input, not a running media clock.",
+  "humanVisualReviewStillRequired": true,
+  "boundary": "Paused native component gesture and inert lookup callback only. No popup, seek, playback, or actual transport controls rendered. toolsVisible is a component input.",
+  "sourceText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+  "pausedPositionMs": 0,
+  "before": {
+    "layoutText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a ",
+    "visibleText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need\nto jump into files and need to edit something manually or just visualize a",
+    "sourceStartUtf16": 0,
+    "sourceEndUtf16Exclusive": 147,
+    "visibleSourceRangesUtf16": [
+      {
+        "start": 0,
+        "endExclusive": 71
+      },
+      {
+        "start": 72,
+        "endExclusive": 146
+      }
+    ],
+    "textOriginPx": {
+      "x": 184,
+      "y": 624
+    },
+    "visibleTextBoundsPx": {
+      "left": 184,
+      "top": 624,
+      "right": 1416,
+      "bottom": 720,
+      "width": 1232,
+      "height": 96
+    },
+    "textLayoutWidthPx": 1232,
+    "textLayoutHeightPx": 96,
+    "actualLayoutLineCount": 2,
+    "allLayoutLinesFullyVisible": true,
+    "anyLineEllipsized": false,
+    "didOverflowHeight": false,
+    "didOverflowWidth": false,
+    "fontSizeSp": 19,
+    "lineHeightSp": 26,
+    "accessibilityStateDescriptions": [
+      "Part 1 of 2"
+    ],
+    "accessibilityPartMetadataAvailable": true,
+    "accessibilityPartIndex": 1,
+    "accessibilityPartCount": 2,
+    "lineGeometry": [
+      {
+        "index": 0,
+        "startInLayoutUtf16": 0,
+        "endInLayoutUtf16Exclusive": 71,
+        "text": "So, CLI agents, but I often use Z as a yeah code editor whenever I need",
+        "boundsPx": {
+          "left": 205,
+          "top": 624,
+          "right": 1395,
+          "bottom": 672,
+          "width": 1190,
+          "height": 48
+        },
+        "fullyVisible": true,
+        "ellipsized": false
+      },
+      {
+        "index": 1,
+        "startInLayoutUtf16": 72,
+        "endInLayoutUtf16Exclusive": 146,
+        "text": "to jump into files and need to edit something manually or just visualize a",
+        "boundsPx": {
+          "left": 185,
+          "top": 672,
+          "right": 1415,
+          "bottom": 720,
+          "width": 1230,
+          "height": 48
+        },
+        "fullyVisible": true,
+        "ellipsized": false
+      }
+    ]
+  },
+  "afterSwipe": {
+    "layoutText": "markdown file and all of the great things that VS Code actually does better than a terminal program.",
+    "visibleText": "markdown file and all of the great things that VS Code actually does\nbetter than a terminal program.",
+    "sourceStartUtf16": 147,
+    "sourceEndUtf16Exclusive": 247,
+    "visibleSourceRangesUtf16": [
+      {
+        "start": 147,
+        "endExclusive": 215
+      },
+      {
+        "start": 216,
+        "endExclusive": 247
+      }
+    ],
+    "textOriginPx": {
+      "x": 184,
+      "y": 624
+    },
+    "visibleTextBoundsPx": {
+      "left": 184,
+      "top": 624,
+      "right": 1416,
+      "bottom": 720,
+      "width": 1232,
+      "height": 96
+    },
+    "textLayoutWidthPx": 1232,
+    "textLayoutHeightPx": 96,
+    "actualLayoutLineCount": 2,
+    "allLayoutLinesFullyVisible": true,
+    "anyLineEllipsized": false,
+    "didOverflowHeight": false,
+    "didOverflowWidth": false,
+    "fontSizeSp": 19,
+    "lineHeightSp": 26,
+    "accessibilityStateDescriptions": [
+      "Part 2 of 2"
+    ],
+    "accessibilityPartMetadataAvailable": true,
+    "accessibilityPartIndex": 2,
+    "accessibilityPartCount": 2,
+    "lineGeometry": [
+      {
+        "index": 0,
+        "startInLayoutUtf16": 0,
+        "endInLayoutUtf16Exclusive": 68,
+        "text": "markdown file and all of the great things that VS Code actually does",
+        "boundsPx": {
+          "left": 227,
+          "top": 624,
+          "right": 1373,
+          "bottom": 672,
+          "width": 1146,
+          "height": 48
+        },
+        "fullyVisible": true,
+        "ellipsized": false
+      },
+      {
+        "index": 1,
+        "startInLayoutUtf16": 69,
+        "endInLayoutUtf16Exclusive": 100,
+        "text": "better than a terminal program.",
+        "boundsPx": {
+          "left": 536,
+          "top": 672,
+          "right": 1064,
+          "bottom": 720,
+          "width": 528,
+          "height": 48
+        },
+        "fullyVisible": true,
+        "ellipsized": false
+      }
+    ]
+  },
+  "swipeChangedVisibleText": true,
+  "toolsVisibleFalseBoundsPx": {
+    "left": 184,
+    "top": 624,
+    "right": 1416,
+    "bottom": 720,
+    "width": 1232,
+    "height": 96
+  },
+  "toolsVisibleTrueBoundsPx": {
+    "left": 184,
+    "top": 624,
+    "right": 1416,
+    "bottom": 720,
+    "width": 1232,
+    "height": 96
+  },
+  "toolsVisibleBoundsUnchanged": true,
+  "lookupInput": {
+    "pageLocalStartUtf16": 0,
+    "expectedSourceStartUtf16": 147,
+    "term": "markdown"
+  },
+  "lookupCallback": {
+    "cueId": 1,
+    "startUtf16": 147,
+    "endUtf16Exclusive": 155,
+    "term": "markdown",
+    "positionMs": 0
+  }
+}

@@ -22,6 +22,8 @@ private val captionWord = Regex("[\\p{L}\\p{N}]+(?:['’][\\p{L}\\p{N}]+)*")
 
 internal fun normalizedCaptionText(value: String): String = value.trim().replace(captionWhitespace, " ")
 
+internal fun captionWordCount(value: String): Int = captionWord.findAll(value).count()
+
 /**
  * The cue windows a merge asks about, in source order. Windows are consecutive and disjoint, so a
  * cue is never repeated, dropped or moved; a single oversized cue simply forms its own window and

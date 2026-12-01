@@ -7,6 +7,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -19,6 +20,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import app.peekturn.reader.R
 import app.peekturn.reader.model.Book
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 private enum class ShelfFilter(@StringRes val label: Int) {
     All(R.string.shell_filter_all),
@@ -51,6 +57,25 @@ fun LibraryScreen(
     var filterName by rememberSaveable { mutableStateOf(ShelfFilter.All.name) }
     var deletingId by rememberSaveable { mutableStateOf<Long?>(null) }
     val filter = ShelfFilter.valueOf(filterName)
+    val shelfScroll = rememberLazyListState()
+    val searchScroll = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val searchFocus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Only a user opening search requests focus. Saved query / scroll restoration must stay quiet.
+    var requestSearchFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(requestSearchFocus) {
+        if (requestSearchFocus) {
+            searchFocus.requestFocus()
+            keyboard?.show()
+            requestSearchFocus = false
+        }
+    }
+    val updateQuery: (String) -> Unit = { value ->
+        query = value
+        scope.launch { searchScroll.scrollToItem(0) }
+    }
     val ordered = remember(books) { books.sortedWith(compareByDescending<Book> { it.lastReadAt }.thenBy { it.title.lowercase() }) }
     val matches = remember(ordered, query, filter) {
         val term = query.trim()
@@ -64,143 +89,151 @@ fun LibraryScreen(
                 }
         }
     }
-    val focus = if (query.isBlank() && filter == ShelfFilter.All) ordered.firstOrNull { it.lastReadAt > 0L } else null
+    val focus = if (!searchOpen && query.isBlank() && filter == ShelfFilter.All) ordered.firstOrNull { it.lastReadAt > 0L } else null
     val shelf = if (focus == null) matches else matches.filter { it.id != focus.id }
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        // The list viewport stops at the navigation container; a full touch target of clearance under the
-        // last row keeps it, and the row's own options button, off that boundary at the end of the scroll.
-        contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 48.dp)
-    ) {
-        item {
-            Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.shell_library_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                IconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) query = "" }) {
-                    Icon(if (searchOpen) PeekturnIcons.Close else PeekturnIcons.Search,
-                        stringResource(R.string.shell_search_books_description), Modifier.size(21.dp))
+    Column(Modifier.fillMaxSize().padding(start = 20.dp, top = 16.dp, end = 20.dp)) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.shell_library_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            IconButton(onClick = {
+                searchOpen = !searchOpen
+                if (searchOpen) requestSearchFocus = true else {
+                    query = ""
+                    focusManager.clearFocus()
+                    keyboard?.hide()
                 }
-                ImportSourceMenu(onImportFile, onImportUrl) { openMenu ->
-                    IconButton(onClick = openMenu) { Icon(PeekturnIcons.Add, stringResource(R.string.shell_add_book)) }
-                }
+            }) {
+                Icon(if (searchOpen) PeekturnIcons.Close else PeekturnIcons.Search,
+                    stringResource(if (searchOpen) R.string.library_design_close_search else R.string.shell_search_books_description),
+                    Modifier.size(21.dp))
+            }
+            ImportSourceMenu(onImportFile, onImportUrl) { openMenu ->
+                IconButton(onClick = openMenu) { Icon(PeekturnIcons.Add, stringResource(R.string.shell_add_book)) }
             }
         }
-        if (books.isEmpty()) {
-            item {
-                Column(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Text(stringResource(R.string.shell_empty_library), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-                    ImportSourceMenu(onImportFile, onImportUrl) { openMenu ->
-                        Button(onClick = openMenu, modifier = Modifier.heightIn(min = 48.dp), shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.onBackground,
-                                contentColor = MaterialTheme.colorScheme.background
-                            ),
-                            contentPadding = PaddingValues(horizontal = 18.dp)) {
-                            Icon(PeekturnIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.shell_add_book), style = MaterialTheme.typography.labelLarge)
+        if (searchOpen) {
+            OutlinedTextField(value = query, onValueChange = updateQuery,
+                modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).padding(bottom = 12.dp),
+                label = { Text(stringResource(R.string.shell_search_books_hint)) },
+                singleLine = true, shape = RoundedCornerShape(10.dp),
+                leadingIcon = { Icon(PeekturnIcons.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = { updateQuery("") }) {
+                        Icon(PeekturnIcons.Close, stringResource(R.string.library_design_clear_search))
+                    }
+                })
+        }
+        if (books.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp)
+                    .selectableGroup(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                ShelfFilter.entries.forEach { option ->
+                    val selected = filter == option
+                    Box(Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
+                        .selectable(selected = selected, onClick = {
+                            filterName = option.name
+                            scope.launch { (if (searchOpen) searchScroll else shelfScroll).scrollToItem(0) }
+                        }, role = Role.RadioButton), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(option.label), style = MaterialTheme.typography.labelLarge,
+                                color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                            Spacer(Modifier.height(6.dp))
+                            Box(Modifier.fillMaxWidth().height(2.dp)
+                                .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent))
                         }
                     }
                 }
             }
-        } else {
-            if (focus != null) item(key = "focus-${focus.id}") {
-                Text(stringResource(R.string.design_continue_book), style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(bottom = 8.dp))
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 14.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).clickable(role = Role.Button,
-                        onClickLabel = stringResource(R.string.shell_open_book, focus.title)) { onOpen(focus) },
-                        horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BookCover(focus, Modifier.width(92.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(focus.title,
-                                style = MaterialTheme.typography.titleLarge.copy(fontFamily = serif, fontSize = 25.sp, lineHeight = 30.sp),
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(focus.author.ifBlank { stringResource(R.string.shell_unknown_author) },
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(bookProgressText(focus),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    BookActions(focus, onRemove = { deletingId = focus.id }, modifier = Modifier.align(Alignment.Top))
-                }
-            }
-            item {
-                if (focus != null) Spacer(Modifier.height(22.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.shell_shelf_heading),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f))
-
-                }
-            }
-            if (searchOpen) item {
-                TextField(value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 14.dp),
-                    placeholder = { Text(stringResource(R.string.shell_search_books_hint), style = MaterialTheme.typography.bodyMedium) },
-                    singleLine = true, shape = RoundedCornerShape(10.dp),
-                    leadingIcon = { Icon(PeekturnIcons.Search, contentDescription = stringResource(R.string.shell_search_books_description)) },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                        disabledIndicatorColor = Color.Transparent,
-                        cursorColor = MaterialTheme.colorScheme.primary,
-                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-                        focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        focusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    ))
-            }
-            item {
-                // A filters are quiet text tabs with an ink underline, not filled chips; selection,
-                // scroll behaviour and the filter predicate are unchanged.
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp)
-                        .selectableGroup(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    ShelfFilter.entries.forEach { option ->
-                        val selected = filter == option
-                        Box(
-                            Modifier.widthIn(min = 48.dp).heightIn(min = 48.dp)
-                                .selectable(selected = selected, onClick = { filterName = option.name }, role = Role.RadioButton),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(stringResource(option.label), style = MaterialTheme.typography.labelLarge,
-                                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-                                Spacer(Modifier.height(6.dp))
-                                Box(Modifier.fillMaxWidth().height(2.dp)
-                                    .background(if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent))
+            if (searchOpen) Text(
+                androidx.compose.ui.res.pluralStringResource(R.plurals.library_design_book_count, matches.size, matches.size),
+                Modifier.padding(bottom = 12.dp), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(), state = if (searchOpen) searchScroll else shelfScroll,
+            contentPadding = PaddingValues(bottom = 48.dp)
+        ) {
+            if (books.isEmpty()) {
+                item {
+                    Column(Modifier.fillMaxWidth().padding(top = 40.dp, bottom = 48.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Text(stringResource(R.string.shell_empty_library), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+                        ImportSourceMenu(onImportFile, onImportUrl) { openMenu ->
+                            Button(onClick = openMenu, modifier = Modifier.heightIn(min = 48.dp), shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.onBackground,
+                                    contentColor = MaterialTheme.colorScheme.background
+                                ),
+                                contentPadding = PaddingValues(horizontal = 18.dp)) {
+                                Icon(PeekturnIcons.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.shell_add_book), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
                 }
-            }
-            if (shelf.isEmpty() && focus == null) item {
-                Text(stringResource(R.string.shell_no_matching_books), Modifier.padding(vertical = 20.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            items(shelf, key = { it.id }) { book ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = stringResource(R.string.shell_open_book, book.title)) { onOpen(book) }
-                            .padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        BookCover(book, Modifier.width(54.dp))
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(book.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = serif, fontSize = 20.sp), color = MaterialTheme.colorScheme.onSurface)
-                            Text(book.author.ifBlank { stringResource(R.string.shell_unknown_author) }, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(bookProgressText(book), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                if (focus != null) item(key = "focus-${focus.id}") {
+                    Text(stringResource(if (focus.progression >= 1.0) R.string.library_design_read_again else R.string.design_continue_book), style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(bottom = 8.dp))
+                    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).clickable(role = Role.Button,
+                            onClickLabel = stringResource(R.string.shell_open_book, focus.title)) { onOpen(focus) },
+                            horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            BookCover(focus, Modifier.width(92.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(focus.title,
+                                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = serif, fontSize = 25.sp, lineHeight = 30.sp),
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(focus.author.ifBlank { stringResource(R.string.shell_unknown_author) },
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(bookProgressText(focus),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        BookActions(focus, onRemove = { deletingId = focus.id }, modifier = Modifier.align(Alignment.Top))
+                    }
+                }
+                if (!searchOpen && shelf.isNotEmpty()) item {
+                    if (focus != null) Spacer(Modifier.height(22.dp))
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.shell_shelf_heading),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.weight(1f))
+
+                    }
+                }
+                if (shelf.isEmpty() && focus == null) item {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.shell_no_matching_books), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = {
+                            updateQuery("")
+                            filterName = ShelfFilter.All.name
+                            focusManager.clearFocus()
+                            keyboard?.hide()
+                        }, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.library_design_show_all))
                         }
                     }
-                    BookActions(book, onRemove = { deletingId = book.id })
                 }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                items(shelf, key = { it.id }) { book ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f).clickable(role = Role.Button, onClickLabel = stringResource(R.string.shell_open_book, book.title)) { onOpen(book) }
+                                .padding(vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            BookCover(book, Modifier.width(54.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(book.title, style = MaterialTheme.typography.titleMedium.copy(fontFamily = serif, fontSize = 20.sp), color = MaterialTheme.colorScheme.onSurface)
+                                Text(book.author.ifBlank { stringResource(R.string.shell_unknown_author) }, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(bookProgressText(book), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        BookActions(book, onRemove = { deletingId = book.id })
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                }
             }
         }
     }

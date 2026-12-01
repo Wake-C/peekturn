@@ -1,0 +1,10 @@
+<resources>
+    <string name="library_design_close_search">Close search</string>
+    <string name="library_design_clear_search">Clear search</string>
+    <string name="library_design_show_all">Show all books</string>
+    <string name="library_design_read_again">Read again</string>
+    <plurals name="library_design_book_count">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
+</resources>

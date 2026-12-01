@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="model_endpoint_summary">Base URL: %1$s</string>
+    <string name="model_key_help">Enter a key to use AI explanations and test the connection.</string>
+    <string name="model_advanced_settings">Advanced settings</string>
+    <string name="model_advanced_summary">Customize the Base URL, model ID and profile name.</string>
+    <string name="model_advanced_expanded">Expanded</string>
+    <string name="model_advanced_collapsed">Collapsed</string>
+    <string name="model_compatible_help">Use settings from an OpenAI Chat Completions compatible service or third-party gateway.</string>
+    <string name="model_name_help">A name to distinguish this profile. It does not change the model ID sent in requests.</string>
+    <string name="model_endpoint_help">Use the address provided by the service. It may include a path such as /v1 or the complete /chat/completions endpoint.</string>
+    <string name="model_identifier_help">Enter the complete model ID or alias supplied by the service. It can differ from the profile name.</string>
+</resources>

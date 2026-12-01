@@ -7,25 +7,32 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -37,11 +44,6 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 internal val narrationSpeeds = listOf(0.75f, 1f, 1.25f, 1.5f, 2f)
-
-internal fun nextNarrationSpeed(current: Float): Float {
-    val index = narrationSpeeds.indexOfFirst { it == current }
-    return narrationSpeeds[(if (index < 0) 1 else index + 1) % narrationSpeeds.size]
-}
 
 internal fun narrationSpeedLabel(speed: Float): String =
     BigDecimal(speed.toDouble()).setScale(2, RoundingMode.HALF_UP)
@@ -59,7 +61,7 @@ internal fun ReaderNarrationCard(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onNextParagraph: () -> Unit,
-    onSpeed: () -> Unit,
+    onSpeed: (Float) -> Unit,
     onStop: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
@@ -90,8 +92,19 @@ internal fun ReaderNarrationCard(
                         letterSpacing = 0.2.sp
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
+                NarrationSpeedMenu(state.speed, onSpeed)
+                IconButton(onClick = onStop, modifier = Modifier.size(48.dp)) {
+                    Icon(
+                        PeekturnIcons.Close,
+                        contentDescription = stringResource(R.string.reader_narration_stop),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
             // Engine/source notices and reserve/cache counters remain in Settings/diagnostics,
             // not on the reading surface. Preparation status above and real failures below stay.
@@ -122,21 +135,21 @@ internal fun ReaderNarrationCard(
             Row(
                 Modifier.fillMaxWidth().padding(top = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                IconButton(onClick = onPrevious, modifier = Modifier.size(42.dp)) {
+                IconButton(onClick = onPrevious, modifier = Modifier.size(48.dp)) {
                     Icon(
                         PeekturnIcons.Previous,
                         contentDescription = stringResource(R.string.reader_narration_previous),
                         modifier = Modifier.size(22.dp)
                     )
                 }
-                Box(Modifier.size(42.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(52.dp), contentAlignment = Alignment.Center) {
                     Box(
-                        Modifier.size(42.dp)
+                        Modifier.size(52.dp)
                             .background(MaterialTheme.colorScheme.primary, CircleShape)
                     )
-                    IconButton(onClick = onPlayPause, modifier = Modifier.size(42.dp)) {
+                    IconButton(onClick = onPlayPause, modifier = Modifier.size(52.dp)) {
                         Icon(
                             if (state.playing) PeekturnIcons.Pause else PeekturnIcons.Play,
                             contentDescription = stringResource(
@@ -148,41 +161,46 @@ internal fun ReaderNarrationCard(
                         )
                     }
                 }
-                IconButton(onClick = onNext, modifier = Modifier.size(42.dp)) {
+                IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
                     Icon(
                         PeekturnIcons.Next,
                         contentDescription = stringResource(R.string.reader_narration_next),
                         modifier = Modifier.size(22.dp)
                     )
                 }
-                IconButton(onClick = onNextParagraph, modifier = Modifier.size(42.dp)) {
+                IconButton(onClick = onNextParagraph, modifier = Modifier.size(48.dp)) {
                     Icon(
                         PeekturnIcons.NextParagraph,
                         contentDescription = stringResource(R.string.reader_narration_next_paragraph),
                         modifier = Modifier.size(22.dp)
                     )
                 }
-                TextButton(onClick = onSpeed, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Text(
-                        stringResource(
-                            R.string.reader_narration_speed_value,
-                            narrationSpeedLabel(state.speed)
-                        ),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.width(2.dp))
-                IconButton(onClick = onStop, modifier = Modifier.size(42.dp)) {
-                    Icon(
-                        PeekturnIcons.Close,
-                        contentDescription = stringResource(R.string.reader_narration_stop),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NarrationSpeedMenu(speed: Float, onSpeed: (Float) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val speedLabel = stringResource(R.string.reader_narration_speed_value, narrationSpeedLabel(speed))
+    val description = "${stringResource(R.string.reader_narration_speed)}, $speedLabel"
+    Box {
+        TextButton(onClick = { expanded = true },
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description }) {
+            Text(speedLabel, style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            narrationSpeeds.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.reader_narration_speed_value, narrationSpeedLabel(option))) },
+                    onClick = { expanded = false; onSpeed(option) },
+                    modifier = Modifier.semantics { selected = option == speed },
+                    trailingIcon = if (option == speed) {
+                        { Icon(PeekturnIcons.Check, contentDescription = null) }
+                    } else null
+                )
             }
         }
     }

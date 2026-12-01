@@ -268,7 +268,7 @@ class ReaderActivity : AppCompatActivity() {
                                         onPrevious = { narrationPlayback?.previous() },
                                         onNext = { narrationPlayback?.next() },
                                         onNextParagraph = { narrationPlayback?.nextParagraph() },
-                                        onSpeed = { narrationPlayback?.setSpeed(nextNarrationSpeed(narrationUi.speed)) },
+                                        onSpeed = { speed -> narrationPlayback?.setSpeed(speed) },
                                         onStop = { stopNarration(showChrome = true) },
                                         onRetry = { narrationPlayback?.retry() },
                                     )
@@ -298,6 +298,7 @@ class ReaderActivity : AppCompatActivity() {
                         "search" -> SearchDialog()
                         "typography" -> ReaderTypographySheet(
                             settings = settings,
+                            previewText = lastLocator?.text?.highlight.orEmpty(),
                             onApply = { reading, theme ->
                                 // Apply appearance together, but retain the latest behaviour switches.
                                 graph.scope.launch { graph.store.updateSettings { it.withTypography(reading).copy(appTheme = theme) } }

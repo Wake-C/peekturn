@@ -1,0 +1,9 @@
+<resources>
+    <string name="library_design_close_search">关闭搜索</string>
+    <string name="library_design_clear_search">清空搜索</string>
+    <string name="library_design_show_all">显示全部图书</string>
+    <string name="library_design_read_again">重新阅读</string>
+    <plurals name="library_design_book_count">
+        <item quantity="other">%d 本书</item>
+    </plurals>
+</resources>

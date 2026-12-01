@@ -23,10 +23,11 @@ internal fun VideoDownloadControls(
     state: VideoDownloadState?,
     onDownload: () -> Unit,
     onRemove: () -> Unit,
-    onDownloadVideo: () -> Unit
+    onDownloadVideo: () -> Unit,
+    showTitle: Boolean = true
 ) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text(stringResource(R.string.video_download_title), style = MaterialTheme.typography.titleMedium)
+        if (showTitle) Text(stringResource(R.string.video_download_title), style = MaterialTheme.typography.titleMedium)
         if (state != null) {
             Text(videoDownloadLabel(state), style = MaterialTheme.typography.bodySmall,
                 color = if (state.phase == VideoDownloadPhase.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)

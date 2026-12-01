@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
@@ -32,6 +33,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -41,17 +43,24 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -71,6 +80,7 @@ import app.peekturn.reader.learning.LearningPopup
 import app.peekturn.reader.learning.LearningPopupPlacement
 import app.peekturn.reader.model.AppSettings
 import app.peekturn.reader.model.FullscreenCaptionSize
+import app.peekturn.reader.model.FullscreenCaptionLength
 import app.peekturn.reader.model.ReaderPreferences
 import app.peekturn.reader.reader.ReaderTypographySheet
 import app.peekturn.reader.reader.ReaderTextMetrics
@@ -165,6 +175,7 @@ internal fun VideoScreen(
             FullscreenPlayer(
                 window = window,
                 captionSize = settings.fullscreenCaptionSize,
+                captionLength = settings.fullscreenCaptionLength,
                 state = state,
                 player = vm.player,
                 vm = vm,
@@ -210,6 +221,7 @@ internal fun VideoScreen(
         VideoSettingsSheet(
             state = state,
             captionSize = settings.fullscreenCaptionSize,
+            captionLength = settings.fullscreenCaptionLength,
             compactCaption = LocalWindowInfo.current.containerDpSize.height < 360.dp,
             vm = vm,
             onDismiss = { settingsOpen = false },
@@ -220,6 +232,7 @@ internal fun VideoScreen(
     if (appearanceOpen) {
         ReaderTypographySheet(
             settings = settings,
+            previewText = state.displayedCues.getOrNull(activeCueIndex(state.displayedCues, state.positionMs) ?: 0)?.text.orEmpty(),
             saving = savingAppearance,
             saveError = if (appearanceSaveFailed) appearanceFailure else null,
             onApply = { reading, theme ->
@@ -286,6 +299,7 @@ private fun PortraitPlayer(
             state.phase is VideoPhase.Failed -> {
                 Column(Modifier.fillMaxSize()) {
                     VideoTopBar(state.item?.title.orEmpty(), onBack, onSettings, true, onEpisodes = onEpisodes,
+                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }) },
                         hasItem = state.item != null, landscape = false,
                         trailingIcon = PeekturnIcons.Fullscreen,
                         trailingDescription = stringResource(R.string.video_ui_fullscreen),
@@ -296,6 +310,7 @@ private fun PortraitPlayer(
             !ready && state.item == null -> {
                 Column(Modifier.fillMaxSize()) {
                     VideoTopBar("", onBack, onSettings, true, onEpisodes = onEpisodes,
+                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }) },
                         hasItem = false, landscape = false,
                         trailingIcon = PeekturnIcons.Fullscreen,
                         trailingDescription = stringResource(R.string.video_ui_fullscreen),
@@ -311,11 +326,12 @@ private fun PortraitPlayer(
                 )
                 val topBar: @Composable (Boolean) -> Unit = { applyInsets ->
                     VideoTopBar(state.item?.title.orEmpty(), onBack, onSettings, true, onEpisodes = onEpisodes,
+                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }) },
                         hasItem = ready, landscape = false,
-                        trailingIcon = if (state.readMode) PeekturnIcons.Watch else PeekturnIcons.Fullscreen,
-                        trailingDescription = stringResource(if (state.readMode) R.string.video_ui_watch_video else R.string.video_ui_fullscreen),
-                        onTrailing = if (state.readMode) { { vm.setReadMode(false) } } else onFullscreen,
-                        trailingEnabled = !state.modeSaving && (!state.readMode || ready), trailingBusy = state.modeSaving,
+                        trailingIcon = PeekturnIcons.Fullscreen,
+                        trailingDescription = stringResource(R.string.video_ui_fullscreen),
+                        onTrailing = onFullscreen,
+                        trailingEnabled = !state.modeSaving, trailingBusy = state.modeSaving,
                         applySystemInsets = applyInsets)
                 }
                 val captions: @Composable (Modifier) -> Unit = { modifier ->
@@ -365,6 +381,7 @@ private fun PortraitPlayer(
 private fun FullscreenPlayer(
     window: Window,
     captionSize: FullscreenCaptionSize,
+    captionLength: FullscreenCaptionLength,
     state: VideoPlaybackState,
     player: Player,
     vm: VideoViewModel,
@@ -393,10 +410,11 @@ private fun FullscreenPlayer(
                 PlayerSurface(player, Modifier.matchParentSize())
                 if (state.awaitingFirstFrame) OpeningPicture(state, Modifier.matchParentSize())
                 FullscreenPictureGestures(window, vm::toggleTools, vm::seekBy, Modifier.matchParentSize())
-                FullscreenCaptions(state, captionSize, vm::openLookup)
+                FullscreenCaptions(state, captionSize, captionLength, vm::openLookup)
                 if (state.toolsVisible) {
                     FullscreenChrome(
                         state = state,
+                        captionSize = captionSize,
                         vm = vm,
                         onSettings = onSettings,
                         onEpisodes = onEpisodes,
@@ -407,6 +425,7 @@ private fun FullscreenPlayer(
         }
         if (state.phase !is VideoPhase.Ready) {
             VideoTopBar(state.item?.title.orEmpty(), onExitFullscreen, onSettings, true, onEpisodes = onEpisodes,
+                modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }, onDark = true) },
                 hasItem = state.item != null, landscape = true,
                 trailingIcon = PeekturnIcons.ExitFullscreen,
                 trailingDescription = stringResource(R.string.video_ui_exit_fullscreen),
@@ -429,7 +448,8 @@ internal fun VideoTopBar(
     trailingEnabled: Boolean = true,
     trailingBusy: Boolean = false,
     applySystemInsets: Boolean = true,
-    onEpisodes: (() -> Unit)? = null
+    onEpisodes: (() -> Unit)? = null,
+    modeMenu: (@Composable () -> Unit)? = null
 ) {
     if (!controlsVisible) return
     val foreground = if (landscape) Color.White else MaterialTheme.colorScheme.onSurface
@@ -469,6 +489,7 @@ internal fun VideoTopBar(
                     Icon(PeekturnIcons.ChevronDown, null, Modifier.size(16.dp), tint = foreground)
                 }
             }
+            modeMenu?.invoke()
             IconButton(onClick = onSettings, enabled = hasItem, modifier = Modifier.size(48.dp)) {
                 Icon(PeekturnIcons.Settings,
                     contentDescription = stringResource(R.string.video_ui_settings),
@@ -767,21 +788,33 @@ internal fun VideoCompactTransport(
 @Composable
 private fun FullscreenChrome(
     state: VideoPlaybackState,
+    captionSize: FullscreenCaptionSize,
     vm: VideoViewModel,
     onSettings: () -> Unit,
     onEpisodes: (() -> Unit)?,
     onExitFullscreen: () -> Unit
 ) {
-    // One full-screen layer: the transport is centered against the screen itself, not against the
-    // unequal space left between the top and bottom chrome.
+    // Caption placement is independent of chrome. Landscape controls reserve the caption area;
+    // portrait keeps its original screen-centered transport.
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val footerHeight = if (maxHeight > maxWidth) FullscreenFooterHeight else LandscapeFullscreenFooterHeight
+        val portrait = maxHeight > maxWidth
+        val footerHeight = if (portrait) FullscreenFooterHeight else LandscapeFullscreenFooterHeight
+        val captionReserve = if (portrait) 0.dp else {
+            val pictureHeight = minOf(maxHeight, maxWidth / state.aspectRatio)
+            val line = with(LocalDensity.current) { fullscreenCaptionStyle(captionSize, maxHeight < 360.dp).lineHeight.toDp() }
+            (maxHeight - pictureHeight) / 2 + line * 2 + CaptionControlsGap
+        }
+        val safeBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        val transportY = if (portrait) 0.dp else
+            minOf(maxHeight / 2, (maxHeight - captionReserve - safeBottom - footerHeight - FullscreenPlaySize / 2 - CaptionControlsGap)
+                .coerceAtLeast(56.dp + FullscreenPlaySize / 2)) - maxHeight / 2
         Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
             VideoTopBar(
                 title = state.item?.title.orEmpty(),
                 onBack = onExitFullscreen,
                 onSettings = onSettings,
                 onEpisodes = onEpisodes,
+                modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }, onDark = true) },
                 controlsVisible = true,
                 hasItem = state.item != null,
                 landscape = true,
@@ -791,7 +824,7 @@ private fun FullscreenChrome(
             )
         }
         Row(
-            Modifier.align(Alignment.Center),
+            Modifier.align(Alignment.Center).offset(y = transportY),
             horizontalArrangement = Arrangement.spacedBy(32.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -812,6 +845,7 @@ private fun FullscreenChrome(
         Row(
             Modifier.fillMaxWidth()
                 .align(Alignment.BottomCenter)
+                .padding(bottom = captionReserve)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
                 .height(footerHeight)
                 .background(VideoScrim)
@@ -830,6 +864,44 @@ private fun FullscreenChrome(
                 }
             }
             SpeedControl(state.speed, vm::setSpeed, light = true, compact = true)
+        }
+    }
+}
+
+@Composable
+internal fun VideoModeMenu(
+    state: VideoPlaybackState,
+    onWatch: () -> Unit,
+    onAudio: () -> Unit,
+    onRead: () -> Unit,
+    onDark: Boolean = false
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val labels = listOf(R.string.video_ui_mode_watch, R.string.video_ui_mode_audio, R.string.video_ui_mode_read)
+    val current = when { state.readMode -> 2; state.audioOnly -> 1; else -> 0 }
+    val modeLabel = stringResource(R.string.video_ui_mode_title)
+    Box {
+        TextButton(onClick = { expanded = true }, enabled = state.item != null && !state.modeSaving,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = modeLabel },
+            colors = ButtonDefaults.textButtonColors(contentColor = if (onDark) Color.White else MaterialTheme.colorScheme.primary)) {
+            Text(stringResource(labels[current]), maxLines = 1)
+            Icon(PeekturnIcons.ChevronDown, null, Modifier.size(16.dp))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            labels.forEachIndexed { index, label ->
+                val ready = state.phase is VideoPhase.Ready
+                val enabled = !state.modeSaving && when (index) {
+                    0 -> state.item != null && (ready || current != 0)
+                    1 -> ready && state.audioAvailable
+                    else -> ready && state.audioAvailable && state.displayedCues.isNotEmpty()
+                }
+                DropdownMenuItem(text = { Text(stringResource(label)) }, enabled = enabled,
+                    trailingIcon = { if (index == current) Icon(PeekturnIcons.Check, null, Modifier.size(18.dp)) },
+                    onClick = {
+                        expanded = false
+                        when (index) { 0 -> onWatch(); 1 -> onAudio(); else -> onRead() }
+                    })
+            }
         }
     }
 }
@@ -1216,15 +1288,25 @@ private fun CaptionFailure(text: String, onRetry: () -> Unit, modifier: Modifier
 internal fun FullscreenCaptions(
     state: VideoPlaybackState,
     size: FullscreenCaptionSize = FullscreenCaptionSize.MEDIUM,
+    length: FullscreenCaptionLength = FullscreenCaptionLength.STANDARD,
     onLookup: (Int, CaptionSelection) -> Unit
 ) {
     val cues = state.displayedCues
-    val index = activeCueIndex(cues, state.positionMs) ?: return
-    val cue = cues.getOrNull(index) ?: return
-    val selection = state.lookup?.takeIf { it.cueId == cue.id }?.selection
     val tapBlocker = remember { MutableInteractionSource() }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         val portrait = maxHeight > maxWidth
+        // A landscape lookup owns its cue through replay's exact end, a gap and the next cue.
+        // Portrait deliberately retains its original clock-based rendering path.
+        val index = if (portrait) activeCueIndex(cues, state.positionMs) else
+            state.lookup?.let { lookup -> cues.indexOfFirst { it.id == lookup.cueId }.takeIf { it >= 0 } }
+                ?: activeCueIndex(cues, state.positionMs)
+        val cue = index?.let(cues::getOrNull) ?: return@BoxWithConstraints
+        val selection = state.lookup?.takeIf { it.cueId == cue.id }?.selection
+        if (!portrait) {
+            LandscapeFullscreenCaption(state, cue, index, size, length, maxWidth, maxHeight,
+                Modifier.align(Alignment.BottomCenter), onLookup)
+            return@BoxWithConstraints
+        }
         val safeDrawing = WindowInsets.safeDrawing
         val safePadding = safeDrawing.asPaddingValues()
         val safeBottom = safePadding.calculateBottomPadding()
@@ -1291,6 +1373,130 @@ internal fun FullscreenCaptions(
     }
 }
 
+@Composable
+private fun LandscapeFullscreenCaption(
+    state: VideoPlaybackState,
+    cue: CaptionCue,
+    cueIndex: Int,
+    size: FullscreenCaptionSize,
+    length: FullscreenCaptionLength,
+    viewportWidth: Dp,
+    viewportHeight: Dp,
+    modifier: Modifier,
+    onLookup: (Int, CaptionSelection) -> Unit
+) {
+    val allSegments = remember(state.captions, state.displayedCues, length) {
+        watchingCaptionSegments(state.captions, state.displayedCues, length.watchBudget())
+    }
+    val segments = allSegments.getOrNull(cueIndex).orEmpty()
+    val selection = state.lookup?.takeIf { it.cueId == cue.id }?.selection
+    val segmentIndex = (selection?.let { selected ->
+        segments.indexOfFirst { selected.start in it.sourceStart until it.sourceEnd }.takeIf { it >= 0 }
+    } ?: segments.indexOfLast { it.startMs <= state.positionMs }.coerceAtLeast(0))
+    val segment = segments.getOrNull(segmentIndex) ?: return
+    val flowing = remember(segment.text) { VideoReadingText.from(segment.text) }
+    if (flowing.text.isEmpty()) return
+    val density = LocalDensity.current
+    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    val direction = LocalLayoutDirection.current
+    val safeHorizontal = maxOf(safe.calculateLeftPadding(direction), safe.calculateRightPadding(direction))
+    val pictureHeight = minOf(viewportHeight, viewportWidth / state.aspectRatio)
+    val pictureWidth = minOf(viewportWidth, viewportHeight * state.aspectRatio)
+    val width = minOf(pictureWidth, (viewportWidth - safeHorizontal * 2).coerceAtLeast(1.dp))
+    val bottomBand = (viewportHeight - pictureHeight) / 2
+    val style = LocalTextStyle.current.merge(fullscreenCaptionStyle(size, viewportHeight < 360.dp)).copy(
+        textAlign = TextAlign.Center,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both))
+    val measurer = rememberTextMeasurer()
+    val textWidth = with(density) { (width.roundToPx() - 2 * 12.dp.roundToPx()).coerceAtLeast(1) }
+    val pages = remember(flowing.text, style, textWidth, measurer) {
+        landscapeCaptionPages(flowing.text, measurer, style, textWidth)
+    }
+    if (pages.isEmpty()) return
+    val displayAnchors = remember(segment.anchors, flowing) {
+        segment.anchors.map { it.copy(textOffset = flowing.toDisplayOffset(it.textOffset)) }
+    }
+    val displayEndMs = minOf(segment.endMs, captionDisplayEndMs(state.displayedCues, cueIndex))
+    val clockPage = captionPageAtPosition(pages, segment.startMs, displayEndMs, state.positionMs, displayAnchors)
+    var manualPage by remember(state.selectedTrackId, cue.id, cue.text, segment.sourceStart, pages) {
+        mutableStateOf<Int?>(null)
+    }
+    var lookupPage by remember(state.selectedTrackId, cue.id, cue.text, segment.sourceStart, pages) {
+        mutableStateOf<Int?>(null)
+    }
+    var previousPosition by remember(state.selectedTrackId, cue.id, cue.text, segment.sourceStart, pages) {
+        mutableLongStateOf(state.positionMs)
+    }
+    LaunchedEffect(state.positionMs, state.isPlaying, selection) {
+        if (selection != null) {
+            if (lookupPage == null) lookupPage = manualPage ?: clockPage
+        } else if (lookupPage != null) {
+            manualPage = lookupPage
+            lookupPage = null
+            if (state.isPlaying) manualPage = null
+        } else if (state.isPlaying || previousPosition != state.positionMs) {
+            manualPage = null
+        }
+        previousPosition = state.positionMs
+    }
+    val pageIndex = (lookupPage ?: manualPage ?: clockPage).coerceIn(0, pages.lastIndex)
+    val page = pages[pageIndex]
+    val displayText = flowing.text.substring(page.start, page.end)
+    val displaySelection = selection?.let {
+        val start = maxOf(it.start, segment.sourceStart) - segment.sourceStart
+        val end = minOf(it.end, segment.sourceEnd) - segment.sourceStart
+        if (start < end) flowing.toDisplay(CaptionSelection(start, end, "")) else null
+    }?.let {
+        val start = maxOf(it.start, page.start)
+        val end = minOf(it.end, page.end)
+        if (start < end) CaptionSelection(start - page.start, end - page.start, flowing.text.substring(start, end)) else null
+    }
+    val previousLabel = stringResource(R.string.video_ui_caption_previous_page)
+    val nextLabel = stringResource(R.string.video_ui_caption_next_page)
+    val partLabel = stringResource(R.string.video_ui_caption_page, pageIndex + 1, pages.size)
+    val canPage = !state.isPlaying && selection == null
+    fun turnPage(delta: Int): Boolean {
+        val next = (pageIndex + delta).coerceIn(0, pages.lastIndex)
+        if (!canPage || next == pageIndex) return false
+        manualPage = next
+        return true
+    }
+    Surface(
+        modifier = modifier.padding(bottom = bottomBand).width(width)
+            .semantics {
+                stateDescription = partLabel
+                customActions = buildList {
+                    if (canPage && pageIndex > 0) add(CustomAccessibilityAction(previousLabel) { turnPage(-1) })
+                    if (canPage && pageIndex < pages.lastIndex) add(CustomAccessibilityAction(nextLabel) { turnPage(1) })
+                }
+            }
+            // Match manualPage identity so a paused cue seek cannot retain its old state holder.
+            .pointerInput(state.selectedTrackId, cue.id, cue.text, segment.sourceStart, pages, canPage, pageIndex) {
+                if (!canPage) return@pointerInput
+                var distance = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { distance = 0f },
+                    onHorizontalDrag = { change, amount -> distance += amount; change.consume() },
+                    onDragEnd = { if (kotlin.math.abs(distance) > viewConfiguration.touchSlop) turnPage(if (distance < 0) 1 else -1) })
+            },
+        shape = RoundedCornerShape(8.dp), color = CaptionScrim, contentColor = Color.White
+    ) {
+        CaptionText(
+            cue = cue.copy(text = displayText), selected = displaySelection,
+            highlight = Color.White.copy(alpha = 0.24f), color = Color.White,
+            fontSize = style.fontSize, lineHeight = style.lineHeight, textAlign = TextAlign.Center,
+            maxLines = 2, trimLineHeight = true, textStyle = style,
+            modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth().testTag("landscape-caption-page"),
+            onLookup = { selected ->
+                flowing.toSource(selected.copy(start = selected.start + page.start, end = selected.end + page.start))
+                    ?.let { completeCaptionWords(cue.text, it.copy(start = it.start + segment.sourceStart, end = it.end + segment.sourceStart)) }
+                    ?.let { original -> lookupPage = pageIndex; manualPage = pageIndex; onLookup(cue.id, original) }
+            },
+            onBlankTap = null)
+    }
+}
+
 private fun fullscreenCaptionStyle(size: FullscreenCaptionSize, compact: Boolean) = TextStyle(
     fontSize = (if (compact) 16.sp else 19.sp) * size.scale,
     lineHeight = (if (compact) 19.sp else 26.sp) * size.scale
@@ -1346,13 +1552,18 @@ private fun CaptionText(
     letterSpacing: TextUnit = TextUnit.Unspecified,
     activeBackground: Color = Color.Unspecified,
     maxLines: Int = Int.MAX_VALUE,
+    trimLineHeight: Boolean = false,
+    textStyle: TextStyle = LocalTextStyle.current,
     modifier: Modifier = Modifier,
     gesturesEnabled: Boolean = true,
     onLookup: (CaptionSelection) -> Unit,
     onBlankTap: (() -> Unit)?
 ) {
-    var layout by remember(cue.id) { mutableStateOf<TextLayoutResult?>(null) }
-    var dragging by remember(cue.id) { mutableStateOf<CaptionSelection?>(null) }
+    var layout by remember(cue.id, cue.text) { mutableStateOf<TextLayoutResult?>(null) }
+    val currentLayout by rememberUpdatedState(layout)
+    val currentLookup by rememberUpdatedState(onLookup)
+    val currentBlankTap by rememberUpdatedState(onBlankTap)
+    var dragging by remember(cue.id, cue.text) { mutableStateOf<CaptionSelection?>(null) }
     val shown = dragging ?: selected
     val text = remember(cue.text, shown, highlight, activeBackground) {
         buildAnnotatedString {
@@ -1367,11 +1578,11 @@ private fun CaptionText(
     }
     Text(
         text,
-        modifier = modifier.pointerInput(cue.id, layout, gesturesEnabled) {
+        modifier = modifier.pointerInput(cue.id, cue.text, gesturesEnabled) {
             if (!gesturesEnabled) return@pointerInput
-            val layoutResult = layout ?: return@pointerInput
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
+                val layoutResult = currentLayout ?: return@awaitEachGesture
                 val anchorOffset = layoutResult.getOffsetForPosition(down.position)
                 var longPressed = false
                 var moved = false
@@ -1411,7 +1622,7 @@ private fun CaptionText(
                 }
                 dragging = null
                 when {
-                    longPressed -> selection?.let { releasedChange?.consume(); onLookup(it) }
+                    longPressed -> selection?.let { releasedChange?.consume(); currentLookup(it) }
                     released && !moved -> {
                         val candidate = wordSelectionAt(
                             cue.text,
@@ -1425,10 +1636,10 @@ private fun CaptionText(
                         val word = wordHit(candidate, glyphs, down.position)
                         if (word != null) {
                             releasedChange?.consume()
-                            onLookup(word)
-                        } else if (onBlankTap != null) {
+                            currentLookup(word)
+                        } else if (currentBlankTap != null) {
                             releasedChange?.consume()
-                            onBlankTap()
+                            currentBlankTap?.invoke()
                         }
                     }
                 }
@@ -1441,7 +1652,9 @@ private fun CaptionText(
         textAlign = textAlign,
         letterSpacing = letterSpacing,
         maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
+        overflow = if (trimLineHeight) TextOverflow.Clip else TextOverflow.Ellipsis,
+        style = if (trimLineHeight) textStyle.copy(platformStyle = PlatformTextStyle(includeFontPadding = false),
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)) else textStyle,
         onTextLayout = { layout = it }
     )
 }
@@ -1451,6 +1664,7 @@ private fun CaptionText(
 private fun VideoSettingsSheet(
     state: VideoPlaybackState,
     captionSize: FullscreenCaptionSize,
+    captionLength: FullscreenCaptionLength,
     compactCaption: Boolean,
     vm: VideoViewModel,
     onDismiss: () -> Unit,
@@ -1458,23 +1672,19 @@ private fun VideoSettingsSheet(
     downloadState: VideoDownloadState? = null
 ) {
     var confirmClearAll by remember { mutableStateOf(false) }
-    var tracksExpanded by remember { mutableStateOf(false) }
-    val audioLabel = stringResource(R.string.video_ui_audio_only)
     val uiLocale = LocalConfiguration.current.locales[0]
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
+    val sizeLabel = stringResource(when (captionSize) {
+        FullscreenCaptionSize.SMALL -> R.string.reader_preset_small
+        FullscreenCaptionSize.MEDIUM -> R.string.reader_preset_medium
+        FullscreenCaptionSize.LARGE -> R.string.reader_preset_large
+    })
+    ModalBottomSheet(onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surface
-    ) {
-        Column(
-            Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
-        ) {
+        containerColor = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
+            .padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.video_ui_settings), style = MaterialTheme.typography.titleLarge)
-            state.item?.title?.takeIf { it.isNotBlank() }?.let {
+            state.item?.title?.takeIf(String::isNotBlank)?.let {
                 Text(it, Modifier.padding(top = 6.dp, bottom = 10.dp),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -1483,245 +1693,162 @@ private fun VideoSettingsSheet(
                     stringResource(R.string.video_ui_shared_reading_appearance), onClick = onReadingAppearance)
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            Text(stringResource(R.string.video_ui_fullscreen_caption_size), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                FullscreenCaptionSize.entries.forEachIndexed { index, choice ->
-                    SegmentedButton(
-                        selected = choice == captionSize,
-                        onClick = { vm.setFullscreenCaptionSize(choice) },
-                        enabled = !state.captionSizeSaving,
-                        shape = SegmentedButtonDefaults.itemShape(index, FullscreenCaptionSize.entries.size)
-                    ) {
-                        Text(stringResource(when (choice) {
-                            FullscreenCaptionSize.SMALL -> R.string.reader_preset_small
-                            FullscreenCaptionSize.MEDIUM -> R.string.reader_preset_medium
-                            FullscreenCaptionSize.LARGE -> R.string.reader_preset_large
-                        }))
+            val lengthLabel = stringResource(if (captionLength == FullscreenCaptionLength.SHORT)
+                R.string.video_ui_caption_length_short else R.string.video_ui_caption_length_standard)
+            VideoSettingsGroup(stringResource(R.string.video_ui_caption_presentation), "$sizeLabel · $lengthLabel") {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    FullscreenCaptionSize.entries.forEachIndexed { index, choice ->
+                        SegmentedButton(selected = choice == captionSize,
+                            onClick = { vm.setFullscreenCaptionSize(choice) }, enabled = !state.captionSizeSaving,
+                            shape = SegmentedButtonDefaults.itemShape(index, FullscreenCaptionSize.entries.size)) {
+                            Text(stringResource(when (choice) {
+                                FullscreenCaptionSize.SMALL -> R.string.reader_preset_small
+                                FullscreenCaptionSize.MEDIUM -> R.string.reader_preset_medium
+                                FullscreenCaptionSize.LARGE -> R.string.reader_preset_large
+                            }))
+                        }
                     }
                 }
-            }
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                shape = RoundedCornerShape(8.dp),
-                color = Color(0xFF202124),
-                contentColor = Color.White
-            ) {
-                Text(
-                    stringResource(R.string.video_ui_caption_size_preview),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    style = fullscreenCaptionStyle(captionSize, compactCaption),
-                    textAlign = TextAlign.Center
-                )
-            }
-            if (state.captionSizeSaveFailed) Text(stringResource(R.string.video_ui_caption_size_save_failed),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            VideoDownloadControls(downloadState, vm::downloadCurrentVideo, vm::removeDownload, vm::downloadPicture)
-            if (state.offlinePlayback) TextButton(onClick = { onDismiss(); vm.streamInstead() }) {
-                Text(stringResource(R.string.video_download_stream_instead))
-            }
-            if (state.qualities.isEmpty() && state.audioOnly && state.phase is VideoPhase.Ready) {
-                Text(stringResource(R.string.video_download_audio_only_notice), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.video_ui_audio_only), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(when {
-                        state.modeSaving -> R.string.video_ui_audio_saving
-                        state.audioAvailable -> R.string.video_ui_audio_detail
-                        else -> R.string.video_ui_audio_unavailable
-                    }),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Surface(Modifier.fillMaxWidth().padding(top = 8.dp), shape = RoundedCornerShape(8.dp),
+                    color = Color(0xFF202124), contentColor = Color.White) {
+                    Text(stringResource(R.string.video_ui_caption_size_preview),
+                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                        style = fullscreenCaptionStyle(captionSize, compactCaption), textAlign = TextAlign.Center)
                 }
-                Switch(checked = state.audioOnly, onCheckedChange = vm::setAudioOnly,
-                    modifier = Modifier.semantics { contentDescription = audioLabel },
-                    enabled = !state.modeSaving && (state.audioOnly || state.audioAvailable && state.phase is VideoPhase.Ready))
+                if (state.captionSizeSaveFailed) Text(stringResource(R.string.video_ui_caption_size_save_failed),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.video_ui_caption_length), style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp))
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    FullscreenCaptionLength.entries.forEachIndexed { index, choice ->
+                        SegmentedButton(selected = choice == captionLength,
+                            onClick = { vm.setFullscreenCaptionLength(choice) }, enabled = !state.captionLengthSaving,
+                            shape = SegmentedButtonDefaults.itemShape(index, FullscreenCaptionLength.entries.size)) {
+                            Text(stringResource(if (choice == FullscreenCaptionLength.SHORT)
+                                R.string.video_ui_caption_length_short else R.string.video_ui_caption_length_standard))
+                        }
+                    }
+                }
+                Text(stringResource(R.string.video_ui_caption_length_detail), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+                if (state.captionLengthSaveFailed) Text(stringResource(R.string.video_ui_caption_length_save_failed),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
-            if (state.modeSaveFailed) Text(stringResource(R.string.video_ui_audio_save_failed),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            Spacer(Modifier.height(12.dp))
             MergeSettings(state, vm)
-            Spacer(Modifier.height(20.dp))
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.video_ui_subtitle_track),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(4.dp))
-            if (state.tracks.isEmpty()) {
-                Text(
-                    stringResource(R.string.video_ui_no_tracks),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp)
-                )
-            } else {
-                val selectedTrack = state.tracks.firstOrNull { it.id == state.selectedTrackId }
-                TextButton(onClick = { tracksExpanded = !tracksExpanded }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.video_ui_change_subtitles,
-                        selectedTrack?.let { localizedLanguageName(it.language, uiLocale) }
-                            ?: stringResource(R.string.video_ui_unknown_language)))
-                }
-                if (tracksExpanded) Column(Modifier.fillMaxWidth().selectableGroup()) {
+            val selectedTrack = state.tracks.firstOrNull { it.id == state.selectedTrackId }
+            VideoSettingsGroup(stringResource(R.string.video_ui_subtitle_track),
+                selectedTrack?.let { localizedLanguageName(it.language, uiLocale) }
+                    ?: stringResource(R.string.video_ui_option_not_selected)) {
+                Column(Modifier.fillMaxWidth().selectableGroup()) {
                     state.tracks.forEach { track ->
                         val selected = track.id == state.selectedTrackId
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .selectable(selected = selected, role = Role.RadioButton) { vm.selectTrack(track) }
-                                .heightIn(min = 52.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = selected, onClick = null)
+                        Row(Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton) { vm.selectTrack(track) }
+                            .heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                            RadioButton(selected, onClick = null)
                             Spacer(Modifier.width(8.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(
-                                    localizedLanguageName(track.language, uiLocale)
-                                        ?: stringResource(R.string.video_ui_unknown_language),
-                                    style = MaterialTheme.typography.bodyLarge
-                                )
-                                Text(
-                                    when {
-                                        track.translatedFrom != null -> stringResource(
-                                            R.string.video_ui_track_translated,
-                                            localizedLanguageName(track.translatedFrom, uiLocale)
-                                                ?: stringResource(R.string.video_ui_unknown_language)
-                                        )
-                                        track.automatic -> stringResource(R.string.video_ui_track_auto)
-                                        else -> stringResource(R.string.video_ui_track_manual)
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Text(localizedLanguageName(track.language, uiLocale)
+                                    ?: stringResource(R.string.video_ui_unknown_language), style = MaterialTheme.typography.bodyLarge)
+                                Text(when {
+                                    track.translatedFrom != null -> stringResource(R.string.video_ui_track_translated,
+                                        localizedLanguageName(track.translatedFrom, uiLocale) ?: stringResource(R.string.video_ui_unknown_language))
+                                    track.automatic -> stringResource(R.string.video_ui_track_auto)
+                                    else -> stringResource(R.string.video_ui_track_manual)
+                                }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
             }
-            val qualityHeights = (state.knownQualityHeights + state.qualities.map { it.height }).distinct().sortedDescending()
+            val heights = (state.knownQualityHeights + state.qualities.map { it.height }).distinct().sortedDescending()
             val qualityBusy = state.qualityChanging || state.refreshingQualities || state.modeSaving
-            if (qualityHeights.isNotEmpty()) {
-                Spacer(Modifier.height(20.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    stringResource(R.string.video_ui_quality_title),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(4.dp))
-                Column(Modifier.fillMaxWidth().selectableGroup()) {
-                    qualityHeights.forEach { height ->
-                        val quality = state.qualities.find { it.height == height }
-                        val selected = quality != null && quality.id == state.selectedQualityId
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .selectable(
-                                    selected = selected,
-                                    enabled = !qualityBusy,
-                                    role = Role.RadioButton
-                                ) { vm.selectKnownQuality(height) }
-                                .heightIn(min = 52.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RadioButton(selected = selected, onClick = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                if (height > 0) stringResource(R.string.video_ui_quality_label, height)
-                                else quality?.id.orEmpty(),
-                                style = MaterialTheme.typography.bodyLarge,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (quality == null) Text(stringResource(R.string.video_ui_quality_online),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (heights.isNotEmpty()) {
+                val current = state.qualities.firstOrNull { it.id == state.selectedQualityId }?.height
+                VideoSettingsGroup(stringResource(R.string.video_ui_quality_title), current?.let {
+                    stringResource(R.string.video_ui_quality_label, it)
+                } ?: stringResource(R.string.video_ui_option_not_selected)) {
+                    Column(Modifier.fillMaxWidth().selectableGroup()) {
+                        heights.forEach { height ->
+                            val quality = state.qualities.find { it.height == height }
+                            val selected = quality != null && quality.id == state.selectedQualityId
+                            Row(Modifier.fillMaxWidth().selectable(selected, enabled = !qualityBusy,
+                                role = Role.RadioButton) { vm.selectKnownQuality(height) }.heightIn(min = 52.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected, onClick = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (height > 0) stringResource(R.string.video_ui_quality_label, height) else quality?.id.orEmpty(),
+                                    style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                                if (quality == null) Text(stringResource(R.string.video_ui_quality_online),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
                     }
-                }
-                if (state.qualityUnavailable) Text(stringResource(R.string.video_ui_quality_unavailable),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                if (qualityHeights.size == 1 || state.qualityUnavailable || state.refreshingQualities) {
-                    TextButton(onClick = { vm.refreshQualities() }, enabled = !qualityBusy) {
-                        Text(stringResource(if (state.refreshingQualities) R.string.video_ui_quality_loading
-                            else R.string.video_ui_quality_refresh))
+                    if (state.qualityUnavailable) Text(stringResource(R.string.video_ui_quality_unavailable),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    if (heights.size == 1 || state.qualityUnavailable || state.refreshingQualities) {
+                        TextButton(onClick = { vm.refreshQualities() }, enabled = !qualityBusy) {
+                            Text(stringResource(if (state.refreshingQualities) R.string.video_ui_quality_loading else R.string.video_ui_quality_refresh))
+                        }
                     }
-                }
-                if (state.qualityChanging) {
-                    Text(
-                        stringResource(R.string.video_ui_quality_switching),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                    if (state.qualityChanging) Text(stringResource(R.string.video_ui_quality_switching),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Spacer(Modifier.height(20.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Spacer(Modifier.height(16.dp))
-            Text(
-                stringResource(R.string.video_ui_cache_title),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                stringResource(R.string.video_ui_cache_merged, formatCacheBytes(state.cacheMergedBytes)),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                stringResource(R.string.video_ui_cache_all, formatCacheBytes(state.cacheAllBytes)),
-                style = MaterialTheme.typography.bodyMedium
-            )
-            state.cacheNotice?.let { notice ->
-                Text(
-                    stringResource(notice.messageResource()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (notice == VideoCacheNotice.Failed) MaterialTheme.colorScheme.error
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
+            VideoSettingsGroup(stringResource(R.string.video_download_title), downloadState?.let { videoDownloadLabel(it) }.orEmpty()) {
+                VideoDownloadControls(downloadState, vm::downloadCurrentVideo, vm::removeDownload, vm::downloadPicture, showTitle = false)
+                if (state.offlinePlayback) TextButton(onClick = { onDismiss(); vm.streamInstead() }) {
+                    Text(stringResource(R.string.video_download_stream_instead))
+                }
+                if (state.qualities.isEmpty() && state.audioOnly && state.phase is VideoPhase.Ready) {
+                    Text(stringResource(R.string.video_download_audio_only_notice), style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = { vm.clearCaptionCache(mergedOnly = true) },
-                    enabled = state.cacheMergedBytes > 0L,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text(stringResource(R.string.video_ui_clear_merged)) }
-                TextButton(
-                    onClick = { confirmClearAll = true },
-                    enabled = state.cacheAllBytes > 0L,
-                    modifier = Modifier.heightIn(min = 48.dp)
-                ) { Text(stringResource(R.string.video_ui_clear_all)) }
+            VideoSettingsGroup(stringResource(R.string.video_ui_cache_title), formatCacheBytes(state.cacheAllBytes)) {
+                Text(stringResource(R.string.video_ui_cache_merged, formatCacheBytes(state.cacheMergedBytes)), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.video_ui_cache_all, formatCacheBytes(state.cacheAllBytes)), style = MaterialTheme.typography.bodyMedium)
+                state.cacheNotice?.let { notice ->
+                    Text(stringResource(notice.messageResource()), style = MaterialTheme.typography.bodySmall,
+                        color = if (notice == VideoCacheNotice.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp))
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { vm.clearCaptionCache(mergedOnly = true) }, enabled = state.cacheMergedBytes > 0L,
+                        modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.video_ui_clear_merged)) }
+                    TextButton(onClick = { confirmClearAll = true }, enabled = state.cacheAllBytes > 0L,
+                        modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.video_ui_clear_all)) }
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.video_ui_done))
-            }
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.video_ui_done)) }
         }
     }
-    if (confirmClearAll) {
-        AlertDialog(
-            onDismissRequest = { confirmClearAll = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text(stringResource(R.string.video_ui_clear_all_title), style = MaterialTheme.typography.titleLarge) },
-            text = { Text(stringResource(R.string.video_ui_clear_all_message)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmClearAll = false
-                    vm.clearCaptionCache(mergedOnly = false)
-                }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.video_ui_clear)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmClearAll = false }, modifier = Modifier.heightIn(min = 48.dp)) {
-                    Text(stringResource(R.string.video_ui_cancel))
-                }
+    if (confirmClearAll) AlertDialog(onDismissRequest = { confirmClearAll = false },
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { Text(stringResource(R.string.video_ui_clear_all_title)) },
+        text = { Text(stringResource(R.string.video_ui_clear_all_message)) },
+        confirmButton = {
+            TextButton(onClick = { confirmClearAll = false; vm.clearCaptionCache(mergedOnly = false) }) {
+                Text(stringResource(R.string.video_ui_clear))
             }
-        )
+        },
+        dismissButton = { TextButton(onClick = { confirmClearAll = false }) { Text(stringResource(R.string.video_ui_cancel)) } })
+}
+
+@Composable
+internal fun VideoSettingsGroup(title: String, value: String, content: @Composable ColumnScope.() -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = !expanded }
+            .heightIn(min = 64.dp).padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                if (value.isNotBlank()) Text(value, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(PeekturnIcons.ChevronDown, null, Modifier.size(20.dp).rotate(if (expanded) 180f else 0f))
+        }
+        if (expanded) Column(Modifier.fillMaxWidth().padding(bottom = 16.dp), content = content)
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

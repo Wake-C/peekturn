@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_preview_title">Typography preview</string>
+    <string name="reader_preview_help">Sample text. A book may use a different layout.</string>
+    <string name="reader_preview_sample">The page was quiet. I read one sentence, then another.\n\nThere was no need to hurry.</string>
+</resources>

@@ -548,6 +548,10 @@ class PeekturnStore internal constructor(private val context: Context, private v
             restored.addProperty("fullscreenCaptionSize", FullscreenCaptionSize.MEDIUM.name)
             invalid = true
         }
+        if (FullscreenCaptionLength.entries.none { it.name == restored["fullscreenCaptionLength"].asString }) {
+            restored.addProperty("fullscreenCaptionLength", FullscreenCaptionLength.STANDARD.name)
+            invalid = true
+        }
         val legacyReading = source?.get("reading")?.takeIf { it.isJsonObject }?.asJsonObject
         if (legacyReading != null && !legacyReading.has("immersive")) {
             fun legacyBarHidden(name: String): Boolean {

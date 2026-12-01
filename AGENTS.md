@@ -11,7 +11,7 @@ Help people stay with content they care about and finish more of it. Reading, li
 - Keep help close at hand, brief and easy to dismiss.
 - Protect continuity. Looking up a word, opening controls or changing presentation should preserve the user's place and playback intent.
 - Trust familiar reading and playback habits. Do not explain or duplicate actions the interface already makes clear.
-- Keep frequent actions within reach; place occasional choices and technical details outside the main experience.
+- Keep frequent actions within reach. Put occasional choices and technical details behind clearly named controls; keep them discoverable and editable.
 - Make shared actions, reading preferences and controls consistent across books and videos.
 - Keep normal operation quiet. Show honest empty states and clear, recoverable failures.
 
@@ -49,10 +49,13 @@ Help people stay with content they care about and finish more of it. Reading, li
 - VibeReading is a separate product, not a source of code or assets.
 - Update this guide only when intent, design principles or working standards change. Keep implementation detail beside code and history in Git; do not append task diaries or feature inventories. README files are for users.
 
-## Enforced release rules
+## Enforced contracts
 
 | Rule | Enforcement |
 | --- | --- |
+| Keep fullscreen subtitle geometry independent of playback controls, with separate portrait and landscape contracts. | `tools/ci/ui_lint.py` rejects control-visibility coupling; `FullscreenCaptionUiContractTest` checks native layout. |
+| Display pages must retain the original text, cue identity and available timing anchors. | `CaptionWatchSegment` owns source ranges and anchors; `captionDisplayEndMs` owns display time bounds. `CaptionWatchSegmentsTest`, `LandscapeCaptionBoundaryRegressionTest`, `LandscapeCaptionOwnershipRegressionTest` and their device tests cover lossless text, timing, lookup and touch transitions. |
+| Provider presets must leave custom endpoint and model identifiers editable and intact. | `ModelConfigurationUiTest` exercises advanced fields; `ModelProfilePersistenceTest` checks reload; `ExplanationClientTest` checks the transmitted model and endpoint. |
 | Publish a GitHub release from the reviewed main commit and its named version tag. | `tools/release.sh github <tag>` checks the commit and pushes the two refs atomically. The Release APK workflow builds and signs the download. |
 | Identify the failed signing credential lookup and its exit status. | Both local packagers use `tools/lib/signed-gradle.sh`. A simulated Keychain failure exercises both commands in `tools/tests/test_local_release.py`. |
 

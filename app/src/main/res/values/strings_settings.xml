@@ -43,8 +43,8 @@
     <string name="settings_system_speech_settings">System speech settings</string>
     <string name="settings_ai_profile">AI profile</string>
     <string name="settings_profile_name">Profile name</string>
-    <string name="settings_base_url">Base URL</string>
-    <string name="settings_model_identifier">Model identifier</string>
+    <string name="settings_base_url">Base URL (service address)</string>
+    <string name="settings_model_identifier">Model ID</string>
     <string name="settings_api_key">API key</string>
     <string name="settings_temperature">Temperature</string>
     <string name="settings_temperature_detail">Temperature sets how random the answers are, not how fast they arrive. Allowed values are 0 to 2; lower is more predictable. Provider support varies.</string>

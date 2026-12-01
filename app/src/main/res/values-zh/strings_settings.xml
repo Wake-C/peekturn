@@ -42,8 +42,8 @@
     <string name="settings_system_speech_settings">系统语音设置</string>
     <string name="settings_ai_profile">AI 配置</string>
     <string name="settings_profile_name">配置名称</string>
-    <string name="settings_base_url">服务地址</string>
-    <string name="settings_model_identifier">模型标识</string>
+    <string name="settings_base_url">Base URL（服务地址）</string>
+    <string name="settings_model_identifier">模型 ID</string>
     <string name="settings_api_key">API 密钥</string>
     <string name="settings_temperature">温度</string>
     <string name="settings_temperature_detail">温度决定回答的随机程度，而非响应速度。允许 0 到 2，越低越稳定；各服务商支持情况可能不同。</string>
