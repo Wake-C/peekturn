@@ -1,0 +1,495 @@
+{
+  "source": {
+    "source_revision": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+    "app_source_tree": "011f2e301294989481085dad2742e81fcdb74f7a",
+    "apks": {
+      "app/build/outputs/apk/debug/app-debug.apk": {
+        "sha256": "5a4688609abf08d6c179cd99c930427c239f39bff313632d5cdac98d21bc2c8e",
+        "bytes": 103332680
+      },
+      "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk": {
+        "sha256": "4105b495d7a1d040f065b48cdde3536f7f0e8a1bf48992c6ed0de6cdc66f3308",
+        "bytes": 1419438
+      }
+    }
+  },
+  "full_jvm": {
+    "tests": 881,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 5
+  },
+  "python": {
+    "tests": 30,
+    "failures": 0
+  },
+  "android_lint": "passed",
+  "debug_build": "passed",
+  "android_test_apk_build": "passed",
+  "apk_signature": "v2 verified; local debug signing key",
+  "github_ci": {
+    "run": 46534554549,
+    "head": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+    "conclusion": "success",
+    "url": "https://github.com/Wake-C/peekturn/actions/runs/46534554549"
+  },
+  "arena": {
+    "runners": 3,
+    "cross_vendor": false,
+    "confirmed_p1": 1,
+    "p1_fixed": 1,
+    "additional_p2_fixed": [
+      "stale swipe state after paused cue navigation"
+    ],
+    "p2_open": [
+      "control overlap in a short landscape viewport with 2x text",
+      "lookup page continuity across rotation/reflow"
+    ],
+    "red": {
+      "tests": 3,
+      "failures": 3,
+      "errors": 0
+    },
+    "focused_green": [
+      {
+        "suite": "app.peekturn.reader.video.CaptionPageClockTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "app.peekturn.reader.video.LandscapeCaptionBoundaryRegressionTest",
+        "tests": 4,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "app.peekturn.reader.video.CaptionDisplayWindowTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "app.peekturn.reader.video.FullscreenCaptionUiContractTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "app.peekturn.reader.video.LandscapeCaptionOwnershipRegressionTest",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "suite": "app.peekturn.reader.video.CaptionWatchSegmentsTest",
+        "tests": 9,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "correct_negative_proofs": {
+    "production_sha256_restored": "5d39ae856ffd4b297cd7b28c945a47ba315392f86567efeb2e9242caf31f6517",
+    "proofs": [
+      {
+        "mistake": "gap",
+        "exit_code": 1,
+        "tests": 1,
+        "failures": 1,
+        "errors": 0
+      },
+      {
+        "mistake": "anchors",
+        "exit_code": 1,
+        "tests": 2,
+        "failures": 2,
+        "errors": 0
+      }
+    ]
+  },
+  "baseline_captures": {
+    "landscape": {
+      "sourceRevisionProvidedByOperator": "6b8848ac3ad8bdb18e48dcdebc40b5e1aa8186f7",
+      "fixtureSourceSha256ProvidedByOperator": "962609af51bcf3ca3b43e77cf5b2461309bd479584ff48f92c386755bdecf6b1",
+      "apiLevel": 35,
+      "deviceFingerprint": "Android/sdk_phone64_x86_64/emu64x:15/AE3A.240806.019/12368160:userdebug/test-keys",
+      "viewport": "landscape",
+      "widthDp": 800,
+      "heightDp": 360,
+      "densityDpi": 320,
+      "fontScale": 1,
+      "layout": {
+        "layoutText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+        "visibleText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to\njump into files and need to edit something manually or just visualize a\nmarkdown file and all of the great things that VS Code actually does better",
+        "sourceStartUtf16": 0,
+        "sourceEndUtf16Exclusive": 247,
+        "visibleSourceRangesUtf16": [
+          {
+            "start": 0,
+            "endExclusive": 74
+          },
+          {
+            "start": 75,
+            "endExclusive": 146
+          },
+          {
+            "start": 147,
+            "endExclusive": 222
+          }
+        ],
+        "textOriginPx": {
+          "x": 172,
+          "y": 444
+        },
+        "visibleTextBoundsPx": {
+          "left": 172,
+          "top": 444,
+          "right": 1428,
+          "bottom": 620,
+          "width": 1256,
+          "height": 176
+        },
+        "textLayoutWidthPx": 1256,
+        "textLayoutHeightPx": 208,
+        "actualLayoutLineCount": 4,
+        "allLayoutLinesFullyVisible": false,
+        "anyLineEllipsized": false,
+        "didOverflowHeight": false,
+        "didOverflowWidth": false,
+        "fontSizeSp": 19,
+        "lineHeightSp": 26,
+        "accessibilityStateDescriptions": [],
+        "accessibilityPartMetadataAvailable": false,
+        "accessibilityPartIndex": 1,
+        "accessibilityPartCount": 1,
+        "lineGeometry": [
+          {
+            "index": 0,
+            "startInLayoutUtf16": 0,
+            "endInLayoutUtf16Exclusive": 74,
+            "text": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to",
+            "boundsPx": {
+              "left": 183,
+              "top": 444,
+              "right": 1417,
+              "bottom": 496,
+              "width": 1234,
+              "height": 52
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          },
+          {
+            "index": 1,
+            "startInLayoutUtf16": 75,
+            "endInLayoutUtf16Exclusive": 146,
+            "text": "jump into files and need to edit something manually or just visualize a",
+            "boundsPx": {
+              "left": 212,
+              "top": 496,
+              "right": 1388,
+              "bottom": 548,
+              "width": 1176,
+              "height": 52
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          },
+          {
+            "index": 2,
+            "startInLayoutUtf16": 147,
+            "endInLayoutUtf16Exclusive": 222,
+            "text": "markdown file and all of the great things that VS Code actually does better",
+            "boundsPx": {
+              "left": 173,
+              "top": 548,
+              "right": 1427,
+              "bottom": 600,
+              "width": 1254,
+              "height": 52
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          },
+          {
+            "index": 3,
+            "startInLayoutUtf16": 223,
+            "endInLayoutUtf16Exclusive": 247,
+            "text": "than a terminal program.",
+            "boundsPx": {
+              "left": 590,
+              "top": 600,
+              "right": 1010,
+              "bottom": 652,
+              "width": 420,
+              "height": 52
+            },
+            "fullyVisible": false,
+            "ellipsized": false
+          }
+        ]
+      },
+      "details": {
+        "positionMs": 0,
+        "positionFraction": 0,
+        "reason": "requested 0/25/50/75/99 percent",
+        "activeSourceCueId": 1,
+        "inputSourceCues": [
+          {
+            "id": 1,
+            "startMs": 0,
+            "endMs": 24000,
+            "text": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+            "wordTimings": null
+          }
+        ],
+        "displayedMergedCue": false,
+        "wordTimingsProvided": false,
+        "sourceText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program."
+      }
+    },
+    "portrait": {
+      "sourceRevisionProvidedByOperator": "6b8848ac3ad8bdb18e48dcdebc40b5e1aa8186f7",
+      "fixtureSourceSha256ProvidedByOperator": "962609af51bcf3ca3b43e77cf5b2461309bd479584ff48f92c386755bdecf6b1",
+      "apiLevel": 35,
+      "deviceFingerprint": "Android/sdk_phone64_x86_64/emu64x:15/AE3A.240806.019/12368160:userdebug/test-keys",
+      "viewport": "portrait",
+      "widthDp": 360,
+      "heightDp": 800,
+      "densityDpi": 320,
+      "fontScale": 1,
+      "layout": {
+        "layoutText": "A word.\nAnother word.",
+        "visibleText": "A word.\nAnother word.",
+        "sourceStartUtf16": 0,
+        "sourceEndUtf16Exclusive": 21,
+        "visibleSourceRangesUtf16": [
+          {
+            "start": 0,
+            "endExclusive": 7
+          },
+          {
+            "start": 8,
+            "endExclusive": 21
+          }
+        ],
+        "textOriginPx": {
+          "x": 239,
+          "y": 1029
+        },
+        "visibleTextBoundsPx": {
+          "left": 239,
+          "top": 1029,
+          "right": 481,
+          "bottom": 1133,
+          "width": 242,
+          "height": 104
+        },
+        "textLayoutWidthPx": 242,
+        "textLayoutHeightPx": 104,
+        "actualLayoutLineCount": 2,
+        "allLayoutLinesFullyVisible": true,
+        "anyLineEllipsized": false,
+        "didOverflowHeight": false,
+        "didOverflowWidth": false,
+        "fontSizeSp": 19,
+        "lineHeightSp": 26,
+        "accessibilityStateDescriptions": [],
+        "accessibilityPartMetadataAvailable": false,
+        "accessibilityPartIndex": 1,
+        "accessibilityPartCount": 1,
+        "lineGeometry": [
+          {
+            "index": 0,
+            "startInLayoutUtf16": 0,
+            "endInLayoutUtf16Exclusive": 7,
+            "text": "A word.",
+            "boundsPx": {
+              "left": 295,
+              "top": 1029,
+              "right": 425,
+              "bottom": 1081,
+              "width": 130,
+              "height": 52
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          },
+          {
+            "index": 1,
+            "startInLayoutUtf16": 8,
+            "endInLayoutUtf16Exclusive": 21,
+            "text": "Another word.",
+            "boundsPx": {
+              "left": 239,
+              "top": 1081,
+              "right": 481,
+              "bottom": 1133,
+              "width": 242,
+              "height": 52
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          }
+        ]
+      },
+      "details": {
+        "explicitSourceLineCount": 2,
+        "positionMs": 500,
+        "sourceText": "A word.\nAnother word.",
+        "comparison": "Compare paired PNG and geometry with original before_fenced portrait captures."
+      }
+    }
+  },
+  "current_device": {
+    "android_api": 35,
+    "acceleration": "TCG; no hardware acceleration",
+    "tests": 12,
+    "passed": 12,
+    "failures": 0,
+    "skipped": 0,
+    "seconds": 158.992,
+    "results": [
+      {
+        "class": "app.peekturn.reader.video.FullscreenCaptionsTest",
+        "test": "fullscreenSizeChangesTextAndLineHeightInBothOrientations",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.FullscreenCaptionsTest",
+        "test": "landscapeCaptionsCenterShortAndWrappedLinesOnTheSameBottomEdge",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.FullscreenCaptionsTest",
+        "test": "portraitCaptionSitsJustBelowAWidePictureAndFallsBackForATallPicture",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.FullscreenCaptionsTest",
+        "test": "landscapeCaptionsTouchTheFitPictureBottomWithOrWithoutControls",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.FullscreenCaptionsTest",
+        "test": "longLargeCaptionsScrollInTheBandAboveTheFooter",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.LandscapeCaptionDeviceBoundaryTest",
+        "test": "lookupPinsTheChosenPageThroughReplayEndGapAndNextCueUntilPlaybackResumes",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.LandscapeCaptionDeviceBoundaryTest",
+        "test": "measuredPagesKeepTheCurrentlyTimedWordVisibleAcrossAnInternalPause",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.LandscapeCaptionDeviceBoundaryTest",
+        "test": "tappingAndLongPressingAWrappedWordLooksUpTheWholeOriginalWord",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.LandscapeCaptionDeviceBoundaryTest",
+        "test": "measuredPagesRespectAnInternalSourceAnchorBeforeAndAfterBackwardSeek",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.LandscapeCaptionOwnershipDeviceTest",
+        "test": "timedSlicesStartingOutsideTheOwnershipWindowKeepTheirTextAndAnchors",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.LandscapeCaptionOwnershipDeviceTest",
+        "test": "overlappingUntimedCueShowsEveryMeasuredPageBeforeTheNextCueStarts",
+        "status": "passed"
+      },
+      {
+        "class": "app.peekturn.reader.video.LandscapeCaptionOwnershipDeviceTest",
+        "test": "realSwipesAfterPausedNextUseTheNewCuesPageStateAndLookupOffsets",
+        "status": "passed"
+      }
+    ],
+    "apk_unchanged": true,
+    "initial_attempt": "Startup ANR before test assertions; not counted as a pass",
+    "preparation": "Sequential package compile requested speed; actualCompilerFilter=verify for both debug APKs. No APK, app data, assertions, or framework timeout change.",
+    "normal_cold_launch_ms_after_verification": 13939,
+    "test_log": "peekturn-redesign-assets/device-regressions.log",
+    "test_log_sha256": "2d348d734627f463ff86e4d5c21e24afe8c8f30ddd6d94ef42476ac74ed784ba",
+    "global_input_fixture": "UiAutomation injected native swipe/tap with focused visible component; passed after system dialogs were dismissed."
+  },
+  "current_captures": {
+    "scenes_passed": [
+      "portrait",
+      "raw",
+      "source",
+      "interaction"
+    ],
+    "source_revision": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+    "fixture_sha256": "e2d5bb1c609e55b96b45552a62ce4bd9e99a459f4b953e6071d97976e88cd82f",
+    "raw_pages": 2,
+    "raw_line_counts": [
+      2,
+      2
+    ],
+    "source_pages": 4,
+    "source_line_counts": [
+      1,
+      1,
+      1,
+      1
+    ],
+    "extra_layout_bottom_gap_px": 0,
+    "bright_glyph_bottom_gap_px": 1,
+    "non_whitespace_utf16_characters_covered": 200,
+    "non_whitespace_utf16_characters_total": 200,
+    "source_text_utf16_length": 247,
+    "portrait_exact_pixel_and_png_bytes_equal_for_line_counts": [
+      1,
+      2,
+      4
+    ],
+    "global_touch_swipe_and_lookup": "passed; source range147..155=markdown after paused swipe",
+    "comparison_file": "peekturn-redesign-assets/caption-metadata/independent-comparison.json",
+    "comparison_sha256": "3300a5743ccc9ba91429b8804407085704b582c8a4319e6e490d5537d1798678",
+    "archive": "peekturn-redesign-assets/caption-evidence.zip",
+    "archive_sha256": "2d1190fbef5a365dcb671309d4ef3ce25790c29e2aa1185492a697a376cf8634",
+    "environment_setup": "Observed Launcher/System UI ANR dialogs dismissed; fullscreen onboarding temporarily confirmed using the AOSP CTS setting; wm fixed-to-user-rotation enabled and each scene orientation locked. Rotation/onboarding settings restored afterward.",
+    "initial_failed_captures": "System overlays dimmed portrait glyphs, correctly rejected; landscape viewport was still portrait and was rejected. No capture assertion was changed."
+  },
+  "real_service_e2e": "not claimed",
+  "actual_model_ui": {
+    "package": "app.peekturn.reader.debug",
+    "source_revision": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+    "steps": [
+      "Settings > Add model",
+      "Edit custom name, Base URL and model ID through native text fields",
+      "Save with API key blank",
+      "Force-stop and cold-start app",
+      "Settings > GatewayQA > Edit > Advanced settings",
+      "Verify editable fields after reopening"
+    ],
+    "observed_values": {
+      "name": "GatewayQA",
+      "endpoint": "https://gateway.example/v1",
+      "model": "vendor/DeepSeek:R1"
+    },
+    "cold_start_ms": 15239,
+    "api_key_supplied": false,
+    "connection_request_sent": false,
+    "result": "passed",
+    "screenshots": {
+      "model-advanced-after.png": "a5eb7503e30bac238094a3e1b0296ccecb34059ec8332571cb2eeae04e8820c3",
+      "model-primary-after.png": "546e96b431f792d72f645208dbfc36baf2c10f3a3cab764965ca65738ee98544"
+    },
+    "accessibility_snapshot": "peekturn-redesign-assets/model-after-reopen.xml"
+  }
+}

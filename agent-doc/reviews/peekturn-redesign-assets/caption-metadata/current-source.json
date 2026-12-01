@@ -1,0 +1,628 @@
+{
+  "evidenceType": "real-emulator component-layout fixture",
+  "isPlaybackE2E": false,
+  "captureApi": "UiAutomation.takeScreenshot",
+  "fixtureProtocol": "caption-revision-native-fence-v1",
+  "fixtureLabel": "pr_final_ready",
+  "fixtureVariant": "after",
+  "scene": "source",
+  "fixtureScenes": "source",
+  "fixtureSourceSha256ProvidedByOperator": "e2d5bb1c609e55b96b45552a62ce4bd9e99a459f4b953e6071d97976e88cd82f",
+  "sourceRevisionProvidedByOperator": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+  "apiLevel": 35,
+  "deviceFingerprint": "Android\/sdk_phone64_x86_64\/emu64x:15\/AE3A.240806.019\/12368160:userdebug\/test-keys",
+  "targetPackage": "app.peekturn.reader.debug",
+  "viewport": "landscape",
+  "widthDp": 800,
+  "heightDp": 360,
+  "density": 2,
+  "densityDpi": 320,
+  "fontScale": 1,
+  "localeTags": "en-US",
+  "hostRootBoundsPx": {
+    "left": 0,
+    "top": 0,
+    "right": 1600,
+    "bottom": 720,
+    "width": 1600,
+    "height": 720
+  },
+  "hostSafeDrawingInsetsPx": {
+    "top": 0,
+    "bottom": 0,
+    "left": 128,
+    "right": 0
+  },
+  "captionSize": "MEDIUM",
+  "aspectRatio": 1.7777777777777777,
+  "clock": "Manual Compose clock. Playback position is a supplied input, not a running media clock.",
+  "humanVisualReviewStillRequired": true,
+  "boundary": "Real FullscreenCaptions on black; no video frame, player, network, audio, or source-video playback.",
+  "sourceText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+  "sourceCues": [
+    {
+      "id": 1,
+      "startMs": 0,
+      "endMs": 6000,
+      "text": "So, CLI agents, but I often use Z as a yeah code editor",
+      "wordTimings": null
+    },
+    {
+      "id": 2,
+      "startMs": 6000,
+      "endMs": 12000,
+      "text": "whenever I need to jump into files and need to edit something manually",
+      "wordTimings": null
+    },
+    {
+      "id": 3,
+      "startMs": 12000,
+      "endMs": 18000,
+      "text": "or just visualize a markdown file and all of the great things",
+      "wordTimings": null
+    },
+    {
+      "id": 4,
+      "startMs": 18000,
+      "endMs": 24000,
+      "text": "that VS Code actually does better than a terminal program.",
+      "wordTimings": null
+    }
+  ],
+  "displayedCue": {
+    "id": 1,
+    "startMs": 0,
+    "endMs": 24000,
+    "text": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+    "wordTimings": null
+  },
+  "requestedPositionFractions": [
+    0,
+    25,
+    50,
+    75,
+    99
+  ],
+  "observations": [
+    {
+      "positionMs": 0,
+      "positionFraction": 0,
+      "reason": "requested 0\/25\/50\/75\/99 percent",
+      "activeSourceCueId": 1,
+      "inputSourceCues": [
+        {
+          "id": 1,
+          "startMs": 0,
+          "endMs": 6000,
+          "text": "So, CLI agents, but I often use Z as a yeah code editor",
+          "wordTimings": null
+        },
+        {
+          "id": 2,
+          "startMs": 6000,
+          "endMs": 12000,
+          "text": "whenever I need to jump into files and need to edit something manually",
+          "wordTimings": null
+        },
+        {
+          "id": 3,
+          "startMs": 12000,
+          "endMs": 18000,
+          "text": "or just visualize a markdown file and all of the great things",
+          "wordTimings": null
+        },
+        {
+          "id": 4,
+          "startMs": 18000,
+          "endMs": 24000,
+          "text": "that VS Code actually does better than a terminal program.",
+          "wordTimings": null
+        }
+      ],
+      "displayedMergedCue": true,
+      "wordTimingsProvided": false,
+      "sourceText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+      "capture": "page-01.png",
+      "deduplicated": false,
+      "layout": {
+        "layoutText": "So, CLI agents, but I often use Z as a yeah code editor",
+        "visibleText": "So, CLI agents, but I often use Z as a yeah code editor",
+        "sourceStartUtf16": 0,
+        "sourceEndUtf16Exclusive": 55,
+        "visibleSourceRangesUtf16": [
+          {
+            "start": 0,
+            "endExclusive": 55
+          }
+        ],
+        "textOriginPx": {
+          "x": 184,
+          "y": 676
+        },
+        "visibleTextBoundsPx": {
+          "left": 184,
+          "top": 676,
+          "right": 1416,
+          "bottom": 720,
+          "width": 1232,
+          "height": 44
+        },
+        "textLayoutWidthPx": 1232,
+        "textLayoutHeightPx": 44,
+        "actualLayoutLineCount": 1,
+        "allLayoutLinesFullyVisible": true,
+        "anyLineEllipsized": false,
+        "didOverflowHeight": false,
+        "didOverflowWidth": false,
+        "fontSizeSp": 19,
+        "lineHeightSp": 26,
+        "accessibilityStateDescriptions": [
+          "Part 1 of 1"
+        ],
+        "accessibilityPartMetadataAvailable": true,
+        "accessibilityPartIndex": 1,
+        "accessibilityPartCount": 1,
+        "lineGeometry": [
+          {
+            "index": 0,
+            "startInLayoutUtf16": 0,
+            "endInLayoutUtf16Exclusive": 55,
+            "text": "So, CLI agents, but I often use Z as a yeah code editor",
+            "boundsPx": {
+              "left": 347,
+              "top": 676,
+              "right": 1253,
+              "bottom": 720,
+              "width": 906,
+              "height": 44
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          }
+        ]
+      }
+    },
+    {
+      "positionMs": 6000,
+      "positionFraction": 0.25,
+      "reason": "requested 0\/25\/50\/75\/99 percent",
+      "activeSourceCueId": 2,
+      "inputSourceCues": [
+        {
+          "id": 1,
+          "startMs": 0,
+          "endMs": 6000,
+          "text": "So, CLI agents, but I often use Z as a yeah code editor",
+          "wordTimings": null
+        },
+        {
+          "id": 2,
+          "startMs": 6000,
+          "endMs": 12000,
+          "text": "whenever I need to jump into files and need to edit something manually",
+          "wordTimings": null
+        },
+        {
+          "id": 3,
+          "startMs": 12000,
+          "endMs": 18000,
+          "text": "or just visualize a markdown file and all of the great things",
+          "wordTimings": null
+        },
+        {
+          "id": 4,
+          "startMs": 18000,
+          "endMs": 24000,
+          "text": "that VS Code actually does better than a terminal program.",
+          "wordTimings": null
+        }
+      ],
+      "displayedMergedCue": true,
+      "wordTimingsProvided": false,
+      "sourceText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+      "capture": "page-02.png",
+      "deduplicated": false,
+      "layout": {
+        "layoutText": "whenever I need to jump into files and need to edit something manually",
+        "visibleText": "whenever I need to jump into files and need to edit something manually",
+        "sourceStartUtf16": 56,
+        "sourceEndUtf16Exclusive": 126,
+        "visibleSourceRangesUtf16": [
+          {
+            "start": 56,
+            "endExclusive": 126
+          }
+        ],
+        "textOriginPx": {
+          "x": 184,
+          "y": 676
+        },
+        "visibleTextBoundsPx": {
+          "left": 184,
+          "top": 676,
+          "right": 1416,
+          "bottom": 720,
+          "width": 1232,
+          "height": 44
+        },
+        "textLayoutWidthPx": 1232,
+        "textLayoutHeightPx": 44,
+        "actualLayoutLineCount": 1,
+        "allLayoutLinesFullyVisible": true,
+        "anyLineEllipsized": false,
+        "didOverflowHeight": false,
+        "didOverflowWidth": false,
+        "fontSizeSp": 19,
+        "lineHeightSp": 26,
+        "accessibilityStateDescriptions": [
+          "Part 1 of 1"
+        ],
+        "accessibilityPartMetadataAvailable": true,
+        "accessibilityPartIndex": 1,
+        "accessibilityPartCount": 1,
+        "lineGeometry": [
+          {
+            "index": 0,
+            "startInLayoutUtf16": 0,
+            "endInLayoutUtf16Exclusive": 70,
+            "text": "whenever I need to jump into files and need to edit something manually",
+            "boundsPx": {
+              "left": 200,
+              "top": 676,
+              "right": 1400,
+              "bottom": 720,
+              "width": 1200,
+              "height": 44
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          }
+        ]
+      }
+    },
+    {
+      "positionMs": 12000,
+      "positionFraction": 0.5,
+      "reason": "requested 0\/25\/50\/75\/99 percent",
+      "activeSourceCueId": 3,
+      "inputSourceCues": [
+        {
+          "id": 1,
+          "startMs": 0,
+          "endMs": 6000,
+          "text": "So, CLI agents, but I often use Z as a yeah code editor",
+          "wordTimings": null
+        },
+        {
+          "id": 2,
+          "startMs": 6000,
+          "endMs": 12000,
+          "text": "whenever I need to jump into files and need to edit something manually",
+          "wordTimings": null
+        },
+        {
+          "id": 3,
+          "startMs": 12000,
+          "endMs": 18000,
+          "text": "or just visualize a markdown file and all of the great things",
+          "wordTimings": null
+        },
+        {
+          "id": 4,
+          "startMs": 18000,
+          "endMs": 24000,
+          "text": "that VS Code actually does better than a terminal program.",
+          "wordTimings": null
+        }
+      ],
+      "displayedMergedCue": true,
+      "wordTimingsProvided": false,
+      "sourceText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+      "capture": "page-03.png",
+      "deduplicated": false,
+      "layout": {
+        "layoutText": "or just visualize a markdown file and all of the great things",
+        "visibleText": "or just visualize a markdown file and all of the great things",
+        "sourceStartUtf16": 127,
+        "sourceEndUtf16Exclusive": 188,
+        "visibleSourceRangesUtf16": [
+          {
+            "start": 127,
+            "endExclusive": 188
+          }
+        ],
+        "textOriginPx": {
+          "x": 184,
+          "y": 676
+        },
+        "visibleTextBoundsPx": {
+          "left": 184,
+          "top": 676,
+          "right": 1416,
+          "bottom": 720,
+          "width": 1232,
+          "height": 44
+        },
+        "textLayoutWidthPx": 1232,
+        "textLayoutHeightPx": 44,
+        "actualLayoutLineCount": 1,
+        "allLayoutLinesFullyVisible": true,
+        "anyLineEllipsized": false,
+        "didOverflowHeight": false,
+        "didOverflowWidth": false,
+        "fontSizeSp": 19,
+        "lineHeightSp": 26,
+        "accessibilityStateDescriptions": [
+          "Part 1 of 1"
+        ],
+        "accessibilityPartMetadataAvailable": true,
+        "accessibilityPartIndex": 1,
+        "accessibilityPartCount": 1,
+        "lineGeometry": [
+          {
+            "index": 0,
+            "startInLayoutUtf16": 0,
+            "endInLayoutUtf16Exclusive": 61,
+            "text": "or just visualize a markdown file and all of the great things",
+            "boundsPx": {
+              "left": 308,
+              "top": 676,
+              "right": 1292,
+              "bottom": 720,
+              "width": 984,
+              "height": 44
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          }
+        ]
+      }
+    },
+    {
+      "positionMs": 18000,
+      "positionFraction": 0.75,
+      "reason": "requested 0\/25\/50\/75\/99 percent",
+      "activeSourceCueId": 4,
+      "inputSourceCues": [
+        {
+          "id": 1,
+          "startMs": 0,
+          "endMs": 6000,
+          "text": "So, CLI agents, but I often use Z as a yeah code editor",
+          "wordTimings": null
+        },
+        {
+          "id": 2,
+          "startMs": 6000,
+          "endMs": 12000,
+          "text": "whenever I need to jump into files and need to edit something manually",
+          "wordTimings": null
+        },
+        {
+          "id": 3,
+          "startMs": 12000,
+          "endMs": 18000,
+          "text": "or just visualize a markdown file and all of the great things",
+          "wordTimings": null
+        },
+        {
+          "id": 4,
+          "startMs": 18000,
+          "endMs": 24000,
+          "text": "that VS Code actually does better than a terminal program.",
+          "wordTimings": null
+        }
+      ],
+      "displayedMergedCue": true,
+      "wordTimingsProvided": false,
+      "sourceText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+      "capture": "page-04.png",
+      "deduplicated": false,
+      "layout": {
+        "layoutText": "that VS Code actually does better than a terminal program.",
+        "visibleText": "that VS Code actually does better than a terminal program.",
+        "sourceStartUtf16": 189,
+        "sourceEndUtf16Exclusive": 247,
+        "visibleSourceRangesUtf16": [
+          {
+            "start": 189,
+            "endExclusive": 247
+          }
+        ],
+        "textOriginPx": {
+          "x": 184,
+          "y": 676
+        },
+        "visibleTextBoundsPx": {
+          "left": 184,
+          "top": 676,
+          "right": 1416,
+          "bottom": 720,
+          "width": 1232,
+          "height": 44
+        },
+        "textLayoutWidthPx": 1232,
+        "textLayoutHeightPx": 44,
+        "actualLayoutLineCount": 1,
+        "allLayoutLinesFullyVisible": true,
+        "anyLineEllipsized": false,
+        "didOverflowHeight": false,
+        "didOverflowWidth": false,
+        "fontSizeSp": 19,
+        "lineHeightSp": 26,
+        "accessibilityStateDescriptions": [
+          "Part 1 of 1"
+        ],
+        "accessibilityPartMetadataAvailable": true,
+        "accessibilityPartIndex": 1,
+        "accessibilityPartCount": 1,
+        "lineGeometry": [
+          {
+            "index": 0,
+            "startInLayoutUtf16": 0,
+            "endInLayoutUtf16Exclusive": 58,
+            "text": "that VS Code actually does better than a terminal program.",
+            "boundsPx": {
+              "left": 303,
+              "top": 676,
+              "right": 1297,
+              "bottom": 720,
+              "width": 994,
+              "height": 44
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          }
+        ]
+      }
+    },
+    {
+      "positionMs": 23760,
+      "positionFraction": 0.99,
+      "reason": "requested 0\/25\/50\/75\/99 percent",
+      "activeSourceCueId": 4,
+      "inputSourceCues": [
+        {
+          "id": 1,
+          "startMs": 0,
+          "endMs": 6000,
+          "text": "So, CLI agents, but I often use Z as a yeah code editor",
+          "wordTimings": null
+        },
+        {
+          "id": 2,
+          "startMs": 6000,
+          "endMs": 12000,
+          "text": "whenever I need to jump into files and need to edit something manually",
+          "wordTimings": null
+        },
+        {
+          "id": 3,
+          "startMs": 12000,
+          "endMs": 18000,
+          "text": "or just visualize a markdown file and all of the great things",
+          "wordTimings": null
+        },
+        {
+          "id": 4,
+          "startMs": 18000,
+          "endMs": 24000,
+          "text": "that VS Code actually does better than a terminal program.",
+          "wordTimings": null
+        }
+      ],
+      "displayedMergedCue": true,
+      "wordTimingsProvided": false,
+      "sourceText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+      "synchronization": {
+        "composeClock": "manual",
+        "nativeDrawFence": "Full View-tree invalidation before each capture",
+        "stableConsecutiveScreenshots": 3,
+        "totalScreenshotsObserved": 3,
+        "pixelComparison": "Bitmap.sameAs over unmodified full-display screenshots",
+        "maximumStabilityWaitMs": 15000,
+        "frames": [
+          {
+            "visibleWindowCount": 1,
+            "fencedWindow": "com.android.internal.policy.DecorView",
+            "fencedWindowHasFocus": true,
+            "hardwareAccelerated": true,
+            "fence": "ViewTreeObserver.registerFrameCommitCallback",
+            "waitMs": 56
+          },
+          {
+            "visibleWindowCount": 1,
+            "fencedWindow": "com.android.internal.policy.DecorView",
+            "fencedWindowHasFocus": true,
+            "hardwareAccelerated": true,
+            "fence": "ViewTreeObserver.registerFrameCommitCallback",
+            "waitMs": 49
+          },
+          {
+            "visibleWindowCount": 1,
+            "fencedWindow": "com.android.internal.policy.DecorView",
+            "fencedWindowHasFocus": true,
+            "hardwareAccelerated": true,
+            "fence": "ViewTreeObserver.registerFrameCommitCallback",
+            "waitMs": 65
+          }
+        ]
+      },
+      "capture": "page-04.png",
+      "deduplicated": true,
+      "layout": {
+        "layoutText": "that VS Code actually does better than a terminal program.",
+        "visibleText": "that VS Code actually does better than a terminal program.",
+        "sourceStartUtf16": 189,
+        "sourceEndUtf16Exclusive": 247,
+        "visibleSourceRangesUtf16": [
+          {
+            "start": 189,
+            "endExclusive": 247
+          }
+        ],
+        "textOriginPx": {
+          "x": 184,
+          "y": 676
+        },
+        "visibleTextBoundsPx": {
+          "left": 184,
+          "top": 676,
+          "right": 1416,
+          "bottom": 720,
+          "width": 1232,
+          "height": 44
+        },
+        "textLayoutWidthPx": 1232,
+        "textLayoutHeightPx": 44,
+        "actualLayoutLineCount": 1,
+        "allLayoutLinesFullyVisible": true,
+        "anyLineEllipsized": false,
+        "didOverflowHeight": false,
+        "didOverflowWidth": false,
+        "fontSizeSp": 19,
+        "lineHeightSp": 26,
+        "accessibilityStateDescriptions": [
+          "Part 1 of 1"
+        ],
+        "accessibilityPartMetadataAvailable": true,
+        "accessibilityPartIndex": 1,
+        "accessibilityPartCount": 1,
+        "lineGeometry": [
+          {
+            "index": 0,
+            "startInLayoutUtf16": 0,
+            "endInLayoutUtf16Exclusive": 58,
+            "text": "that VS Code actually does better than a terminal program.",
+            "boundsPx": {
+              "left": 303,
+              "top": 676,
+              "right": 1297,
+              "bottom": 720,
+              "width": 994,
+              "height": 44
+            },
+            "fullyVisible": true,
+            "ellipsized": false
+          }
+        ]
+      }
+    }
+  ],
+  "uniqueCaptureCount": 4,
+  "capturesInSourceOrder": [
+    "page-01.png",
+    "page-02.png",
+    "page-03.png",
+    "page-04.png"
+  ],
+  "coverage": {
+    "complete": true,
+    "missingNonWhitespaceUtf16Offsets": [],
+    "reconstructedText": "So, CLI agents, but I often use Z as a yeah code editor whenever I need to jump into files and need to edit something manually or just visualize a markdown file and all of the great things that VS Code actually does better than a terminal program.",
+    "exactlyReconstructsInput": true,
+    "method": "Union fully visible non-ellipsized source ranges in source order; restore whitespace separators only from known input."
+  },
+  "beforePolicy": "Baseline clipping and lack of pages are observations, not harness failures.",
+  "afterPolicy": "All observed pages must have <=2 lines, no ellipsis, all lines visible; visible source ranges must reconstruct all text."
+}

@@ -1,0 +1,1103 @@
+{
+  "schema_version": 1,
+  "scope": "Independent read-only comparison of archived Before and current unmodified capture PNGs/JSON; no image editing, device or build execution.",
+  "before_root": "/workspace/scratch/24c05dac608c/recovered-final-evidence/android-runtime/revision/capture/raw/caption-revision-fixtures/revision_before",
+  "after_root": "/workspace/scratch/24c05dac608c/pr-runtime/captures/ready-extracted/files/caption-revision-fixtures/pr_final_ready",
+  "expected_before_revision": "6b8848ac3ad8bdb18e48dcdebc40b5e1aa8186f7",
+  "expected_after_revision": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+  "provenance": {
+    "scenes": {
+      "before": [
+        {
+          "summary": "landscape/raw/summary.json",
+          "source_revision_provided_by_operator": "6b8848ac3ad8bdb18e48dcdebc40b5e1aa8186f7",
+          "fixture_source_sha256_provided_by_operator": "962609af51bcf3ca3b43e77cf5b2461309bd479584ff48f92c386755bdecf6b1",
+          "locale_tags": "zh,en-US",
+          "safe_drawing_insets_px": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0
+          },
+          "viewport_dp": [
+            800,
+            360
+          ],
+          "density": 2,
+          "font_scale": 1,
+          "api_level": 35,
+          "font_size_sp": 19,
+          "line_height_sp": 26
+        },
+        {
+          "summary": "landscape/source/summary.json",
+          "source_revision_provided_by_operator": "6b8848ac3ad8bdb18e48dcdebc40b5e1aa8186f7",
+          "fixture_source_sha256_provided_by_operator": "962609af51bcf3ca3b43e77cf5b2461309bd479584ff48f92c386755bdecf6b1",
+          "locale_tags": "zh,en-US",
+          "safe_drawing_insets_px": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0
+          },
+          "viewport_dp": [
+            800,
+            360
+          ],
+          "density": 2,
+          "font_scale": 1,
+          "api_level": 35,
+          "font_size_sp": 19,
+          "line_height_sp": 26
+        },
+        {
+          "summary": "portrait/portrait/summary.json",
+          "source_revision_provided_by_operator": "6b8848ac3ad8bdb18e48dcdebc40b5e1aa8186f7",
+          "fixture_source_sha256_provided_by_operator": "962609af51bcf3ca3b43e77cf5b2461309bd479584ff48f92c386755bdecf6b1",
+          "locale_tags": "zh,en-US",
+          "safe_drawing_insets_px": {
+            "top": 0,
+            "bottom": 0,
+            "left": 0,
+            "right": 0
+          },
+          "viewport_dp": [
+            360,
+            800
+          ],
+          "density": 2,
+          "font_scale": 1,
+          "api_level": 35,
+          "font_size_sp": 19,
+          "line_height_sp": 26
+        }
+      ],
+      "after": [
+        {
+          "summary": "landscape/raw/summary.json",
+          "source_revision_provided_by_operator": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+          "fixture_source_sha256_provided_by_operator": "e2d5bb1c609e55b96b45552a62ce4bd9e99a459f4b953e6071d97976e88cd82f",
+          "locale_tags": "en-US",
+          "safe_drawing_insets_px": {
+            "top": 0,
+            "bottom": 0,
+            "left": 128,
+            "right": 0
+          },
+          "viewport_dp": [
+            800,
+            360
+          ],
+          "density": 2,
+          "font_scale": 1,
+          "api_level": 35,
+          "font_size_sp": 19,
+          "line_height_sp": 26
+        },
+        {
+          "summary": "landscape/source/summary.json",
+          "source_revision_provided_by_operator": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+          "fixture_source_sha256_provided_by_operator": "e2d5bb1c609e55b96b45552a62ce4bd9e99a459f4b953e6071d97976e88cd82f",
+          "locale_tags": "en-US",
+          "safe_drawing_insets_px": {
+            "top": 0,
+            "bottom": 0,
+            "left": 128,
+            "right": 0
+          },
+          "viewport_dp": [
+            800,
+            360
+          ],
+          "density": 2,
+          "font_scale": 1,
+          "api_level": 35,
+          "font_size_sp": 19,
+          "line_height_sp": 26
+        },
+        {
+          "summary": "portrait/portrait/summary.json",
+          "source_revision_provided_by_operator": "f9622db533dd1f87eb5bd63714890d81af19bb55",
+          "fixture_source_sha256_provided_by_operator": "e2d5bb1c609e55b96b45552a62ce4bd9e99a459f4b953e6071d97976e88cd82f",
+          "locale_tags": "en-US",
+          "safe_drawing_insets_px": {
+            "top": 128,
+            "bottom": 0,
+            "left": 0,
+            "right": 0
+          },
+          "viewport_dp": [
+            360,
+            800
+          ],
+          "density": 2,
+          "font_scale": 1,
+          "api_level": 35,
+          "font_size_sp": 19,
+          "line_height_sp": 26
+        }
+      ]
+    },
+    "local_fixture_source_sha256": "e2d5bb1c609e55b96b45552a62ce4bd9e99a459f4b953e6071d97976e88cd82f",
+    "all_current_json_revision_fields_match_expected": true,
+    "all_current_json_fixture_hashes_match_local_file": true,
+    "revision_and_fixture_fields_are_operator_provided": true
+  },
+  "portrait_exact_comparisons": [
+    {
+      "source_line_count": 1,
+      "before_png_sha256": "0840bcba53a11f431c1db4c82885669df57fe9424bc8d28122546cb54a2d76d0",
+      "before_metadata_sha256": "9efa21ffc19cfc5ff06e2e19c34db29dc751d54e857a717d466182882ecdaf92",
+      "after_png_sha256": "0840bcba53a11f431c1db4c82885669df57fe9424bc8d28122546cb54a2d76d0",
+      "same_dimensions": true,
+      "exact_pixel_equal": true,
+      "png_bytes_equal": true,
+      "different_pixel_count": 0,
+      "changed_bbox_xyxy": null,
+      "geometry_equal": true,
+      "current_capture": {
+        "file": "portrait/portrait/captions-1-line.png",
+        "png_sha256": "0840bcba53a11f431c1db4c82885669df57fe9424bc8d28122546cb54a2d76d0",
+        "metadata_sha256": "04b74c0a884e68118311dc22a8b76e09854316108003f144636b050e97a48aee",
+        "size_px": [
+          720,
+          1600
+        ],
+        "size_matches_metadata": true,
+        "valid_comparison_evidence_recorded": true,
+        "actual_line_count": 1,
+        "all_line_boxes_fully_visible": true,
+        "any_line_ellipsized": false,
+        "overflow_height": false,
+        "overflow_width": false,
+        "clipped_line_indexes": [],
+        "fit_picture_bottom_px": 1002.5,
+        "last_line_box_bottom_px": 1081,
+        "visible_caption_region_bottom_px": 1081,
+        "extra_layout_gap_px": -78.5,
+        "visible_region_to_fit_bottom_gap_px": -78.5,
+        "last_bright_glyph_bottom_exclusive_px": 1068,
+        "last_bright_glyph_to_fit_bottom_gap_px": -65.5,
+        "visible_source_ranges_utf16": [
+          {
+            "start": 0,
+            "endExclusive": 7
+          }
+        ],
+        "line_ink_pixel_checks": [
+          {
+            "index": 0,
+            "bright_pixel_count": 897,
+            "bright_row_count": 28,
+            "recorded_ink_counts_match": true,
+            "has_expected_ink": true,
+            "bright_ink_bottom_exclusive_px": 1068
+          }
+        ],
+        "recorded_three_frame_focus_evidence": {
+          "stable_consecutive_screenshots": 3,
+          "total_screenshots_observed": 3,
+          "frame_count": 3,
+          "all_single_visible_focused_hardware_windows": true,
+          "all_use_frame_commit_fence": true,
+          "frame_wait_ms": [
+            69,
+            63,
+            70
+          ]
+        }
+      }
+    },
+    {
+      "source_line_count": 2,
+      "before_png_sha256": "c271af19222df72f3301055ee2e43deb9c7dbd2397534fc59a4cd65d9cca35ef",
+      "before_metadata_sha256": "6d88d9a959666de3bc5c9193394811423c0b8820b2c1bd27389e0aaa681a8b31",
+      "after_png_sha256": "c271af19222df72f3301055ee2e43deb9c7dbd2397534fc59a4cd65d9cca35ef",
+      "same_dimensions": true,
+      "exact_pixel_equal": true,
+      "png_bytes_equal": true,
+      "different_pixel_count": 0,
+      "changed_bbox_xyxy": null,
+      "geometry_equal": true,
+      "current_capture": {
+        "file": "portrait/portrait/captions-2-line.png",
+        "png_sha256": "c271af19222df72f3301055ee2e43deb9c7dbd2397534fc59a4cd65d9cca35ef",
+        "metadata_sha256": "dd77f45f29e66266573ad22bae9342742563295652916a9fa7e7ea8db46543e5",
+        "size_px": [
+          720,
+          1600
+        ],
+        "size_matches_metadata": true,
+        "valid_comparison_evidence_recorded": true,
+        "actual_line_count": 2,
+        "all_line_boxes_fully_visible": true,
+        "any_line_ellipsized": false,
+        "overflow_height": false,
+        "overflow_width": false,
+        "clipped_line_indexes": [],
+        "fit_picture_bottom_px": 1002.5,
+        "last_line_box_bottom_px": 1133,
+        "visible_caption_region_bottom_px": 1133,
+        "extra_layout_gap_px": -130.5,
+        "visible_region_to_fit_bottom_gap_px": -130.5,
+        "last_bright_glyph_bottom_exclusive_px": 1120,
+        "last_bright_glyph_to_fit_bottom_gap_px": -117.5,
+        "visible_source_ranges_utf16": [
+          {
+            "start": 0,
+            "endExclusive": 7
+          },
+          {
+            "start": 8,
+            "endExclusive": 21
+          }
+        ],
+        "line_ink_pixel_checks": [
+          {
+            "index": 0,
+            "bright_pixel_count": 897,
+            "bright_row_count": 28,
+            "recorded_ink_counts_match": true,
+            "has_expected_ink": true,
+            "bright_ink_bottom_exclusive_px": 1068
+          },
+          {
+            "index": 1,
+            "bright_pixel_count": 1731,
+            "bright_row_count": 28,
+            "recorded_ink_counts_match": true,
+            "has_expected_ink": true,
+            "bright_ink_bottom_exclusive_px": 1120
+          }
+        ],
+        "recorded_three_frame_focus_evidence": {
+          "stable_consecutive_screenshots": 3,
+          "total_screenshots_observed": 3,
+          "frame_count": 3,
+          "all_single_visible_focused_hardware_windows": true,
+          "all_use_frame_commit_fence": true,
+          "frame_wait_ms": [
+            61,
+            50,
+            67
+          ]
+        }
+      }
+    },
+    {
+      "source_line_count": 4,
+      "before_png_sha256": "f375af23976519d05b4a24a04b36b3b04bb12f732edb4938e6ea900b6ffe0a1e",
+      "before_metadata_sha256": "9c7afb3df7c13107dba03f375adc200bc2825ce0da53efa467bc0204ed05fe4f",
+      "after_png_sha256": "f375af23976519d05b4a24a04b36b3b04bb12f732edb4938e6ea900b6ffe0a1e",
+      "same_dimensions": true,
+      "exact_pixel_equal": true,
+      "png_bytes_equal": true,
+      "different_pixel_count": 0,
+      "changed_bbox_xyxy": null,
+      "geometry_equal": true,
+      "current_capture": {
+        "file": "portrait/portrait/captions-4-line.png",
+        "png_sha256": "f375af23976519d05b4a24a04b36b3b04bb12f732edb4938e6ea900b6ffe0a1e",
+        "metadata_sha256": "8a0702aaa3a9256d0721687086bae4ffb45619c8c72859da4b0b384cb0bde769",
+        "size_px": [
+          720,
+          1600
+        ],
+        "size_matches_metadata": true,
+        "valid_comparison_evidence_recorded": true,
+        "actual_line_count": 4,
+        "all_line_boxes_fully_visible": true,
+        "any_line_ellipsized": false,
+        "overflow_height": false,
+        "overflow_width": false,
+        "clipped_line_indexes": [],
+        "fit_picture_bottom_px": 1002.5,
+        "last_line_box_bottom_px": 1237,
+        "visible_caption_region_bottom_px": 1237,
+        "extra_layout_gap_px": -234.5,
+        "visible_region_to_fit_bottom_gap_px": -234.5,
+        "last_bright_glyph_bottom_exclusive_px": 1224,
+        "last_bright_glyph_to_fit_bottom_gap_px": -221.5,
+        "visible_source_ranges_utf16": [
+          {
+            "start": 0,
+            "endExclusive": 7
+          },
+          {
+            "start": 8,
+            "endExclusive": 21
+          },
+          {
+            "start": 22,
+            "endExclusive": 35
+          },
+          {
+            "start": 36,
+            "endExclusive": 50
+          }
+        ],
+        "line_ink_pixel_checks": [
+          {
+            "index": 0,
+            "bright_pixel_count": 897,
+            "bright_row_count": 28,
+            "recorded_ink_counts_match": true,
+            "has_expected_ink": true,
+            "bright_ink_bottom_exclusive_px": 1068
+          },
+          {
+            "index": 1,
+            "bright_pixel_count": 1731,
+            "bright_row_count": 28,
+            "recorded_ink_counts_match": true,
+            "has_expected_ink": true,
+            "bright_ink_bottom_exclusive_px": 1120
+          },
+          {
+            "index": 2,
+            "bright_pixel_count": 1333,
+            "bright_row_count": 28,
+            "recorded_ink_counts_match": true,
+            "has_expected_ink": true,
+            "bright_ink_bottom_exclusive_px": 1172
+          },
+          {
+            "index": 3,
+            "bright_pixel_count": 1485,
+            "bright_row_count": 28,
+            "recorded_ink_counts_match": true,
+            "has_expected_ink": true,
+            "bright_ink_bottom_exclusive_px": 1224
+          }
+        ],
+        "recorded_three_frame_focus_evidence": {
+          "stable_consecutive_screenshots": 3,
+          "total_screenshots_observed": 3,
+          "frame_count": 3,
+          "all_single_visible_focused_hardware_windows": true,
+          "all_use_frame_commit_fence": true,
+          "frame_wait_ms": [
+            55,
+            38,
+            56
+          ]
+        }
+      }
+    }
+  ],
+  "landscape_comparisons": [
+    {
+      "scene": "raw",
+      "source_text_unchanged": true,
+      "source_cues_and_times_unchanged": true,
+      "displayed_cue_unchanged": true,
+      "before": {
+        "summary_sha256": "249d6428420ceab179ba552a0c2116b7ee1fae444b99a60a3745bdb27a4261b2",
+        "unique_capture_count": 1,
+        "summary_unique_count_matches": true,
+        "observed_positions_ms": [
+          0,
+          6000,
+          12000,
+          18000,
+          23760
+        ],
+        "observed_capture_order": [
+          "page-01.png",
+          "page-01.png",
+          "page-01.png",
+          "page-01.png",
+          "page-01.png"
+        ],
+        "independent_visible_coverage": {
+          "source_utf16_length": 247,
+          "non_whitespace_utf16_count": 200,
+          "visible_non_whitespace_utf16_count": 179,
+          "missing_non_whitespace_utf16_offsets": [
+            223,
+            224,
+            225,
+            226,
+            228,
+            230,
+            231,
+            232,
+            233,
+            234,
+            235,
+            236,
+            237,
+            239,
+            240,
+            241,
+            242,
+            243,
+            244,
+            245,
+            246
+          ],
+          "all_visible_ranges_within_source": true,
+          "complete": false,
+          "exact_reconstruction_after_source_whitespace_restore": false,
+          "reported_summary_agrees": true,
+          "source_text_sha256_utf8": "4b925ee36e7679b2fa7b4c50dd57434ecdcf3f0e7ab0f6c442025088cdbb722d",
+          "method": "Independently unioned per-capture visibleSourceRangesUtf16; restored only source whitespace. This is JSON range analysis, not OCR."
+        },
+        "captures": [
+          {
+            "file": "landscape/raw/page-01.png",
+            "png_sha256": "1562d6d0dbd1f220bbeb38bc42f8b0f8ffaddb999892135dbe7c02c057481ada",
+            "metadata_sha256": "3413aa7918f2c2c9e09a8ee79a90302134c6d92a95efdfcac112bae8bb5e1b2e",
+            "size_px": [
+              1600,
+              720
+            ],
+            "size_matches_metadata": true,
+            "valid_comparison_evidence_recorded": true,
+            "actual_line_count": 4,
+            "all_line_boxes_fully_visible": false,
+            "any_line_ellipsized": false,
+            "overflow_height": false,
+            "overflow_width": false,
+            "clipped_line_indexes": [
+              3
+            ],
+            "fit_picture_bottom_px": 720.0,
+            "last_line_box_bottom_px": 652,
+            "visible_caption_region_bottom_px": 620,
+            "extra_layout_gap_px": 68.0,
+            "visible_region_to_fit_bottom_gap_px": 100.0,
+            "last_bright_glyph_bottom_exclusive_px": 620,
+            "last_bright_glyph_to_fit_bottom_gap_px": 100.0,
+            "visible_source_ranges_utf16": [
+              {
+                "start": 0,
+                "endExclusive": 74
+              },
+              {
+                "start": 75,
+                "endExclusive": 146
+              },
+              {
+                "start": 147,
+                "endExclusive": 222
+              }
+            ],
+            "line_ink_pixel_checks": [
+              {
+                "index": 0,
+                "bright_pixel_count": 8866,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 491
+              },
+              {
+                "index": 1,
+                "bright_pixel_count": 8615,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 543
+              },
+              {
+                "index": 2,
+                "bright_pixel_count": 9493,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 595
+              },
+              {
+                "index": 3,
+                "bright_pixel_count": 280,
+                "bright_row_count": 9,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 620
+              }
+            ],
+            "recorded_three_frame_focus_evidence": {
+              "stable_consecutive_screenshots": 3,
+              "total_screenshots_observed": 3,
+              "frame_count": 3,
+              "all_single_visible_focused_hardware_windows": true,
+              "all_use_frame_commit_fence": true,
+              "frame_wait_ms": [
+                44,
+                53,
+                48
+              ]
+            }
+          }
+        ]
+      },
+      "after": {
+        "summary_sha256": "6cb48d9243deb69a53d8765d159c235b38bff20e2db5e2b856fbe0eddf3fd4d5",
+        "unique_capture_count": 2,
+        "summary_unique_count_matches": true,
+        "observed_positions_ms": [
+          0,
+          6000,
+          12000,
+          18000,
+          23760
+        ],
+        "observed_capture_order": [
+          "page-01.png",
+          "page-01.png",
+          "page-01.png",
+          "page-02.png",
+          "page-02.png"
+        ],
+        "independent_visible_coverage": {
+          "source_utf16_length": 247,
+          "non_whitespace_utf16_count": 200,
+          "visible_non_whitespace_utf16_count": 200,
+          "missing_non_whitespace_utf16_offsets": [],
+          "all_visible_ranges_within_source": true,
+          "complete": true,
+          "exact_reconstruction_after_source_whitespace_restore": true,
+          "reported_summary_agrees": true,
+          "source_text_sha256_utf8": "4b925ee36e7679b2fa7b4c50dd57434ecdcf3f0e7ab0f6c442025088cdbb722d",
+          "method": "Independently unioned per-capture visibleSourceRangesUtf16; restored only source whitespace. This is JSON range analysis, not OCR."
+        },
+        "captures": [
+          {
+            "file": "landscape/raw/page-01.png",
+            "png_sha256": "c9844268cb37a7e8e71a2d1d60f9625e3cfbf2fd85862a4f7e31e3a167d83003",
+            "metadata_sha256": "d30c8cb0961e64db54b2b6372956c2ec05be306a5b4ac507b23424c5ec937491",
+            "size_px": [
+              1600,
+              720
+            ],
+            "size_matches_metadata": true,
+            "valid_comparison_evidence_recorded": true,
+            "actual_line_count": 2,
+            "all_line_boxes_fully_visible": true,
+            "any_line_ellipsized": false,
+            "overflow_height": false,
+            "overflow_width": false,
+            "clipped_line_indexes": [],
+            "fit_picture_bottom_px": 720.0,
+            "last_line_box_bottom_px": 720,
+            "visible_caption_region_bottom_px": 720,
+            "extra_layout_gap_px": 0.0,
+            "visible_region_to_fit_bottom_gap_px": 0.0,
+            "last_bright_glyph_bottom_exclusive_px": 719,
+            "last_bright_glyph_to_fit_bottom_gap_px": 1.0,
+            "visible_source_ranges_utf16": [
+              {
+                "start": 0,
+                "endExclusive": 71
+              },
+              {
+                "start": 72,
+                "endExclusive": 146
+              }
+            ],
+            "line_ink_pixel_checks": [
+              {
+                "index": 0,
+                "bright_pixel_count": 8594,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 667
+              },
+              {
+                "index": 1,
+                "bright_pixel_count": 8887,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 719
+              }
+            ],
+            "recorded_three_frame_focus_evidence": {
+              "stable_consecutive_screenshots": 3,
+              "total_screenshots_observed": 3,
+              "frame_count": 3,
+              "all_single_visible_focused_hardware_windows": true,
+              "all_use_frame_commit_fence": true,
+              "frame_wait_ms": [
+                38,
+                62,
+                94
+              ]
+            }
+          },
+          {
+            "file": "landscape/raw/page-02.png",
+            "png_sha256": "74d1ee51e7a203ce1a443de26846f83673a3040bd690fa69615b5fe84c89d71c",
+            "metadata_sha256": "c8fc244903b13f499bdd222e110d6e7f6fc05d6329f8c60170408c0c587bf81a",
+            "size_px": [
+              1600,
+              720
+            ],
+            "size_matches_metadata": true,
+            "valid_comparison_evidence_recorded": true,
+            "actual_line_count": 2,
+            "all_line_boxes_fully_visible": true,
+            "any_line_ellipsized": false,
+            "overflow_height": false,
+            "overflow_width": false,
+            "clipped_line_indexes": [],
+            "fit_picture_bottom_px": 720.0,
+            "last_line_box_bottom_px": 720,
+            "visible_caption_region_bottom_px": 720,
+            "extra_layout_gap_px": 0.0,
+            "visible_region_to_fit_bottom_gap_px": 0.0,
+            "last_bright_glyph_bottom_exclusive_px": 719,
+            "last_bright_glyph_to_fit_bottom_gap_px": 1.0,
+            "visible_source_ranges_utf16": [
+              {
+                "start": 147,
+                "endExclusive": 215
+              },
+              {
+                "start": 216,
+                "endExclusive": 247
+              }
+            ],
+            "line_ink_pixel_checks": [
+              {
+                "index": 0,
+                "bright_pixel_count": 8654,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 667
+              },
+              {
+                "index": 1,
+                "bright_pixel_count": 3889,
+                "bright_row_count": 36,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 719
+              }
+            ],
+            "recorded_three_frame_focus_evidence": {
+              "stable_consecutive_screenshots": 3,
+              "total_screenshots_observed": 3,
+              "frame_count": 3,
+              "all_single_visible_focused_hardware_windows": true,
+              "all_use_frame_commit_fence": true,
+              "frame_wait_ms": [
+                40,
+                46,
+                54
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "scene": "source",
+      "source_text_unchanged": true,
+      "source_cues_and_times_unchanged": true,
+      "displayed_cue_unchanged": true,
+      "before": {
+        "summary_sha256": "be529b102e781d2f40097b78d63331c22b38c0bbec904f8dc4e557dc9edd1b0a",
+        "unique_capture_count": 1,
+        "summary_unique_count_matches": true,
+        "observed_positions_ms": [
+          0,
+          6000,
+          12000,
+          18000,
+          23760
+        ],
+        "observed_capture_order": [
+          "page-01.png",
+          "page-01.png",
+          "page-01.png",
+          "page-01.png",
+          "page-01.png"
+        ],
+        "independent_visible_coverage": {
+          "source_utf16_length": 247,
+          "non_whitespace_utf16_count": 200,
+          "visible_non_whitespace_utf16_count": 179,
+          "missing_non_whitespace_utf16_offsets": [
+            223,
+            224,
+            225,
+            226,
+            228,
+            230,
+            231,
+            232,
+            233,
+            234,
+            235,
+            236,
+            237,
+            239,
+            240,
+            241,
+            242,
+            243,
+            244,
+            245,
+            246
+          ],
+          "all_visible_ranges_within_source": true,
+          "complete": false,
+          "exact_reconstruction_after_source_whitespace_restore": false,
+          "reported_summary_agrees": true,
+          "source_text_sha256_utf8": "4b925ee36e7679b2fa7b4c50dd57434ecdcf3f0e7ab0f6c442025088cdbb722d",
+          "method": "Independently unioned per-capture visibleSourceRangesUtf16; restored only source whitespace. This is JSON range analysis, not OCR."
+        },
+        "captures": [
+          {
+            "file": "landscape/source/page-01.png",
+            "png_sha256": "1562d6d0dbd1f220bbeb38bc42f8b0f8ffaddb999892135dbe7c02c057481ada",
+            "metadata_sha256": "1f06bc05892f2bff0976a2ffd6da0115d4490ab4cc85566876026fdc4330808b",
+            "size_px": [
+              1600,
+              720
+            ],
+            "size_matches_metadata": true,
+            "valid_comparison_evidence_recorded": true,
+            "actual_line_count": 4,
+            "all_line_boxes_fully_visible": false,
+            "any_line_ellipsized": false,
+            "overflow_height": false,
+            "overflow_width": false,
+            "clipped_line_indexes": [
+              3
+            ],
+            "fit_picture_bottom_px": 720.0,
+            "last_line_box_bottom_px": 652,
+            "visible_caption_region_bottom_px": 620,
+            "extra_layout_gap_px": 68.0,
+            "visible_region_to_fit_bottom_gap_px": 100.0,
+            "last_bright_glyph_bottom_exclusive_px": 620,
+            "last_bright_glyph_to_fit_bottom_gap_px": 100.0,
+            "visible_source_ranges_utf16": [
+              {
+                "start": 0,
+                "endExclusive": 74
+              },
+              {
+                "start": 75,
+                "endExclusive": 146
+              },
+              {
+                "start": 147,
+                "endExclusive": 222
+              }
+            ],
+            "line_ink_pixel_checks": [
+              {
+                "index": 0,
+                "bright_pixel_count": 8866,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 491
+              },
+              {
+                "index": 1,
+                "bright_pixel_count": 8615,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 543
+              },
+              {
+                "index": 2,
+                "bright_pixel_count": 9493,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 595
+              },
+              {
+                "index": 3,
+                "bright_pixel_count": 280,
+                "bright_row_count": 9,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 620
+              }
+            ],
+            "recorded_three_frame_focus_evidence": {
+              "stable_consecutive_screenshots": 3,
+              "total_screenshots_observed": 3,
+              "frame_count": 3,
+              "all_single_visible_focused_hardware_windows": true,
+              "all_use_frame_commit_fence": true,
+              "frame_wait_ms": [
+                51,
+                51,
+                110
+              ]
+            }
+          }
+        ]
+      },
+      "after": {
+        "summary_sha256": "db270617f69f818bba4d61fcbd92a81e160c2fa0cd9b87ed58cb369c1af0397e",
+        "unique_capture_count": 4,
+        "summary_unique_count_matches": true,
+        "observed_positions_ms": [
+          0,
+          6000,
+          12000,
+          18000,
+          23760
+        ],
+        "observed_capture_order": [
+          "page-01.png",
+          "page-02.png",
+          "page-03.png",
+          "page-04.png",
+          "page-04.png"
+        ],
+        "independent_visible_coverage": {
+          "source_utf16_length": 247,
+          "non_whitespace_utf16_count": 200,
+          "visible_non_whitespace_utf16_count": 200,
+          "missing_non_whitespace_utf16_offsets": [],
+          "all_visible_ranges_within_source": true,
+          "complete": true,
+          "exact_reconstruction_after_source_whitespace_restore": true,
+          "reported_summary_agrees": true,
+          "source_text_sha256_utf8": "4b925ee36e7679b2fa7b4c50dd57434ecdcf3f0e7ab0f6c442025088cdbb722d",
+          "method": "Independently unioned per-capture visibleSourceRangesUtf16; restored only source whitespace. This is JSON range analysis, not OCR."
+        },
+        "captures": [
+          {
+            "file": "landscape/source/page-01.png",
+            "png_sha256": "e000b6cc7ce272469f8be149eb039d723f78082f1da54974dd31bf11c1fbf204",
+            "metadata_sha256": "fa85558a57d41182d70dc7e8fdd1ebd924399fa61a18ea3020681107b2b67acb",
+            "size_px": [
+              1600,
+              720
+            ],
+            "size_matches_metadata": true,
+            "valid_comparison_evidence_recorded": true,
+            "actual_line_count": 1,
+            "all_line_boxes_fully_visible": true,
+            "any_line_ellipsized": false,
+            "overflow_height": false,
+            "overflow_width": false,
+            "clipped_line_indexes": [],
+            "fit_picture_bottom_px": 720.0,
+            "last_line_box_bottom_px": 720,
+            "visible_caption_region_bottom_px": 720,
+            "extra_layout_gap_px": 0.0,
+            "visible_region_to_fit_bottom_gap_px": 0.0,
+            "last_bright_glyph_bottom_exclusive_px": 719,
+            "last_bright_glyph_to_fit_bottom_gap_px": 1.0,
+            "visible_source_ranges_utf16": [
+              {
+                "start": 0,
+                "endExclusive": 55
+              }
+            ],
+            "line_ink_pixel_checks": [
+              {
+                "index": 0,
+                "bright_pixel_count": 6530,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 719
+              }
+            ],
+            "recorded_three_frame_focus_evidence": {
+              "stable_consecutive_screenshots": 3,
+              "total_screenshots_observed": 3,
+              "frame_count": 3,
+              "all_single_visible_focused_hardware_windows": true,
+              "all_use_frame_commit_fence": true,
+              "frame_wait_ms": [
+                56,
+                61,
+                39
+              ]
+            }
+          },
+          {
+            "file": "landscape/source/page-02.png",
+            "png_sha256": "994eebe22b2782cf978c6ea84cf9f5ba8830f2d84f73441c3ecd60faf68eed78",
+            "metadata_sha256": "87213da0f262d99efbdbdc6f7c554546f3ca86c7f42d2a329e685a049c494560",
+            "size_px": [
+              1600,
+              720
+            ],
+            "size_matches_metadata": true,
+            "valid_comparison_evidence_recorded": true,
+            "actual_line_count": 1,
+            "all_line_boxes_fully_visible": true,
+            "any_line_ellipsized": false,
+            "overflow_height": false,
+            "overflow_width": false,
+            "clipped_line_indexes": [],
+            "fit_picture_bottom_px": 720.0,
+            "last_line_box_bottom_px": 720,
+            "visible_caption_region_bottom_px": 720,
+            "extra_layout_gap_px": 0.0,
+            "visible_region_to_fit_bottom_gap_px": 0.0,
+            "last_bright_glyph_bottom_exclusive_px": 719,
+            "last_bright_glyph_to_fit_bottom_gap_px": 1.0,
+            "visible_source_ranges_utf16": [
+              {
+                "start": 56,
+                "endExclusive": 126
+              }
+            ],
+            "line_ink_pixel_checks": [
+              {
+                "index": 0,
+                "bright_pixel_count": 8879,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 719
+              }
+            ],
+            "recorded_three_frame_focus_evidence": {
+              "stable_consecutive_screenshots": 3,
+              "total_screenshots_observed": 3,
+              "frame_count": 3,
+              "all_single_visible_focused_hardware_windows": true,
+              "all_use_frame_commit_fence": true,
+              "frame_wait_ms": [
+                40,
+                51,
+                73
+              ]
+            }
+          },
+          {
+            "file": "landscape/source/page-03.png",
+            "png_sha256": "c47a6509066cab8891045c22c3577c26ffbe5cccea93df4cb4b74c0f66e306eb",
+            "metadata_sha256": "969879c7d653a376c38f54aa7d1cf686fc1137ab85423320d95690ab8f2ef25d",
+            "size_px": [
+              1600,
+              720
+            ],
+            "size_matches_metadata": true,
+            "valid_comparison_evidence_recorded": true,
+            "actual_line_count": 1,
+            "all_line_boxes_fully_visible": true,
+            "any_line_ellipsized": false,
+            "overflow_height": false,
+            "overflow_width": false,
+            "clipped_line_indexes": [],
+            "fit_picture_bottom_px": 720.0,
+            "last_line_box_bottom_px": 720,
+            "visible_caption_region_bottom_px": 720,
+            "extra_layout_gap_px": 0.0,
+            "visible_region_to_fit_bottom_gap_px": 0.0,
+            "last_bright_glyph_bottom_exclusive_px": 719,
+            "last_bright_glyph_to_fit_bottom_gap_px": 1.0,
+            "visible_source_ranges_utf16": [
+              {
+                "start": 127,
+                "endExclusive": 188
+              }
+            ],
+            "line_ink_pixel_checks": [
+              {
+                "index": 0,
+                "bright_pixel_count": 7238,
+                "bright_row_count": 37,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 719
+              }
+            ],
+            "recorded_three_frame_focus_evidence": {
+              "stable_consecutive_screenshots": 3,
+              "total_screenshots_observed": 3,
+              "frame_count": 3,
+              "all_single_visible_focused_hardware_windows": true,
+              "all_use_frame_commit_fence": true,
+              "frame_wait_ms": [
+                68,
+                46,
+                96
+              ]
+            }
+          },
+          {
+            "file": "landscape/source/page-04.png",
+            "png_sha256": "e454c08632b15f0343eed934f889f7c3a26a9c939dfaeb5e80160940460dd55c",
+            "metadata_sha256": "81fe00df0f03ffee3e55dc97529a5cc9a44c4383f6eb45e724a5d5f418ea8a34",
+            "size_px": [
+              1600,
+              720
+            ],
+            "size_matches_metadata": true,
+            "valid_comparison_evidence_recorded": true,
+            "actual_line_count": 1,
+            "all_line_boxes_fully_visible": true,
+            "any_line_ellipsized": false,
+            "overflow_height": false,
+            "overflow_width": false,
+            "clipped_line_indexes": [],
+            "fit_picture_bottom_px": 720.0,
+            "last_line_box_bottom_px": 720,
+            "visible_caption_region_bottom_px": 720,
+            "extra_layout_gap_px": 0.0,
+            "visible_region_to_fit_bottom_gap_px": 0.0,
+            "last_bright_glyph_bottom_exclusive_px": 719,
+            "last_bright_glyph_to_fit_bottom_gap_px": 1.0,
+            "visible_source_ranges_utf16": [
+              {
+                "start": 189,
+                "endExclusive": 247
+              }
+            ],
+            "line_ink_pixel_checks": [
+              {
+                "index": 0,
+                "bright_pixel_count": 7377,
+                "bright_row_count": 36,
+                "recorded_ink_counts_match": true,
+                "has_expected_ink": true,
+                "bright_ink_bottom_exclusive_px": 719
+              }
+            ],
+            "recorded_three_frame_focus_evidence": {
+              "stable_consecutive_screenshots": 3,
+              "total_screenshots_observed": 3,
+              "frame_count": 3,
+              "all_single_visible_focused_hardware_windows": true,
+              "all_use_frame_commit_fence": true,
+              "frame_wait_ms": [
+                48,
+                48,
+                69
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "current_capture_focus_summary": {
+    "capture_count": 9,
+    "recorded_frame_count": 27,
+    "all_have_exactly_three_stable_recorded_frames": true,
+    "all_frames_single_window_focused_hardware_accelerated": true,
+    "all_frames_use_native_frame_commit_fence": true,
+    "all_png_ink_counts_independently_match_recorded_counts": true,
+    "all_current_lines_have_expected_ink": true,
+    "verification_boundary": "The final PNGs were inspected numerically. Three-frame stability/focus is recorded capture metadata; intermediate frames are not separate retained PNGs."
+  },
+  "interpretation": {
+    "layout_gap_definition": "FIT bottom minus last text line-box bottom, in full-screenshot physical pixels. A zero layout gap does not mean the last bright glyph pixel touches the edge.",
+    "glyph_threshold": "All R/G/B channels >=160, matching the capture harness, within the last recorded line bounds. Bottom is an exclusive coordinate.",
+    "font_interior_space": "Glyph ink may end above the text line-box bottom due to font metrics, descenders and line-height. This is distinct from an added caption-region bottom margin.",
+    "environment_difference": "Before metadata locale is zh,en-US and safe insets are zero; current locale is en-US with 128 px top (portrait) or left (landscape) inset. Dimensions, density, font scale and 19 sp/26 sp caption style match. Portrait pixels remain exactly identical; current landscape safe inset does not further narrow the 1280 px FIT picture.",
+    "boundary": "Real emulator production-component fixtures with supplied playback positions, no real video frame, media clock, audio or network E2E. Screenshot comparison does not independently certify whole-app runtime or external services."
+  }
+}
