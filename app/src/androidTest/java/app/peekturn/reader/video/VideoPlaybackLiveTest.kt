@@ -211,13 +211,13 @@ class VideoPlaybackLiveTest {
                 }
                 matches
             }
-            var watchLabel = ""
-            scenario.onActivity { watchLabel = it.getString(R.string.video_ui_watch_video) }
+            var modeLabel = ""
+            scenario.onActivity { modeLabel = it.getString(R.string.video_ui_mode_title) }
             onMain { vm.toggleTools() }
-            awaitStage("read-tools-shown", timeout = 5_000) { it.toolsVisible && hasDescription(watchLabel) }
+            awaitStage("read-tools-shown", timeout = 5_000) { it.toolsVisible && hasDescription(modeLabel) }
             capture("live-video-read-tools")
             scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            awaitStage("read-tools-hidden", timeout = 5_000) { !it.toolsVisible && !hasDescription(watchLabel) }
+            awaitStage("read-tools-hidden", timeout = 5_000) { !it.toolsVisible && !hasDescription(modeLabel) }
             if (InstrumentationRegistry.getArguments().getString("checkReadingAppearance") == "true") {
                 val store = (context.applicationContext as PeekturnApp).graph.store
                 val original = store.settings.value
