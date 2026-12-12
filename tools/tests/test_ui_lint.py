@@ -49,6 +49,81 @@ private fun LandscapeFullscreenCaption(state: VideoPlaybackState) {
         self.assertTrue(errors[0].startswith('6: [CaptionChromeCoupling]'))
         self.assertIn('LandscapeFullscreenCaption reads toolsVisible', errors[0])
 
+    def test_reader_position_cannot_capture_clickable_or_pointer_input(self):
+        clickable_source = """@Composable internal fun ReaderPosition(chapter: String, progress: String) {
+    Box(Modifier.fillMaxSize().clickable { openMenu() }) {
+        Text(chapter)
+    }
+}
+"""
+        pointer_source = """@Composable
+internal fun ReaderPosition(chapter: String, progress: String) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) { detectTapGestures { } }
+    ) {
+        Text(progress)
+    }
+}
+"""
+        clickable_errors = ui_lint.immersive_reader_position_errors(clickable_source)
+        pointer_errors = ui_lint.immersive_reader_position_errors(pointer_source)
+
+        self.assertEqual(len(clickable_errors), 1)
+        self.assertTrue(clickable_errors[0].startswith('2: [PassiveReaderPosition]'))
+        self.assertIn('uses .clickable', clickable_errors[0])
+
+        self.assertEqual(len(pointer_errors), 1)
+        self.assertTrue(pointer_errors[0].startswith('6: [PassiveReaderPosition]'))
+        self.assertIn('uses .pointerInput', pointer_errors[0])
+
+    def test_reader_position_cannot_render_persistent_corner_menu_buttons(self):
+        source = """@Composable internal fun ReaderPosition(chapter: String, progress: String) {
+    Box(Modifier.fillMaxSize()) {
+        Text(chapter)
+        PeekturnIconButton(icon = PeekturnIcons.More, description = "Menu", onClick = {})
+    }
+}
+"""
+        errors = ui_lint.immersive_reader_position_errors(source)
+
+        self.assertGreaterEqual(len(errors), 1)
+        self.assertTrue(any(e.startswith('4: [PassiveReaderPosition]') and 'PeekturnIconButton' in e for e in errors))
+
+    def test_reader_position_missing_target_fails_closed(self):
+        source = """@Composable internal fun ReaderChrome() {
+    Box(Modifier.fillMaxSize())
+}
+"""
+        errors = ui_lint.immersive_reader_position_errors(source)
+
+        self.assertEqual(
+            errors,
+            ['[PassiveReaderPosition] ReaderPosition could not be located. Update the lint target if it moved.'],
+        )
+
+    def test_reader_position_comments_strings_and_sibling_chrome_are_allowed(self):
+        source = '''@Composable internal fun ReaderPosition(chapter: String, progress: String) {
+    // Passive overlay: never add .clickable, .pointerInput, or IconButton here.
+    /* Summoned controls belong in ReaderChrome. */
+    Box(Modifier.fillMaxSize()) {
+        Text(chapter)
+        Text(".clickable .pointerInput IconButton")
+    }
+}
+
+@Composable private fun ReaderMenuBar(onOptions: () -> Unit) {
+    Surface(Modifier.pointerInput(Unit) { detectTapGestures { } }) {
+        IconButton(onClick = onOptions) {}
+        Box(Modifier.clickable(onClick = onOptions))
+    }
+}
+'''
+        self.assertEqual(ui_lint.immersive_reader_position_errors(source), [])
+
     def test_repository_ui_lint(self):
-        source = (ROOT / ui_lint.VIDEO_SCREEN).read_text(encoding='utf-8')
-        self.assertEqual(ui_lint.fullscreen_caption_errors(source), [])
+        video_source = (ROOT / ui_lint.VIDEO_SCREEN).read_text(encoding='utf-8')
+        reader_source = (ROOT / ui_lint.READER_CHROME).read_text(encoding='utf-8')
+        self.assertEqual(ui_lint.fullscreen_caption_errors(video_source), [])
+        self.assertEqual(ui_lint.immersive_reader_position_errors(reader_source), [])
