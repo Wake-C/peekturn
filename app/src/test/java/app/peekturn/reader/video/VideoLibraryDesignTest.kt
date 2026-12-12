@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
@@ -120,5 +122,87 @@ class VideoLibraryDesignTest {
         compose.onNodeWithText("1 episode to download").assertIsDisplayed()
         compose.onNodeWithText("Download").performClick()
         compose.runOnIdle { assertEquals(listOf(second), queued) }
+    }
+
+    @Test fun shelfCardsRenderProgressDurationAndMetadataCleanlyAcrossContinueAndShelfRows() {
+        val resumed = VideoItem(
+            id = 1,
+            videoId = "vid-1",
+            title = "Deep Ocean Documentary",
+            author = "Marine Lab",
+            durationMs = 300_000,
+            thumbnailUrl = null,
+            positionMs = 95_000,
+            lastWatchedAt = 300,
+            watchState = VideoWatchState.IN_PROGRESS
+        )
+        val shelfInProgress = VideoItem(
+            id = 2,
+            videoId = "vid-2",
+            title = "Coral Reefs",
+            author = "Oceanic",
+            durationMs = 120_000,
+            thumbnailUrl = null,
+            positionMs = 45_000,
+            lastWatchedAt = 100,
+            watchState = VideoWatchState.IN_PROGRESS
+        )
+        val shelfUnwatched = VideoItem(
+            id = 3,
+            videoId = "vid-3",
+            title = "Tidal Pools",
+            author = "",
+            durationMs = 180_000,
+            thumbnailUrl = null,
+            positionMs = 0,
+            lastWatchedAt = 0,
+            watchState = VideoWatchState.UNWATCHED
+        )
+        val downloads = mapOf(
+            1L to VideoDownloadState(VideoDownloadPhase.Complete, audioOnly = false)
+        )
+        var opened: VideoItem? = null
+
+        compose.setContent {
+            PeekturnTheme {
+                Box(Modifier.size(360.dp, 720.dp)) {
+                    VideoLibraryScreen(
+                        items = listOf(resumed, shelfInProgress, shelfUnwatched),
+                        onOpen = { opened = it },
+                        onImport = {},
+                        onDelete = {},
+                        downloads = downloads
+                    )
+                }
+            }
+        }
+
+        // Continue watching hero card displays title, channel, duration badge, watched clock, and download status.
+        compose.onNodeWithText("Continue watching").assertIsDisplayed()
+        compose.onNodeWithText("Deep Ocean Documentary").assertIsDisplayed()
+        compose.onNodeWithText("Marine Lab").assertIsDisplayed()
+        compose.onNodeWithText("05:00").assertIsDisplayed()
+        compose.onNodeWithText("01:35 / 05:00").assertIsDisplayed()
+        compose.onNodeWithText("Video downloaded").assertIsDisplayed()
+
+        // All videos shelf section renders item count and per-card progress, duration, and fallback channel metadata.
+        compose.onNodeWithText("All videos").assertIsDisplayed()
+        compose.onNodeWithText("2 videos").assertIsDisplayed()
+        compose.onNodeWithText("Coral Reefs").assertIsDisplayed()
+        compose.onNodeWithText("Oceanic").assertIsDisplayed()
+        compose.onNodeWithText("02:00").assertIsDisplayed()
+        compose.onNodeWithText("00:45 / 02:00").assertIsDisplayed()
+
+        compose.onNodeWithText("Tidal Pools").assertIsDisplayed()
+        compose.onNodeWithText("Unknown channel").assertIsDisplayed()
+        compose.onNodeWithText("03:00").assertIsDisplayed()
+        compose.onNodeWithText("Not started").assertIsDisplayed()
+
+        // Shelf card exposes Role.Button open action independently of its trailing overflow menu.
+        val coralCard = compose.onNode(hasText("Coral Reefs") and hasClickAction())
+        assertEquals(Role.Button, coralCard.fetchSemanticsNode().config[SemanticsProperties.Role])
+        compose.onNodeWithContentDescription("Options for Coral Reefs").assertIsDisplayed()
+        coralCard.performClick()
+        compose.runOnIdle { assertEquals(shelfInProgress, opened) }
     }
 }

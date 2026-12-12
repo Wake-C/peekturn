@@ -3,11 +3,14 @@ package app.peekturn.reader.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import app.peekturn.reader.model.Book
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,10 +28,10 @@ class LibrarySearchDesignTest {
         Book(2, "Another book", "Other author", "/other.epub")
     )
 
-    private fun show(items: List<Book> = books) {
+    private fun show(items: List<Book> = books, onOpen: (Book) -> Unit = {}) {
         compose.setContent { PeekturnTheme {
             Box(Modifier.size(360.dp, 720.dp)) {
-                LibraryScreen(items, {}, {}, {}, {})
+                LibraryScreen(items, onOpen, {}, {}, {})
             }
         } }
     }
@@ -83,5 +86,36 @@ class LibrarySearchDesignTest {
         compose.onNode(hasText("Book 00") and !hasSetTextAction()).assertIsDisplayed()
         compose.onNodeWithContentDescription("Close search").performClick()
         compose.onNodeWithText("Book 20").assertIsDisplayed()
+    }
+
+    @Test fun liquidGlassFilterPillsAndShelfCardsPreserveRadioAndButtonSemanticsWithProgress() {
+        val reading = Book(1, "The Prophet", "Kahlil Gibran", "/prophet.epub", progression = 0.42, lastReadAt = 200)
+        val finished = Book(2, "Completed Essay", "Virginia Woolf", "/essay.epub", progression = 1.0, lastReadAt = 100)
+        val unread = Book(3, "Unread Classic", "", "/unread.epub", progression = 0.0, lastReadAt = 0)
+        var opened: Book? = null
+        show(listOf(reading, finished, unread), onOpen = { opened = it })
+
+        compose.onNodeWithText("Continue reading").assertIsDisplayed()
+        compose.onNodeWithText("42% read").assertIsDisplayed()
+        compose.onNodeWithText("Completed Essay").assertIsDisplayed()
+        compose.onNodeWithText("Unread Classic").assertIsDisplayed()
+        compose.onNodeWithText("Unknown author").assertIsDisplayed()
+        compose.onNodeWithText("Not started").assertIsDisplayed()
+
+        val allChip = compose.onNode(hasText("All") and isSelectable())
+        val readingChip = compose.onNode(hasText("Reading") and isSelectable())
+        assertEquals(Role.RadioButton, allChip.fetchSemanticsNode().config[SemanticsProperties.Role])
+        allChip.assertIsSelected()
+        readingChip.assertIsNotSelected().performClick().assertIsSelected()
+        allChip.assertIsNotSelected()
+
+        compose.onNodeWithText("The Prophet").assertIsDisplayed()
+        compose.onNodeWithText("Completed Essay").assertDoesNotExist()
+        compose.onNodeWithText("Unread Classic").assertDoesNotExist()
+
+        val bookButton = compose.onNode(hasText("The Prophet") and hasClickAction())
+        assertEquals(Role.Button, bookButton.fetchSemanticsNode().config[SemanticsProperties.Role])
+        bookButton.performClick()
+        compose.runOnIdle { assertEquals(reading, opened) }
     }
 }
