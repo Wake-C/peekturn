@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
-/** Icon-only actions keep a spoken name, a long-press label and a full touch target. */
+/** Icon-only actions keep a spoken name, a long-press label and a full 48dp touch target. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PeekturnIconButton(
@@ -33,7 +33,12 @@ internal fun PeekturnIconButton(
     selected: Boolean? = null,
     stateDescription: String? = null,
     tooltipText: String = description,
-    contentColor: Color = if (selected == false) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+    glass: Boolean = false,
+    contentColor: Color = when {
+        glass && selected == true -> MaterialTheme.colorScheme.onPrimary
+        selected == false -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.primary
+    }
 ) {
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
@@ -49,11 +54,26 @@ internal fun PeekturnIconButton(
                 stateDescription?.let { this.stateDescription = it }
             },
             colors = IconButtonDefaults.iconButtonColors(
-                containerColor = if (selected == true) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                containerColor = if (!glass && selected == true) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                 contentColor = contentColor
             )
         ) {
-            Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp))
+            if (glass) {
+                LiquidGlassPill(
+                    modifier = Modifier.size(40.dp),
+                    selected = selected == true,
+                    elevation = 2.dp
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = description,
+                        modifier = Modifier.size(21.dp),
+                        tint = if (enabled) contentColor else contentColor.copy(alpha = 0.38f)
+                    )
+                }
+            } else {
+                Icon(icon, contentDescription = description, modifier = Modifier.size(24.dp))
+            }
         }
     }
 }

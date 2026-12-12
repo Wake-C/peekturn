@@ -2,7 +2,6 @@ package app.peekturn.reader.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,11 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,8 +30,8 @@ import androidx.compose.ui.unit.sp
 import app.peekturn.reader.R
 import app.peekturn.reader.model.Book
 import app.peekturn.reader.model.ReadingStats
-import app.peekturn.reader.video.VideoItem
 import app.peekturn.reader.video.VideoEntryMenu
+import app.peekturn.reader.video.VideoItem
 import app.peekturn.reader.video.rememberOpenYouTubeVideo
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -124,165 +121,341 @@ private fun compactDurationText(seconds: Long): String {
 }
 
 @Composable
-fun StatisticsScreen(stats: ReadingStats, books: List<Book>, videos: List<VideoItem>, onOpen: (Book) -> Unit,
-    onOpenVideo: (VideoItem) -> Unit) {
+fun StatisticsScreen(
+    stats: ReadingStats,
+    books: List<Book>,
+    videos: List<VideoItem>,
+    onOpen: (Book) -> Unit,
+    onOpenVideo: (VideoItem) -> Unit
+) {
     var period by rememberSaveable { mutableIntStateOf(7) }
     val today by produceState(LocalDate.now()) {
         while (true) { value = LocalDate.now(); delay(30_000) }
     }
     val summary = remember(stats, today, period) { readingSummary(stats, today, period) }
-    val totals = remember(stats.books) { stats.books.groupBy { it.bookId }.mapValues { (_, records) -> records.sumOf { it.seconds.coerceAtLeast(0L) } } }
+    val totals = remember(stats.books) {
+        stats.books.groupBy { it.bookId }.mapValues { (_, records) -> records.sumOf { it.seconds.coerceAtLeast(0L) } }
+    }
     val recent = remember(books, totals) { books.filter { (totals[it.id] ?: 0L) > 0 }.sortedByDescending { it.lastReadAt } }
     val videoTotals = remember(stats.videos) { videoSeconds(stats) }
     val recentVideos = remember(videos, videoTotals) { recentlyWatchedVideos(videos, videoTotals) }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp)) {
-        item { Text(stringResource(R.string.shell_statistics_title), style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(bottom = 8.dp)) }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 32.dp)
+    ) {
+        item {
+            Text(
+                stringResource(R.string.shell_statistics_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(bottom = 4.dp)
+            )
+        }
         if (summary.total == 0L && recent.isEmpty() && recentVideos.isEmpty()) {
             item {
-                Column(Modifier.fillMaxWidth().padding(top = 36.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.video_data_no_learning_time), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.video_data_empty_detail), style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LiquidGlassCard(
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    strong = true,
+                    elevation = 4.dp
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(stringResource(R.string.video_data_no_learning_time), style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(R.string.video_data_empty_detail),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
             return@LazyColumn
         }
         item {
-            BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-                val horizontal = maxWidth / LocalDensity.current.fontScale >= 300.dp
-                if (horizontal) {
-                    // A statistics leads with today's figure, then the week and total as one
-                    // secondary row, instead of three equal columns.
-                    Column {
-                        TimeMetric(R.string.shell_metric_today, summary.today, hero = true)
-                        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-                            TimeMetric(R.string.shell_metric_week, summary.week, Modifier.weight(1f), compact = true,
-                                accessibleLabel = R.string.shell_metric_week_description)
-                            TimeMetric(R.string.shell_metric_total, summary.total, Modifier.weight(1f), compact = true,
-                                accessibleLabel = R.string.video_data_metric_total_description)
+            LiquidGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                strong = true,
+                elevation = 5.dp
+            ) {
+                BoxWithConstraints(Modifier.fillMaxWidth().padding(20.dp)) {
+                    val horizontal = maxWidth / LocalDensity.current.fontScale >= 280.dp
+                    if (horizontal) {
+                        Column {
+                            TimeMetric(R.string.shell_metric_today, summary.today, hero = true)
+                            HorizontalDivider(
+                                Modifier.padding(vertical = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                            )
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                                TimeMetric(
+                                    R.string.shell_metric_week,
+                                    summary.week,
+                                    Modifier.weight(1f),
+                                    compact = true,
+                                    accessibleLabel = R.string.shell_metric_week_description
+                                )
+                                TimeMetric(
+                                    R.string.shell_metric_total,
+                                    summary.total,
+                                    Modifier.weight(1f),
+                                    compact = true,
+                                    accessibleLabel = R.string.video_data_metric_total_description
+                                )
+                            }
                         }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        TimeMetric(R.string.shell_metric_today, summary.today)
-                        TimeMetric(R.string.shell_metric_week, summary.week, accessibleLabel = R.string.shell_metric_week_description)
-                        TimeMetric(R.string.shell_metric_total, summary.total, accessibleLabel = R.string.video_data_metric_total_description)
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            TimeMetric(R.string.shell_metric_today, summary.today)
+                            TimeMetric(
+                                R.string.shell_metric_week,
+                                summary.week,
+                                accessibleLabel = R.string.shell_metric_week_description
+                            )
+                            TimeMetric(
+                                R.string.shell_metric_total,
+                                summary.total,
+                                accessibleLabel = R.string.video_data_metric_total_description
+                            )
+                        }
                     }
                 }
             }
         }
-        item { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) }
         item {
-            Column(Modifier.padding(top = 24.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.video_data_learning_time), style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.weight(1f).padding(end = 12.dp))
-                    // A period control is a quiet segmented pill: soft track, sheet-coloured thumb.
-                    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-                        Row(Modifier.padding(3.dp).selectableGroup()) {
+            LiquidGlassCard(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                shape = RoundedCornerShape(24.dp),
+                strong = false,
+                elevation = 4.dp
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.video_data_learning_time),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.weight(1f).padding(end = 12.dp)
+                        )
+                        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(7, 30).forEach { days ->
                                 val selected = period == days
                                 Box(
-                                    Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp))
-                                        .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
-                                        .selectable(selected = selected, onClick = { period = days }, role = Role.RadioButton)
-                                        .padding(horizontal = 14.dp),
+                                    Modifier
+                                        .heightIn(min = 48.dp)
+                                        .selectable(
+                                            selected = selected,
+                                            onClick = { period = days },
+                                            role = Role.RadioButton
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(stringResource(R.string.shell_days, days), style = MaterialTheme.typography.labelMedium,
-                                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+                                    LiquidGlassPill(
+                                        selected = selected,
+                                        elevation = if (selected) 2.dp else 1.dp,
+                                        modifier = Modifier.padding(vertical = 6.dp)
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.shell_days, days),
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
+                    Text(
+                        stringResource(
+                            R.string.video_data_learning_time_last_days,
+                            readingDurationText(summary.daily.sumOf { it.second }),
+                            period
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    ReadingChart(summary.daily)
                 }
-                Text(stringResource(R.string.video_data_learning_time_last_days,
-                        readingDurationText(summary.daily.sumOf { it.second }), period),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(top = 12.dp))
             }
         }
-        item { ReadingChart(summary.daily) }
         if (recent.isNotEmpty()) item {
-            Text(stringResource(R.string.shell_recent_books), style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(top = 28.dp, bottom = 2.dp))
+            Text(
+                stringResource(R.string.shell_recent_books),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(top = 14.dp, bottom = 2.dp)
+            )
         }
         items(recent, key = { it.id }) { book ->
-            Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = stringResource(R.string.shell_read_book, book.title)) { onOpen(book) }
-                    .padding(vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                BookCover(book, Modifier.width(48.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(book.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(book.author.ifBlank { stringResource(R.string.shell_unknown_author) }, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall)
+            LiquidGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                strong = false,
+                elevation = 2.dp
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.shell_read_book, book.title)
+                        ) { onOpen(book) }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BookCover(book, Modifier.width(48.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            book.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            book.author.ifBlank { stringResource(R.string.shell_unknown_author) },
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    Text(
+                        compactDurationText(totals[book.id] ?: 0L),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
-                Text(compactDurationText(totals[book.id] ?: 0L), color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
         if (recentVideos.isNotEmpty()) item {
-            Column(Modifier.padding(top = 28.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(top = 14.dp, bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.video_data_recent_videos), style = MaterialTheme.typography.titleLarge)
-                Text(stringResource(R.string.video_data_recent_duration_label), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.video_data_recent_duration_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
         items(recentVideos, key = { "video-${it.id}" }) { video ->
             val openSource = rememberOpenYouTubeVideo()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).clickable(role = Role.Button,
-                        onClickLabel = stringResource(R.string.video_data_open_video, video.title)) { onOpenVideo(video) }
-                        .padding(vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(video.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        Text(video.author.ifBlank { stringResource(R.string.shell_unknown_author) }, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall)
+            LiquidGlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                strong = false,
+                elevation = 2.dp
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.video_data_open_video, video.title)
+                            ) { onOpenVideo(video) }
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LiquidGlassIconBadge(icon = PeekturnIcons.Video)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                video.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                video.author.ifBlank { stringResource(R.string.shell_unknown_author) },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Text(
+                            compactDurationText(videoTotals[video.id] ?: 0L),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
-                    Text(compactDurationText(videoTotals[video.id] ?: 0L), color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false)
+                    VideoEntryMenu(title = video.title, onOpenSource = { openSource(video) })
                 }
-                VideoEntryMenu(title = video.title, onOpenSource = { openSource(video) })
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
 
 @Composable
-private fun TimeMetric(@StringRes label: Int, seconds: Long, modifier: Modifier = Modifier, compact: Boolean = false,
-    hero: Boolean = false, @StringRes accessibleLabel: Int = label) {
+private fun TimeMetric(
+    @StringRes label: Int,
+    seconds: Long,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    hero: Boolean = false,
+    @StringRes accessibleLabel: Int = label
+) {
     val duration = readingDurationText(seconds)
     val description = stringResource(R.string.shell_metric_description, stringResource(accessibleLabel), duration)
-    // A stats figures are quiet and tabular; the hero form takes the display scale, the secondary
-    // row stays at section scale so three metrics still share one baseline.
     val figure = when {
-        hero -> MaterialTheme.typography.headlineLarge.copy(fontSize = 56.sp, lineHeight = 60.sp,
-            fontWeight = FontWeight.Medium, letterSpacing = (-2.2).sp)
-        compact -> MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, lineHeight = 30.sp,
-            fontWeight = FontWeight.Medium, letterSpacing = (-0.8).sp)
-        else -> MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, lineHeight = 34.sp,
-            fontWeight = FontWeight.Medium, letterSpacing = (-0.4).sp)
+        hero -> MaterialTheme.typography.headlineLarge.copy(
+            fontSize = 54.sp,
+            lineHeight = 58.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = (-2.0).sp
+        )
+        compact -> MaterialTheme.typography.headlineMedium.copy(
+            fontSize = 26.sp,
+            lineHeight = 30.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = (-0.8).sp
+        )
+        else -> MaterialTheme.typography.headlineMedium.copy(
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = (-0.4).sp
+        )
     }
-    Column(modifier.clearAndSetSemantics { contentDescription = description },
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(label), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        // The figure and its unit are one inseparable mark: no wrap, no orphaned "min" on a second line.
-        Text(compactDurationText(seconds), maxLines = 1, softWrap = false,
-            style = figure.copy(fontFeatureSettings = "tnum"))
+    Column(
+        modifier.clearAndSetSemantics { contentDescription = description },
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            stringResource(label),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
+        Text(
+            compactDurationText(seconds),
+            maxLines = 1,
+            softWrap = false,
+            style = figure.copy(fontFeatureSettings = "tnum")
+        )
     }
 }
 
 @Composable
 private fun ReadingChart(days: List<Pair<LocalDate, Long>>) {
     val accent = MaterialTheme.colorScheme.primary
-    val softAccent = MaterialTheme.colorScheme.primaryContainer
-    val grid = MaterialTheme.colorScheme.outlineVariant
+    val softAccent = MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)
+    val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
     val max = days.maxOfOrNull { it.second }?.coerceAtLeast(1L) ?: 1L
     val datePattern = stringResource(R.string.shell_chart_date_pattern)
     val dateFormat = remember(datePattern) { DateTimeFormatter.ofPattern(datePattern) }
@@ -292,30 +465,49 @@ private fun ReadingChart(days: List<Pair<LocalDate, Long>>) {
         dayDescriptions += stringResource(R.string.shell_chart_day, day.format(dateFormat), readingDurationText(seconds))
     }
     val description = stringResource(R.string.shell_chart_description, dayDescriptions.joinToString(separator))
-    Column(Modifier.padding(top = 8.dp)) {
-        Text(stringResource(R.string.shell_peak_day, readingDurationText(days.maxOfOrNull { it.second } ?: 0L)),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Canvas(Modifier.fillMaxWidth().height(168.dp).padding(top = 10.dp, bottom = 12.dp).semantics { contentDescription = description }) {
+    Column(Modifier.padding(top = 10.dp)) {
+        Text(
+            stringResource(R.string.shell_peak_day, readingDurationText(days.maxOfOrNull { it.second } ?: 0L)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(168.dp)
+                .padding(top = 12.dp, bottom = 12.dp)
+                .semantics { contentDescription = description }
+        ) {
             for (line in 0..2) {
                 val y = size.height * line / 2f
                 drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
             }
             val slot = size.width / days.size.coerceAtLeast(1)
             val barWidth = slot * .52f
-            // A chart: soft blue bars, today in the full accent, with a 4dp top corner.
-            val corner = CornerRadius(4.dp.toPx())
+            val corner = CornerRadius(5.dp.toPx())
             days.forEachIndexed { index, (_, seconds) ->
                 if (seconds > 0L) {
                     val height = size.height * (seconds.toDouble() / max).toFloat()
-                    drawRoundRect(if (index == days.lastIndex) accent else softAccent,
+                    drawRoundRect(
+                        if (index == days.lastIndex) accent else softAccent,
                         topLeft = Offset(slot * index + (slot - barWidth) / 2f, size.height - height),
-                        size = Size(barWidth, height), cornerRadius = corner)
+                        size = Size(barWidth, height),
+                        cornerRadius = corner
+                    )
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(days.first().first.format(dateFormat), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(days.last().first.format(dateFormat), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                days.first().first.format(dateFormat),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                days.last().first.format(dateFormat),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

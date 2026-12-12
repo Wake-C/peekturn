@@ -6,9 +6,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -19,10 +20,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -33,6 +34,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import app.peekturn.reader.R
 import app.peekturn.reader.model.DEFAULT_VIDEO_QUALITY_HEIGHT
+import app.peekturn.reader.ui.LiquidGlassCard
+import app.peekturn.reader.ui.LiquidGlassPill
+import app.peekturn.reader.ui.LocalLiquidGlass
 import app.peekturn.reader.ui.PeekturnIcons
 import kotlinx.coroutines.launch
 
@@ -47,8 +51,13 @@ private sealed interface ShelfEntry {
         override val resumeVideo get() = item
     }
 
-    data class Playlist(val playlist: VideoPlaylist, val episodes: List<VideoItem>, val covers: List<String>,
-        val completed: Int, override val resumeVideo: VideoItem?) : ShelfEntry {
+    data class Playlist(
+        val playlist: VideoPlaylist,
+        val episodes: List<VideoItem>,
+        val covers: List<String>,
+        val completed: Int,
+        override val resumeVideo: VideoItem?
+    ) : ShelfEntry {
         override val title get() = playlist.title
         override val key get() = "playlist-${playlist.id}"
     }
@@ -105,6 +114,7 @@ internal fun VideoLibraryScreen(
     val scope = rememberCoroutineScope()
     val shelfScroll = rememberLazyListState()
     val searchScroll = rememberLazyListState()
+    val glass = LocalLiquidGlass.current
     var requestSearchFocus by remember { mutableStateOf(false) }
     LaunchedEffect(requestSearchFocus) {
         if (requestSearchFocus) {
@@ -133,136 +143,248 @@ internal fun VideoLibraryScreen(
     val narrow = LocalWindowInfo.current.containerDpSize.width / LocalDensity.current.fontScale < 340.dp
 
     Column(Modifier.fillMaxSize().padding(start = 20.dp, top = 16.dp, end = 20.dp)) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.video_shell_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-            if (ordered.isNotEmpty()) IconButton(onClick = {
-                searchOpen = !searchOpen
-                if (searchOpen) requestSearchFocus = true else {
-                    query = ""
-                    focusManager.clearFocus()
-                    keyboard?.hide()
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                stringResource(R.string.video_shell_title),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineMedium
+            )
+            if (ordered.isNotEmpty()) {
+                IconButton(
+                    onClick = {
+                        searchOpen = !searchOpen
+                        if (searchOpen) requestSearchFocus = true else {
+                            query = ""
+                            focusManager.clearFocus()
+                            keyboard?.hide()
+                        }
+                    },
+                    modifier = Modifier.size(48.dp)
+                ) {
+                    LiquidGlassPill(selected = searchOpen, elevation = 2.dp, modifier = Modifier.size(40.dp)) {
+                        Icon(
+                            if (searchOpen) PeekturnIcons.Close else PeekturnIcons.Search,
+                            contentDescription = stringResource(
+                                if (searchOpen) R.string.video_design_close_search else R.string.video_design_search
+                            ),
+                            modifier = Modifier.size(20.dp),
+                            tint = if (searchOpen) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
-            }) {
-                Icon(if (searchOpen) PeekturnIcons.Close else PeekturnIcons.Search,
-                    stringResource(if (searchOpen) R.string.video_design_close_search else R.string.video_design_search),
-                    Modifier.size(24.dp))
             }
             VideoImportButton(onImport)
         }
-        if (searchOpen) OutlinedTextField(value = query, onValueChange = updateQuery,
-            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).padding(bottom = 16.dp),
-            label = { Text(stringResource(R.string.video_design_search)) }, singleLine = true,
-            shape = RoundedCornerShape(10.dp),
-            leadingIcon = { Icon(PeekturnIcons.Search, contentDescription = null) },
-            trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { updateQuery("") }) {
-                    Icon(PeekturnIcons.Close, stringResource(R.string.video_design_clear_search))
+        if (searchOpen) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = updateQuery,
+                modifier = Modifier.fillMaxWidth().focusRequester(searchFocus).padding(bottom = 14.dp),
+                label = { Text(stringResource(R.string.video_design_search)) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = glass.glassFillStrong,
+                    unfocusedContainerColor = glass.glassFill,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                ),
+                leadingIcon = { Icon(PeekturnIcons.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (query.isNotEmpty()) IconButton(onClick = { updateQuery("") }) {
+                        Icon(PeekturnIcons.Close, stringResource(R.string.video_design_clear_search))
+                    }
                 }
-            })
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = if (searchOpen) searchScroll else shelfScroll,
+            )
+        }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            state = if (searchOpen) searchScroll else shelfScroll,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = 48.dp)
         ) {
             if (ordered.isEmpty()) {
                 item {
-                    Column(
-                        Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        strong = true,
+                        elevation = 4.dp
                     ) {
-                        Text(stringResource(R.string.video_ui_empty_title), style = MaterialTheme.typography.headlineSmall)
-                        Text(stringResource(R.string.video_ui_empty_detail), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Button(onClick = onImport, modifier = Modifier.heightIn(min = 48.dp)) {
-                            Icon(PeekturnIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.video_ui_import_video))
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 36.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(stringResource(R.string.video_ui_empty_title), style = MaterialTheme.typography.headlineSmall)
+                            Text(
+                                stringResource(R.string.video_ui_empty_detail),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(
+                                onClick = onImport,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 20.dp)
+                            ) {
+                                Icon(PeekturnIcons.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.video_ui_import_video))
+                            }
                         }
                     }
                 }
             } else {
                 if (focus != null) {
                     item(key = "continue-${focus.key}") {
-                        Text(stringResource(when {
-                            focus.resumeVideo?.watchState == VideoWatchState.COMPLETED ->
-                                if (focus.resumeVideo?.readMode == true) R.string.video_design_read_again else R.string.video_design_watch_again
-                            focus.resumeVideo?.readMode == true -> R.string.design_continue_book
-                            else -> R.string.design_continue_video
-                        }), style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.padding(bottom = 8.dp))
-                        when (focus) {
-                            is ShelfEntry.Single -> ContinueRow(focus.item, narrow, onOpen = { onOpen(focus.item) }, menu = {
-                                VideoOptions(focus.item, onRemove = { deleting = focus.key },
-                                    download = downloads[focus.item.id], onDownload = { onDownload(focus.item) },
-                                    onRemoveDownload = { onRemoveDownload(focus.item) }, onDownloadVideo = { onDownloadVideo(focus.item) },
-                                    description = stringResource(R.string.video_ui_continue_options, focus.title))
-                            }, details = {
-                                downloads[focus.item.id]?.let { download ->
-                                    Text(videoDownloadLabel(download), style = MaterialTheme.typography.bodySmall,
-                                        color = if (download.phase == VideoDownloadPhase.Failed) MaterialTheme.colorScheme.error
-                                            else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column {
+                            Text(
+                                stringResource(
+                                    when {
+                                        focus.resumeVideo?.watchState == VideoWatchState.COMPLETED ->
+                                            if (focus.resumeVideo?.readMode == true) R.string.video_design_read_again
+                                            else R.string.video_design_watch_again
+                                        focus.resumeVideo?.readMode == true -> R.string.design_continue_book
+                                        else -> R.string.design_continue_video
+                                    }
+                                ),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            when (focus) {
+                                is ShelfEntry.Single -> ContinueRow(
+                                    item = focus.item,
+                                    narrow = narrow,
+                                    onOpen = { onOpen(focus.item) },
+                                    menu = {
+                                        VideoOptions(
+                                            focus.item,
+                                            onRemove = { deleting = focus.key },
+                                            download = downloads[focus.item.id],
+                                            onDownload = { onDownload(focus.item) },
+                                            onRemoveDownload = { onRemoveDownload(focus.item) },
+                                            onDownloadVideo = { onDownloadVideo(focus.item) },
+                                            description = stringResource(R.string.video_ui_continue_options, focus.title)
+                                        )
+                                    },
+                                    details = {
+                                        downloads[focus.item.id]?.let { download ->
+                                            Text(
+                                                videoDownloadLabel(download),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = if (download.phase == VideoDownloadPhase.Failed) MaterialTheme.colorScheme.error
+                                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                )
+                                is ShelfEntry.Playlist -> focus.resumeVideo?.let { episode ->
+                                    val index = focus.playlist.videoIds.indexOf(episode.id) + 1
+                                    ContinueRow(
+                                        item = episode,
+                                        narrow = narrow,
+                                        title = focus.title,
+                                        subtitle = stringResource(R.string.playlist_library_episode, index, episode.title),
+                                        onOpen = { onOpenPlaylist(focus.playlist, episode) },
+                                        menu = {
+                                            PlaylistOptions(
+                                                focus,
+                                                downloads,
+                                                onDownload = { downloadingPlaylistId = focus.playlist.id },
+                                                onRemove = { deleting = focus.key }
+                                            )
+                                        },
+                                        details = {
+                                            PlaylistProgress(focus)
+                                            PlaylistDownloadStatus(focus, downloads)
+                                        }
+                                    )
                                 }
-                            })
-                            is ShelfEntry.Playlist -> focus.resumeVideo?.let { episode ->
-                                val index = focus.playlist.videoIds.indexOf(episode.id) + 1
-                                ContinueRow(episode, narrow, focus.title, stringResource(R.string.playlist_library_episode, index, episode.title),
-                                    onOpen = { onOpenPlaylist(focus.playlist, episode) }, menu = {
-                                        PlaylistOptions(focus, downloads, onDownload = { downloadingPlaylistId = focus.playlist.id },
-                                            onRemove = { deleting = focus.key })
-                                    }, details = {
-                                        PlaylistProgress(focus)
-                                        PlaylistDownloadStatus(focus, downloads)
-                                    })
                             }
+                            Spacer(Modifier.height(10.dp))
                         }
-                        Spacer(Modifier.height(20.dp))
                     }
                 }
                 if (shelf.isNotEmpty() || searchOpen) item {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(if (searchOpen) R.string.video_design_results else R.string.video_ui_all_videos), style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.weight(1f))
-                        Text(if (playlists.isEmpty()) stringResource(R.string.video_ui_video_count, shelf.size)
+                    Row(Modifier.fillMaxWidth().padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(if (searchOpen) R.string.video_design_results else R.string.video_ui_all_videos),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            if (playlists.isEmpty()) stringResource(R.string.video_ui_video_count, shelf.size)
                             else pluralStringResource(R.plurals.playlist_library_count, shelf.size, shelf.size),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
                 if (searchOpen && shelf.isEmpty()) item {
-                    Column(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.video_design_no_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(onClick = { updateQuery(""); focusManager.clearFocus(); keyboard?.hide() },
-                            modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.video_design_show_all)) }
+                    LiquidGlassCard(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        strong = false,
+                        elevation = 2.dp
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(stringResource(R.string.video_design_no_matches), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton(
+                                onClick = { updateQuery(""); focusManager.clearFocus(); keyboard?.hide() },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text(stringResource(R.string.video_design_show_all)) }
+                        }
                     }
                 }
                 items(shelf, key = ShelfEntry::key) { entry ->
                     when (entry) {
                         is ShelfEntry.Single -> {
                             val item = entry.item
-                            VideoRow(item, onOpen = { onOpen(item) }, onRemove = { deleting = entry.key },
-                                download = downloads[item.id], onDownload = { onDownload(item) },
-                                onRemoveDownload = { onRemoveDownload(item) }, onDownloadVideo = { onDownloadVideo(item) })
+                            VideoRow(
+                                item = item,
+                                narrow = narrow,
+                                onOpen = { onOpen(item) },
+                                onRemove = { deleting = entry.key },
+                                download = downloads[item.id],
+                                onDownload = { onDownload(item) },
+                                onRemoveDownload = { onRemoveDownload(item) },
+                                onDownloadVideo = { onDownloadVideo(item) }
+                            )
                         }
                         is ShelfEntry.Playlist -> PlaylistRow(
-                            entry, downloads,
+                            entry = entry,
+                            narrow = narrow,
+                            downloads = downloads,
                             onOpen = { episode -> onOpenPlaylist(entry.playlist, episode) },
                             onDownload = { downloadingPlaylistId = entry.playlist.id },
                             onRemove = { deleting = entry.key }
                         )
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }
-
     }
+
     ordered.filterIsInstance<ShelfEntry.Playlist>().firstOrNull { it.playlist.id == downloadingPlaylistId }?.let { entry ->
         val pending = entry.episodes.filter { downloads[it.id].canQueuePicture() }
-        PlaylistDownloadDialog(entry.title, pending.size, preferredDownloadHeight,
+        PlaylistDownloadDialog(
+            entry.title,
+            pending.size,
+            preferredDownloadHeight,
             onDismiss = { downloadingPlaylistId = null },
             onConfirm = { height ->
                 downloadingPlaylistId = null
                 onDownloadPlaylist(pending, height)
-            })
+            }
+        )
     }
 
     ordered.firstOrNull { it.key == deleting }?.let { entry ->
@@ -275,12 +397,18 @@ internal fun VideoLibraryScreen(
         AlertDialog(
             onDismissRequest = { deleting = null },
             shape = MaterialTheme.shapes.large,
-            containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text(stringResource(if (isPlaylist) R.string.playlist_library_remove_title
-                else R.string.video_ui_remove_video_title), style = MaterialTheme.typography.titleLarge) },
+            containerColor = glass.glassFillStrong,
+            title = {
+                Text(
+                    stringResource(if (isPlaylist) R.string.playlist_library_remove_title else R.string.video_ui_remove_video_title),
+                    style = MaterialTheme.typography.titleLarge
+                )
+            },
             text = {
-                Text(stringResource(removeMessage, entry.title),
-                    Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()))
+                Text(
+                    stringResource(removeMessage, entry.title),
+                    Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())
+                )
             },
             confirmButton = {
                 TextButton(
@@ -305,41 +433,79 @@ internal fun VideoLibraryScreen(
 }
 
 @Composable
-private fun PlaylistRow(entry: ShelfEntry.Playlist, downloads: Map<Long, VideoDownloadState>,
-    onOpen: (VideoItem) -> Unit, onDownload: () -> Unit, onRemove: () -> Unit) {
+private fun PlaylistRow(
+    entry: ShelfEntry.Playlist,
+    narrow: Boolean,
+    downloads: Map<Long, VideoDownloadState>,
+    onOpen: (VideoItem) -> Unit,
+    onDownload: () -> Unit,
+    onRemove: () -> Unit
+) {
     val playlist = entry.playlist
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    val totalCount = playlist.videoIds.size
+    val playlistFraction = if (totalCount > 0) (entry.completed.toFloat() / totalCount).coerceIn(0f, 1f) else 0f
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        strong = false,
+        elevation = 2.dp
+    ) {
         Row(
-            Modifier.weight(1f)
-                .clickable(enabled = entry.resumeVideo != null, role = Role.Button) { entry.resumeVideo?.let(onOpen) }
-                .padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            VideoThumbnail(entry.covers, 0L, Modifier.width(84.dp).aspectRatio(16f / 9f))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(playlist.title, style = MaterialTheme.typography.titleMedium,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis)
-                PlaylistProgress(entry)
-                entry.resumeVideo?.takeIf { it.lastWatchedAt > 0 }?.let { episode ->
-                    Text(stringResource(R.string.playlist_library_episode, playlist.videoIds.indexOf(episode.id) + 1,
-                        episode.title), style = MaterialTheme.typography.bodySmall, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clickable(enabled = entry.resumeVideo != null, role = Role.Button) { entry.resumeVideo?.let(onOpen) },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                VideoThumbnail(
+                    entry.covers,
+                    0L,
+                    Modifier.width(if (narrow) 84.dp else 104.dp).aspectRatio(16f / 9f)
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        playlist.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    HorizontalProgressTrack(playlistFraction)
+                    PlaylistProgress(entry)
+                    entry.resumeVideo?.takeIf { it.lastWatchedAt > 0 }?.let { episode ->
+                        Text(
+                            stringResource(
+                                R.string.playlist_library_episode,
+                                playlist.videoIds.indexOf(episode.id) + 1,
+                                episode.title
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    PlaylistDownloadStatus(entry, downloads)
                 }
-                PlaylistDownloadStatus(entry, downloads)
             }
+            PlaylistOptions(entry, downloads, onDownload, onRemove)
         }
-        PlaylistOptions(entry, downloads, onDownload, onRemove)
     }
 }
 
 @Composable
 private fun PlaylistProgress(entry: ShelfEntry.Playlist) {
     val playlist = entry.playlist
-    Text(if (entry.completed == 0)
-        pluralStringResource(R.plurals.playlist_library_episodes, playlist.videoIds.size, playlist.videoIds.size)
+    Text(
+        if (entry.completed == 0)
+            pluralStringResource(R.plurals.playlist_library_episodes, playlist.videoIds.size, playlist.videoIds.size)
         else stringResource(R.string.playlist_completed_count, entry.completed, playlist.videoIds.size),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -355,15 +521,21 @@ private fun PlaylistDownloadStatus(entry: ShelfEntry.Playlist, downloads: Map<Lo
             else -> null
         }
         val offlineCount = stringResource(R.string.video_download_playlist_saved, saved, entry.episodes.size)
-        Text(listOfNotNull(offlineCount, status).joinToString(" · "),
+        Text(
+            listOfNotNull(offlineCount, status).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
-            color = if (pending == 0 && failed > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            color = if (pending == 0 && failed > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
-private fun PlaylistOptions(entry: ShelfEntry.Playlist, downloads: Map<Long, VideoDownloadState>,
-    onDownload: () -> Unit, onRemove: () -> Unit) {
+private fun PlaylistOptions(
+    entry: ShelfEntry.Playlist,
+    downloads: Map<Long, VideoDownloadState>,
+    onDownload: () -> Unit,
+    onRemove: () -> Unit
+) {
     val playlist = entry.playlist
     val context = LocalContext.current
     VideoEntryMenu(
@@ -372,34 +544,48 @@ private fun PlaylistOptions(entry: ShelfEntry.Playlist, downloads: Map<Long, Vid
         description = stringResource(R.string.playlist_library_options, playlist.title)
     ) { dismiss ->
         if (entry.episodes.any { downloads[it.id].canQueuePicture() }) {
-            DropdownMenuItem(text = { Text(stringResource(R.string.video_download_playlist_title)) },
-                onClick = { dismiss(); onDownload() })
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.video_download_playlist_title)) },
+                onClick = { dismiss(); onDownload() }
+            )
         }
-        DropdownMenuItem(text = { Text(stringResource(R.string.playlist_library_remove)) },
-            onClick = { dismiss(); onRemove() })
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.playlist_library_remove)) },
+            onClick = { dismiss(); onRemove() }
+        )
     }
 }
 
 @Composable
-private fun PlaylistDownloadDialog(title: String, count: Int, preferredHeight: Int,
-    onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+private fun PlaylistDownloadDialog(
+    title: String,
+    count: Int,
+    preferredHeight: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
     val heights = remember(preferredHeight) { listOf(360, 480, 720, 1080, preferredHeight).distinct().sortedDescending() }
     var height by rememberSaveable(title, preferredHeight) { mutableIntStateOf(preferredHeight) }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = if (LocalWindowInfo.current.containerDpSize.width <= 360.dp) Modifier.padding(horizontal = 12.dp) else Modifier,
         shape = MaterialTheme.shapes.large,
-        containerColor = MaterialTheme.colorScheme.surface,
+        containerColor = LocalLiquidGlass.current.glassFillStrong,
         title = { Text(stringResource(R.string.video_download_playlist_title), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState())) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(pluralStringResource(R.plurals.video_download_playlist_count, count, count),
-                    Modifier.padding(top = 4.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    pluralStringResource(R.plurals.video_download_playlist_count, count, count),
+                    Modifier.padding(top = 4.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).selectableGroup()) {
                     heights.forEach { choice ->
                         Row(
-                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
                                 .selectable(height == choice, role = Role.RadioButton) { height = choice },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -409,8 +595,11 @@ private fun PlaylistDownloadDialog(title: String, count: Int, preferredHeight: I
                         }
                     }
                 }
-                Text(stringResource(R.string.video_download_playlist_quality_note),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.video_download_playlist_quality_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = {
@@ -429,117 +618,178 @@ private fun PlaylistDownloadDialog(title: String, count: Int, preferredHeight: I
 @Composable
 private fun VideoImportButton(onImport: () -> Unit) {
     IconButton(onClick = onImport, modifier = Modifier.size(48.dp)) {
-        Icon(PeekturnIcons.Add, contentDescription = stringResource(R.string.video_ui_import_video),
-            tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+        LiquidGlassPill(selected = false, elevation = 2.dp, modifier = Modifier.size(40.dp)) {
+            Icon(
+                PeekturnIcons.Add,
+                contentDescription = stringResource(R.string.video_ui_import_video),
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(21.dp)
+            )
+        }
     }
 }
 
 @Composable
-private fun ContinueRow(item: VideoItem, narrow: Boolean, title: String = item.title, subtitle: String = item.author,
-    onOpen: () -> Unit, menu: @Composable () -> Unit, details: @Composable () -> Unit = {}) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow),
-        verticalAlignment = Alignment.CenterVertically
+private fun ContinueRow(
+    item: VideoItem,
+    narrow: Boolean,
+    title: String = item.title,
+    subtitle: String = item.author,
+    onOpen: () -> Unit,
+    menu: @Composable () -> Unit,
+    details: @Composable () -> Unit = {}
+) {
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        strong = true,
+        elevation = 5.dp
     ) {
         Row(
-            Modifier.weight(1f)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.video_ui_open_video, title), onClick = onOpen)
-                .padding(start = 12.dp, top = 14.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            VideoThumbnail(
-                urls = videoThumbnailUrls(item.videoId, item.thumbnailUrl),
-                durationMs = item.durationMs,
-                modifier = Modifier.width(if (narrow) 76.dp else 96.dp).aspectRatio(16f / 9f)
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, lineHeight = 25.sp),
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.video_ui_open_video, title),
+                        onClick = onOpen
+                    ),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                VideoThumbnail(
+                    urls = videoThumbnailUrls(item.videoId, item.thumbnailUrl),
+                    durationMs = item.durationMs,
+                    modifier = Modifier.width(if (narrow) 88.dp else 112.dp).aspectRatio(16f / 9f)
                 )
-                Text(
-                    subtitle.ifBlank { stringResource(R.string.video_ui_unknown_channel) },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                ProgressLine(item)
-                details()
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 24.sp),
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        subtitle.ifBlank { stringResource(R.string.video_ui_unknown_channel) },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    ProgressLine(item)
+                    details()
+                }
             }
+            menu()
         }
-        menu()
     }
 }
 
 @Composable
-private fun VideoRow(item: VideoItem, onOpen: () -> Unit, onRemove: () -> Unit,
-    download: VideoDownloadState?, onDownload: () -> Unit, onRemoveDownload: () -> Unit, onDownloadVideo: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+private fun VideoRow(
+    item: VideoItem,
+    narrow: Boolean,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    download: VideoDownloadState?,
+    onDownload: () -> Unit,
+    onRemoveDownload: () -> Unit,
+    onDownloadVideo: () -> Unit
+) {
+    LiquidGlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        strong = false,
+        elevation = 2.dp
+    ) {
         Row(
-            Modifier.weight(1f)
-                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.video_ui_open_video, item.title)) {
-                    onOpen()
-                }
-                .padding(vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            VideoThumbnail(
-                urls = videoThumbnailUrls(item.videoId, item.thumbnailUrl),
-                durationMs = item.durationMs,
-                modifier = Modifier.width(84.dp).aspectRatio(16f / 9f)
-            )
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    item.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.video_ui_open_video, item.title)) {
+                        onOpen()
+                    },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                VideoThumbnail(
+                    urls = videoThumbnailUrls(item.videoId, item.thumbnailUrl),
+                    durationMs = item.durationMs,
+                    modifier = Modifier.width(if (narrow) 84.dp else 104.dp).aspectRatio(16f / 9f)
                 )
-                Text(
-                    item.author.ifBlank { stringResource(R.string.video_ui_unknown_channel) },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    positionText(item),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (download != null) Text(videoDownloadLabel(download), style = MaterialTheme.typography.bodySmall,
-                    color = if (download.phase == VideoDownloadPhase.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        item.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        item.author.ifBlank { stringResource(R.string.video_ui_unknown_channel) },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    ProgressLine(item)
+                    if (download != null) {
+                        Text(
+                            videoDownloadLabel(download),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (download.phase == VideoDownloadPhase.Failed) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
+            VideoOptions(item, onRemove, download, onDownload, onRemoveDownload, onDownloadVideo)
         }
-        VideoOptions(item, onRemove, download, onDownload, onRemoveDownload, onDownloadVideo)
+    }
+}
+
+@Composable
+private fun HorizontalProgressTrack(fraction: Float, modifier: Modifier = Modifier) {
+    val clamped = fraction.coerceIn(0f, 1f)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(4.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), CircleShape)
+    ) {
+        if (clamped > 0f) {
+            Box(
+                Modifier
+                    .fillMaxWidth(clamped)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+            )
+        }
     }
 }
 
 @Composable
 private fun ProgressLine(item: VideoItem) {
-    val fraction = if (item.durationMs > 0L) {
-        (item.positionMs.toDouble() / item.durationMs).coerceIn(0.0, 1.0).toFloat()
-    } else {
-        0f
+    val fraction = when {
+        item.watchState == VideoWatchState.COMPLETED -> 1f
+        item.durationMs > 0L -> (item.positionMs.toDouble() / item.durationMs).coerceIn(0.0, 1.0).toFloat()
+        item.watchState == VideoWatchState.IN_PROGRESS -> 0.04f
+        else -> 0f
     }
-    Column {
-        Box(
-            Modifier.fillMaxWidth().height(2.dp).background(MaterialTheme.colorScheme.outlineVariant)
-        ) {
-            Box(
-                Modifier.fillMaxWidth(fraction).height(2.dp).background(MaterialTheme.colorScheme.primary)
-            )
-        }
-        Spacer(Modifier.height(3.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        HorizontalProgressTrack(fraction)
         Text(
             positionText(item),
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = if (item.watchState == VideoWatchState.COMPLETED) MaterialTheme.colorScheme.primary
+            else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -548,7 +798,8 @@ private fun ProgressLine(item: VideoItem) {
 private fun positionText(item: VideoItem): String {
     if (item.watchState == VideoWatchState.COMPLETED) return stringResource(R.string.playlist_watched)
     if (item.positionMs <= 0L) return stringResource(
-        if (item.watchState == VideoWatchState.IN_PROGRESS) R.string.playlist_in_progress else R.string.video_ui_not_started)
+        if (item.watchState == VideoWatchState.IN_PROGRESS) R.string.playlist_in_progress else R.string.video_ui_not_started
+    )
     if (item.durationMs <= 0L) return formatClock(item.positionMs)
     return stringResource(
         R.string.video_ui_watched_position,
@@ -558,20 +809,29 @@ private fun positionText(item: VideoItem): String {
 }
 
 @Composable
-private fun VideoOptions(item: VideoItem, onRemove: () -> Unit,
-    download: VideoDownloadState?, onDownload: () -> Unit, onRemoveDownload: () -> Unit, onDownloadVideo: () -> Unit,
-    description: String = stringResource(R.string.video_ui_video_options, item.title)) {
+private fun VideoOptions(
+    item: VideoItem,
+    onRemove: () -> Unit,
+    download: VideoDownloadState?,
+    onDownload: () -> Unit,
+    onRemoveDownload: () -> Unit,
+    onDownloadVideo: () -> Unit,
+    description: String = stringResource(R.string.video_ui_video_options, item.title)
+) {
     val openSource = rememberOpenYouTubeVideo()
     VideoEntryMenu(title = item.title, onOpenSource = { openSource(item) }, description = description) { dismiss ->
         if (download == null || download.phase == VideoDownloadPhase.Failed) DropdownMenuItem(
             text = { Text(stringResource(if (download == null) R.string.video_download_action else R.string.video_download_retry)) },
-            onClick = { dismiss(); onDownload() })
+            onClick = { dismiss(); onDownload() }
+        )
         if (download?.phase == VideoDownloadPhase.Complete && download.audioOnly) DropdownMenuItem(
             text = { Text(stringResource(R.string.video_download_add_video)) },
-            onClick = { dismiss(); onDownloadVideo() })
+            onClick = { dismiss(); onDownloadVideo() }
+        )
         if (download != null && download.phase != VideoDownloadPhase.Removing) DropdownMenuItem(
             text = { Text(stringResource(if (download.active) R.string.video_download_cancel else R.string.video_download_remove)) },
-            onClick = { dismiss(); onRemoveDownload() })
+            onClick = { dismiss(); onRemoveDownload() }
+        )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.video_ui_remove)) },
             onClick = { dismiss(); onRemove() }
