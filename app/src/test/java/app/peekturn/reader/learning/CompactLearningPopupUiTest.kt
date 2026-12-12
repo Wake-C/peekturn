@@ -5,10 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -22,7 +22,10 @@ import app.peekturn.reader.model.AppSettings
 import app.peekturn.reader.model.Explanation
 import app.peekturn.reader.model.ExplanationExample
 import app.peekturn.reader.model.LookupContext
+import app.peekturn.reader.speech.AudioClip
 import app.peekturn.reader.speech.PronunciationPlayer
+import app.peekturn.reader.speech.RouteOutcome
+import app.peekturn.reader.speech.SentenceAudioSource
 import app.peekturn.reader.speech.WordAudioSource
 import app.peekturn.reader.ui.PeekturnTheme
 import kotlinx.coroutines.awaitCancellation
@@ -33,28 +36,40 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.ExternalResource
 import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.math.abs
 
 /** Uses the real popup with deterministic content, not a network model or real audio service. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w720dp-h320dp-land")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class CompactLearningPopupUiTest {
+    @Target(AnnotationTarget.FUNCTION)
+    @Retention(AnnotationRetention.RUNTIME)
+    private annotation class DefaultSystemFont
+
     private val compose = createComposeRule()
-    private val largeSystemFont = object : ExternalResource() {
-        private var originalScale = 1f
-        override fun before() {
-            originalScale = RuntimeEnvironment.getFontScale()
-            RuntimeEnvironment.setFontScale(2f)
+    private val largeSystemFont = TestRule { base, description ->
+        object : Statement() {
+            override fun evaluate() {
+                val originalScale = RuntimeEnvironment.getFontScale()
+                val targetScale = if (description.getAnnotation(DefaultSystemFont::class.java) != null) 1f else 2f
+                RuntimeEnvironment.setFontScale(targetScale)
+                try {
+                    base.evaluate()
+                } finally {
+                    RuntimeEnvironment.setFontScale(originalScale)
+                }
+            }
         }
-        override fun after() { RuntimeEnvironment.setFontScale(originalScale) }
     }
     // Popup owns a separate Android window and obtains density from its resources. Set the actual
     // system font scale before Compose creates its Activity, not just a parent CompositionLocal.
@@ -368,6 +383,147 @@ class CompactLearningPopupUiTest {
             compose.runOnIdle { assertFalse(speech.state.value.playing) }
             close.performClick()
             compose.runOnIdle { assertTrue(closed); assertFalse(speech.state.value.playing) }
+        } finally {
+            compose.runOnIdle { session.close(); speech.shutdown() }
+        }
+    }
+
+    @Test
+    @DefaultSystemFont
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp")
+    fun twoBilingualExamplesPronounceIndependentlyAndRelationsShareOneHorizontalRow() {
+        val bilingualExamples = listOf(
+            ExplanationExample(
+                text = "She politely refused the second cup of tea.",
+                translation = "她礼貌地婉拒了第二杯茶。"
+            ),
+            ExplanationExample(
+                text = "The committee refused his late application.",
+                translation = "委员会拒绝了他迟交的申请。"
+            )
+        )
+        val compactAnswer = Explanation(
+            term = "refuse",
+            partOfSpeech = "verb",
+            ukIpa = "/rɪˈfjuːz/",
+            usIpa = "/rɪˈfjuːz/",
+            meaning = "拒绝；回绝",
+            context = "此处指明确拒绝接受对方的提议。",
+            examples = bilingualExamples,
+            synonyms = "reject, decline",
+            antonyms = "accept"
+        )
+        val session = LearningSession(source = ExplanationSource { _, _, _ ->
+            flowOf(ExplanationEvent.Complete(compactAnswer))
+        })
+        val spokenExamples = mutableListOf<String>()
+        val fakeSentenceAudio = object : SentenceAudioSource {
+            override val route: String = "bing"
+            override suspend fun lookup(text: String, accent: String, failed: (RouteOutcome) -> Unit): AudioClip? {
+                spokenExamples += text
+                awaitCancellation()
+            }
+        }
+        val speech = PronunciationPlayer(
+            context,
+            wordAudio = WordAudioSource { _, _ -> awaitCancellation() },
+            sentenceAudio = listOf(fakeSentenceAudio)
+        )
+        try {
+            compose.setContent {
+                PeekturnTheme {
+                    LearningPopup(
+                        lookup,
+                        AppSettings(autoPronounce = false),
+                        session,
+                        OfflineDictionary(context),
+                        speech,
+                        language = ExplanationLanguage.Chinese,
+                        onClose = {},
+                        onCancel = {}
+                    )
+                }
+            }
+            compose.waitUntil(5_000) { session.state.value.complete }
+
+            val density = context.resources.displayMetrics.density
+            val popupBounds = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot
+            assertTrue("Portrait half-sheet stays compact: $popupBounds", popupBounds.height <= 891f * density * 0.58f)
+
+            // Both bilingual examples display English sentences and Chinese translations.
+            bilingualExamples.forEach { example ->
+                compose.onNodeWithText(example.text).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(example.translation).performScrollTo().assertIsDisplayed()
+            }
+
+            // Two independent example speaker controls with non-overlapping >= 48dp touch targets.
+            val examplePronounceMatcher = hasContentDescription(label(R.string.reader_lookup_pronounce)) and
+                hasAnyAncestor(hasTestTag("learning-popup-scroll"))
+            val speakers = compose.onAllNodes(examplePronounceMatcher)
+            speakers.assertCountEquals(2)
+            speakers[0].performScrollTo()
+            speakers[1].performScrollTo()
+            val firstSpeakerBounds = speakers[0].fetchSemanticsNode().touchBoundsInRoot
+            val secondSpeakerBounds = speakers[1].fetchSemanticsNode().touchBoundsInRoot
+            assertTrue("First example speaker width: $firstSpeakerBounds", firstSpeakerBounds.width >= 48f * density - 1f)
+            assertTrue("First example speaker height: $firstSpeakerBounds", firstSpeakerBounds.height >= 48f * density - 1f)
+            assertTrue("Second example speaker width: $secondSpeakerBounds", secondSpeakerBounds.width >= 48f * density - 1f)
+            assertTrue("Second example speaker height: $secondSpeakerBounds", secondSpeakerBounds.height >= 48f * density - 1f)
+            assertTrue(
+                "Example speaker hit targets must stay separated vertically: $firstSpeakerBounds vs $secondSpeakerBounds",
+                firstSpeakerBounds.bottom <= secondSpeakerBounds.top + 1f
+            )
+
+            // Clicking example 1's speaker voices only example 1 while example 2 keeps its Pronounce button.
+            speakers[0].performScrollTo().performClick()
+            compose.waitUntil(2_000) {
+                speech.state.value.playing && speech.state.value.text == bilingualExamples[0].spokenText
+            }
+            compose.onAllNodes(
+                hasContentDescription(label(R.string.reader_lookup_stop_pronouncing)) and
+                    hasAnyAncestor(hasTestTag("learning-popup-scroll"))
+            ).assertCountEquals(1)
+            compose.onAllNodes(examplePronounceMatcher).assertCountEquals(1)
+
+            // Clicking example 2's speaker switches playback cleanly to example 2's English sentence.
+            compose.onNode(examplePronounceMatcher).performScrollTo().performClick()
+            compose.waitUntil(2_000) {
+                speech.state.value.playing && speech.state.value.text == bilingualExamples[1].spokenText
+            }
+            compose.waitUntil(2_000) { spokenExamples.size == 2 }
+            assertEquals(
+                listOf(bilingualExamples[0].text, bilingualExamples[1].text),
+                spokenExamples
+            )
+            compose.onNode(
+                hasContentDescription(label(R.string.reader_lookup_stop_pronouncing)) and
+                    hasAnyAncestor(hasTestTag("learning-popup-scroll"))
+            ).performClick()
+            compose.runOnIdle { assertFalse(speech.state.value.playing) }
+
+            // Synonyms and antonyms share one horizontal row on a standard portrait phone width.
+            val synonymsNode = compose.onNodeWithText(
+                context.getString(R.string.reader_lookup_synonyms, compactAnswer.synonyms)
+            )
+            val antonymsNode = compose.onNodeWithText(
+                context.getString(R.string.reader_lookup_antonyms, compactAnswer.antonyms)
+            )
+            synonymsNode.performScrollTo().assertIsDisplayed()
+            antonymsNode.performScrollTo().assertIsDisplayed()
+            val synBounds = synonymsNode.fetchSemanticsNode().boundsInRoot
+            val antBounds = antonymsNode.fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "Synonyms and antonyms should align on the same horizontal row top: syn=$synBounds, ant=$antBounds",
+                abs(synBounds.top - antBounds.top) <= 2f
+            )
+            assertTrue(
+                "Synonyms and antonyms should align on the same horizontal row bottom: syn=$synBounds, ant=$antBounds",
+                abs(synBounds.bottom - antBounds.bottom) <= 2f
+            )
+            assertTrue(
+                "Synonyms pill should sit to the left of antonyms pill: syn=$synBounds, ant=$antBounds",
+                synBounds.right < antBounds.left
+            )
         } finally {
             compose.runOnIdle { session.close(); speech.shutdown() }
         }
