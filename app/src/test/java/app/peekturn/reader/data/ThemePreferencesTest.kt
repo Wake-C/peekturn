@@ -4,10 +4,11 @@ import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import app.peekturn.reader.model.AppSettings
-import app.peekturn.reader.model.FullscreenCaptionSize
+import app.peekturn.reader.model.DEFAULT_APP_THEME
 import app.peekturn.reader.model.FullscreenCaptionLength
-import app.peekturn.reader.model.ModelConfig
+import app.peekturn.reader.model.FullscreenCaptionSize
 import app.peekturn.reader.model.LlmProfile
+import app.peekturn.reader.model.ModelConfig
 import app.peekturn.reader.model.ReaderPreferences
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -30,12 +31,13 @@ class ThemePreferencesTest {
         context.deleteDatabase("peekturn.db")
     }
 
-    @Test fun newSettingsDefaultToWhiteAndGroupedVideoSentences() {
+    @Test fun newSettingsDefaultToCrystalAndGroupedVideoSentences() {
         val defaults = AppSettings()
         val stored = PeekturnStore(context).settings.value
-        assertEquals("light", defaults.appTheme)
+        assertEquals("crystal", DEFAULT_APP_THEME)
+        assertEquals(DEFAULT_APP_THEME, defaults.appTheme)
         assertTrue(defaults.videoMergeCaptions)
-        assertEquals("light", stored.appTheme)
+        assertEquals(DEFAULT_APP_THEME, stored.appTheme)
         assertTrue(stored.videoMergeCaptions)
     }
 
@@ -89,11 +91,11 @@ class ThemePreferencesTest {
         }
     }
 
-    @Test fun invalidAppearanceUsesWhiteWithoutResettingOtherChoices() = runBlocking {
+    @Test fun invalidAppearanceUsesCrystalWithoutResettingOtherChoices() = runBlocking {
         val store = PeekturnStore(context)
         store.updateSettings { it.copy(appTheme = "unknown", videoMergeCaptions = false) }
         val restored = PeekturnStore(context).settings.value
-        assertEquals("light", restored.appTheme)
+        assertEquals("crystal", restored.appTheme)
         assertFalse(restored.videoMergeCaptions)
     }
 
@@ -111,6 +113,71 @@ class ThemePreferencesTest {
 
         restored.updateSettings { latest -> latest.copy(appTheme = "warm") }
         assertEquals(initial.copy(appTheme = "warm"), PeekturnStore(context).settings.value)
+    }
+
+    @Test fun crystalAndFrostPersistAcrossReloadsAndInvalidThemeRepairsToCrystalWithoutDisturbingPreferences() = runBlocking {
+        val customReading = ReaderPreferences(
+            fontSize = 130.0,
+            fontFamily = "literata",
+            lineHeight = 1.8,
+            letterSpacing = 0.05,
+            pageMargins = 1.15,
+            paragraphSpacing = 0.85,
+            scroll = true,
+            topPaddingDp = 28.0,
+            bottomPaddingDp = 32.0,
+            immersive = false
+        )
+        val customProfile = LlmProfile(
+            "custom-llm",
+            ModelConfig(
+                name = "Custom Glass Provider",
+                endpoint = "https://llm.example.com/v1",
+                model = "glass-chat-v2",
+                temperature = 0.6
+            )
+        )
+        val baseline = AppSettings(
+            quickExplain = true,
+            autoPronounce = true,
+            accent = "UK",
+            profiles = listOf(customProfile),
+            activeProfileId = "custom-llm",
+            reading = customReading,
+            appTheme = "frost",
+            videoMergeCaptions = false
+        )
+
+        val store = PeekturnStore(context)
+        store.updateSettings { baseline }
+        val afterFrost = PeekturnStore(context)
+        assertEquals("frost", afterFrost.settings.value.appTheme)
+        assertEquals(customReading, afterFrost.settings.value.reading)
+        assertEquals(customProfile.config, afterFrost.settings.value.model)
+
+        afterFrost.updateSettings { it.copy(appTheme = "crystal") }
+        val afterCrystal = PeekturnStore(context)
+        assertEquals("crystal", afterCrystal.settings.value.appTheme)
+        assertEquals(baseline.copy(appTheme = "crystal"), afterCrystal.settings.value)
+
+        afterCrystal.updateSettings { it.copy(appTheme = "obsolete-neon-theme") }
+        val repairedFromUpdate = PeekturnStore(context).settings.value
+        assertEquals("crystal", repairedFromUpdate.appTheme)
+        assertEquals(customReading, repairedFromUpdate.reading)
+        assertEquals(customProfile.config, repairedFromUpdate.model)
+        assertFalse(repairedFromUpdate.videoMergeCaptions)
+
+        val prefs = context.getSharedPreferences("peekturn", Context.MODE_PRIVATE)
+        val corruptedJson = prefs.getString("settings", null)!!
+            .replace("\"appTheme\":\"crystal\"", "\"appTheme\":\"corrupted-theme\"")
+        prefs.edit().putString("settings", corruptedJson).commit()
+
+        val repairedFromStorage = PeekturnStore(context).settings.value
+        assertEquals("crystal", repairedFromStorage.appTheme)
+        assertEquals(customReading, repairedFromStorage.reading)
+        assertEquals(customProfile.config, repairedFromStorage.model)
+        assertTrue(repairedFromStorage.quickExplain)
+        assertEquals("UK", repairedFromStorage.accent)
     }
 
     @Test fun midnightAndSageSurviveAReload() = runBlocking {
@@ -136,7 +203,7 @@ class ThemePreferencesTest {
             """{"quickExplain":true,"accent":"UK","model":{"name":"Existing provider","model":"existing-model"},"reading":{"theme":"light","fontSize":125}}"""
         ).commit()
         val restored = PeekturnStore(context).settings.value
-        assertEquals("light", restored.appTheme)
+        assertEquals("crystal", restored.appTheme)
         assertTrue(restored.videoMergeCaptions)
         assertEquals(FullscreenCaptionSize.MEDIUM, restored.fullscreenCaptionSize)
         assertEquals(ReaderPreferences(fontSize = 125.0), restored.reading)
@@ -158,5 +225,4 @@ class ThemePreferencesTest {
             assertEquals(24.0, reading.bottomPaddingDp, 0.0)
         }
     }
-
 }
