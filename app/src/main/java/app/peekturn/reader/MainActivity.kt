@@ -1,7 +1,7 @@
 package app.peekturn.reader
 
-import android.content.Intent
 import android.content.Context
+import android.content.Intent
 import android.graphics.drawable.ColorDrawable
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -15,7 +15,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -26,29 +28,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import app.peekturn.reader.R
-import app.peekturn.reader.ui.PeekturnIcons
-import app.peekturn.reader.model.AppSettings
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.peekturn.reader.learning.FloatingLookupService
+import app.peekturn.reader.model.AppSettings
 import app.peekturn.reader.narration.NarrationService
 import app.peekturn.reader.reader.ReaderActivity
 import app.peekturn.reader.ui.*
-import app.peekturn.reader.webimport.WebImportActivity
-import app.peekturn.reader.webimport.normalizeHttpUrl
 import app.peekturn.reader.video.VideoActivity
 import app.peekturn.reader.video.VideoLibraryScreen
 import app.peekturn.reader.video.YouTubeUrls
 import app.peekturn.reader.video.canQueuePicture
+import app.peekturn.reader.webimport.WebImportActivity
+import app.peekturn.reader.webimport.normalizeHttpUrl
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -192,6 +195,7 @@ private fun PeekturnHome(
     var urlDialog by rememberSaveable { mutableStateOf(false) }
     var urlText by rememberSaveable { mutableStateOf("") }
     var urlInvalid by remember { mutableStateOf(false) }
+    val glass = LocalLiquidGlass.current
     LaunchedEffect(state.pendingBookId, lifecycle) {
         val id = state.pendingBookId
         if (id != null && lifecycle.isAtLeast(Lifecycle.State.RESUMED)) {
@@ -216,86 +220,108 @@ private fun PeekturnHome(
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); vm.clearMessage() }
     }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = { HomeNavigation(state.tab, vm::tab) }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            if (!state.ready) CircularProgressIndicator(Modifier.align(Alignment.Center))
-            else when (state.tab) {
-                0 -> LibraryScreen(books, vm::open, onImportFile, { videoUrlDialog = false; urlDialog = true }, vm::delete)
-                1 -> VideoLibraryScreen(videos,
-                    onOpen = { onOpenVideo(it.id, null) },
-                    onImport = { videoUrlDialog = true; urlDialog = true },
-                    onDelete = { item ->
-                        scope.launch {
-                            try {
-                                if (vm.graph.store.removeStandaloneIfInPlaylist(item.id)) return@launch
-                                if (downloads[item.id] != null) vm.graph.videoDownloads.remove(item.id)
-                                vm.graph.videos.delete(item)
+    LiquidGlassBackdrop {
+        Scaffold(
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
+            snackbarHost = { SnackbarHost(snackbar) },
+            bottomBar = { HomeNavigation(state.tab, vm::tab) }
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding)) {
+                if (!state.ready) CircularProgressIndicator(Modifier.align(Alignment.Center))
+                else when (state.tab) {
+                    0 -> LibraryScreen(books, vm::open, onImportFile, { videoUrlDialog = false; urlDialog = true }, vm::delete)
+                    1 -> VideoLibraryScreen(videos,
+                        onOpen = { onOpenVideo(it.id, null) },
+                        onImport = { videoUrlDialog = true; urlDialog = true },
+                        onDelete = { item ->
+                            scope.launch {
+                                try {
+                                    if (vm.graph.store.removeStandaloneIfInPlaylist(item.id)) return@launch
+                                    if (downloads[item.id] != null) vm.graph.videoDownloads.remove(item.id)
+                                    vm.graph.videos.delete(item)
+                                }
+                                catch (cancelled: CancellationException) { throw cancelled }
+                                catch (_: Exception) { snackbar.showSnackbar(videoDeleteFailure) }
                             }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { snackbar.showSnackbar(videoDeleteFailure) }
+                        },
+                        playlists = playlists,
+                        lastPlaylistId = vm.graph.store.lastVideoPlaylistId(),
+                        onOpenPlaylist = { playlist, episode -> onOpenVideo(episode.id, playlist.id) },
+                        onRemovePlaylist = { id ->
+                            scope.launch {
+                                try {
+                                    vm.graph.store.removePlaylist(id)
+                                } catch (e: CancellationException) { throw e }
+                                catch (_: Exception) { snackbar.showSnackbar(playlistRemoveFailed) }
+                            }
+                        },
+                        downloads = downloads,
+                        preferredDownloadHeight = vm.graph.store.preferredVideoQualityHeight(),
+                        onDownloadPlaylist = { episodes, height ->
+                            val manager = vm.graph.videoDownloads
+                            episodes.filter { manager.states.value[it.id].canQueuePicture() }.forEach {
+                                manager.download(it, audioOnly = false, height = height)
+                            }
+                        },
+                        onDownload = {
+                            if (downloads[it.id]?.phase == app.peekturn.reader.video.VideoDownloadPhase.Failed) vm.graph.videoDownloads.retry(it.id)
+                            else vm.graph.videoDownloads.download(it,
+                                app.peekturn.reader.video.preferredAudioOnly(it, settings.videoAudioOnly),
+                                vm.graph.store.preferredVideoQualityHeight())
+                        },
+                        onRemoveDownload = { vm.graph.videoDownloads.remove(it.id) },
+                        onDownloadVideo = { vm.graph.videoDownloads.download(it, false, vm.graph.store.preferredVideoQualityHeight()) })
+                    2 -> StatisticsScreen(stats, books, videos, vm::open, { video ->
+                        onOpenVideo(video.id, playlists.firstOrNull { !video.isStandalone && video.id in it.videoIds }?.id)
+                    })
+                    else -> SettingsScreen(
+                        settings, vm::save, vm.graph.explanations::testConnection, vm.graph.speech,
+                        vm.graph.explanationCache::sizeBytes,
+                        {
+                            vm.graph.explanationCache.clear()
+                            vm.graph.developerLog.recordEvent("cache", "explanation-clear")
+                        },
+                        vm.graph.sentenceAudio::sizeBytes,
+                        {
+                            NarrationService.clearCache(context)
+                            vm.graph.developerLog.recordEvent("cache", "narration-clear")
+                        },
+                        vm.graph.developerLog::export,
+                        vm.graph.developerLog::clear,
+                        vm.graph.developerLog.updates,
+                        floatingLookupActive,
+                        onFloatingLookup,
+                        openModelSettings = openModelSettings,
+                        onModelSettingsOpened = onModelSettingsOpened
+                    )
+                }
+                if (state.busy) Box(
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.86f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LiquidGlassCard(
+                        modifier = Modifier.padding(24.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        strong = true,
+                        elevation = 8.dp
+                    ) {
+                        Column(
+                            Modifier.padding(horizontal = 28.dp, vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            CircularProgressIndicator()
+                            Spacer(Modifier.height(18.dp))
+                            Text(stringResource(R.string.shell_opening_book), style = MaterialTheme.typography.titleLarge)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                stringResource(R.string.shell_original_preserved),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
-                    },
-                    playlists = playlists,
-                    lastPlaylistId = vm.graph.store.lastVideoPlaylistId(),
-                    onOpenPlaylist = { playlist, episode -> onOpenVideo(episode.id, playlist.id) },
-                    onRemovePlaylist = { id ->
-                        scope.launch {
-                            try {
-                                vm.graph.store.removePlaylist(id)
-                            } catch (e: CancellationException) { throw e }
-                            catch (_: Exception) { snackbar.showSnackbar(playlistRemoveFailed) }
-                        }
-                    },
-                    downloads = downloads,
-                    preferredDownloadHeight = vm.graph.store.preferredVideoQualityHeight(),
-                    onDownloadPlaylist = { episodes, height ->
-                        val manager = vm.graph.videoDownloads
-                        episodes.filter { manager.states.value[it.id].canQueuePicture() }.forEach {
-                            manager.download(it, audioOnly = false, height = height)
-                        }
-                    },
-                    onDownload = {
-                        if (downloads[it.id]?.phase == app.peekturn.reader.video.VideoDownloadPhase.Failed) vm.graph.videoDownloads.retry(it.id)
-                        else vm.graph.videoDownloads.download(it,
-                            app.peekturn.reader.video.preferredAudioOnly(it, settings.videoAudioOnly),
-                            vm.graph.store.preferredVideoQualityHeight())
-                    },
-                    onRemoveDownload = { vm.graph.videoDownloads.remove(it.id) },
-                    onDownloadVideo = { vm.graph.videoDownloads.download(it, false, vm.graph.store.preferredVideoQualityHeight()) })
-                2 -> StatisticsScreen(stats, books, videos, vm::open, { video ->
-                    onOpenVideo(video.id, playlists.firstOrNull { !video.isStandalone && video.id in it.videoIds }?.id)
-                })
-                else -> SettingsScreen(
-                    settings, vm::save, vm.graph.explanations::testConnection, vm.graph.speech,
-                    vm.graph.explanationCache::sizeBytes,
-                    {
-                        vm.graph.explanationCache.clear()
-                        vm.graph.developerLog.recordEvent("cache", "explanation-clear")
-                    },
-                    vm.graph.sentenceAudio::sizeBytes,
-                    {
-                        NarrationService.clearCache(context)
-                        vm.graph.developerLog.recordEvent("cache", "narration-clear")
-                    },
-                    vm.graph.developerLog::export,
-                    vm.graph.developerLog::clear,
-                    vm.graph.developerLog.updates,
-                    floatingLookupActive,
-                    onFloatingLookup,
-                    openModelSettings = openModelSettings,
-                    onModelSettingsOpened = onModelSettingsOpened
-                )
-            }
-            if (state.busy) Surface(color = MaterialTheme.colorScheme.background.copy(alpha = .96f), modifier = Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                    CircularProgressIndicator()
-                    Spacer(Modifier.height(20.dp))
-                    Text(stringResource(R.string.shell_opening_book), style = MaterialTheme.typography.titleLarge)
-                    Text(stringResource(R.string.shell_original_preserved), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -304,12 +330,15 @@ private fun PeekturnHome(
     if (urlDialog) {
         AlertDialog(
             onDismissRequest = { urlDialog = false },
+            shape = MaterialTheme.shapes.large,
+            containerColor = glass.glassFillStrong,
             title = { Text(stringResource(if (videoUrlDialog) R.string.video_shell_import_title else R.string.shell_import_from_url)) },
             text = {
                 OutlinedTextField(
                     value = urlText, modifier = Modifier.fillMaxWidth(),
                     onValueChange = { urlText = it; urlInvalid = false },
                     singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                         keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri,
                         autoCorrectEnabled = false
@@ -357,47 +386,99 @@ private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
     )
     val icons = listOf(PeekturnIcons.BookOpen, PeekturnIcons.Video, PeekturnIcons.Statistics, PeekturnIcons.Settings)
     val colors = MaterialTheme.colorScheme
+    val glass = LocalLiquidGlass.current
     val labelStyle = MaterialTheme.typography.labelMedium
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    Column {
-        HorizontalDivider(color = colors.outlineVariant)
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val slotWidth = with(density) { (maxWidth / labels.size - 16.dp).roundToPx() }
-            val needsTwoRows = labels.any { measurer.measure(it, style = labelStyle, maxLines = 1).size.width > slotWidth }
-            if (needsTwoRows) {
-                Column(Modifier.fillMaxWidth().background(colors.surface)
-                    .windowInsetsPadding(NavigationBarDefaults.windowInsets)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-                    .selectableGroup(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    labels.indices.chunked(2).forEach { indices ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            indices.forEach { index ->
-                                val selected = selectedTab == index
-                                val color = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
-                                Row(
-                                    Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
-                                        .background(if (selected) colors.primaryContainer else colors.surface)
-                                        .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(icons[index], contentDescription = null, modifier = Modifier.size(20.dp), tint = color)
-                                    Text(labels[index], style = labelStyle, color = color)
-                                }
+    val activeBrush = Brush.linearGradient(listOf(glass.specularTopRim, Color.Transparent))
+    val activeShape = RoundedCornerShape(22.dp)
+
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+    ) {
+        val slotWidth = with(density) { ((maxWidth - 12.dp) / labels.size - 12.dp).roundToPx() }
+        val needsTwoRows = labels.any { measurer.measure(it, style = labelStyle, maxLines = 1).size.width > slotWidth }
+        if (needsTwoRows) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .liquidGlassSurface(RoundedCornerShape(28.dp), strong = true, elevation = 6.dp)
+                    .padding(6.dp)
+                    .selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                labels.indices.chunked(2).forEach { indices ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        indices.forEach { index ->
+                            val selected = selectedTab == index
+                            val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                            Row(
+                                Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .clip(activeShape)
+                                    .background(
+                                        if (selected) colors.primaryContainer.copy(alpha = 0.82f) else Color.Transparent,
+                                        activeShape
+                                    )
+                                    .then(if (selected) Modifier.border(BorderStroke(1.dp, activeBrush), activeShape) else Modifier)
+                                    .selectable(selected, role = Role.Tab, onClick = { onSelect(index) })
+                                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(icons[index], contentDescription = null, modifier = Modifier.size(20.dp), tint = contentColor)
+                                Text(
+                                    labels[index],
+                                    style = labelStyle,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = contentColor
+                                )
                             }
                         }
                     }
                 }
-            } else {
-                NavigationBar(containerColor = colors.surface, tonalElevation = 0.dp) {
-                    labels.forEachIndexed { index, label ->
-                        NavigationBarItem(selected = selectedTab == index, onClick = { onSelect(index) },
-                            icon = { Icon(icons[index], contentDescription = null) },
-                            label = { Text(label, maxLines = 1, softWrap = false) },
-                            colors = NavigationBarItemDefaults.colors(indicatorColor = colors.primaryContainer,
-                                selectedIconColor = colors.primary, selectedTextColor = colors.primary))
+            }
+        } else {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .liquidGlassSurface(RoundedCornerShape(28.dp), strong = true, elevation = 6.dp)
+                    .padding(horizontal = 6.dp, vertical = 5.dp)
+                    .selectableGroup(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                labels.forEachIndexed { index, label ->
+                    val selected = selectedTab == index
+                    val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = 54.dp)
+                            .clip(activeShape)
+                            .background(
+                                if (selected) colors.primaryContainer.copy(alpha = 0.82f) else Color.Transparent,
+                                activeShape
+                            )
+                            .then(if (selected) Modifier.border(BorderStroke(1.dp, activeBrush), activeShape) else Modifier)
+                            .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
+                    ) {
+                        Icon(icons[index], contentDescription = null, modifier = Modifier.size(21.dp), tint = contentColor)
+                        Text(
+                            label,
+                            style = labelStyle,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = contentColor,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package app.peekturn.reader.reader
 
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -34,10 +35,14 @@ class ReaderDesignUiTest {
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         return layouts.single()
     }
+    private fun choosePreset(rowTitleId: Int, optionLabelId: Int) {
+        compose.onNode(
+            hasText(label(optionLabelId)) and
+                hasAnyAncestor(hasContentDescription(label(rowTitleId)))
+        ).performScrollTo().performClick()
+    }
     private fun chooseLargeText() {
-        compose.onNode(hasText(label(R.string.reader_size_large)) and
-            hasAnyAncestor(hasContentDescription(label(R.string.reader_typography_size))))
-            .performScrollTo().performClick()
+        choosePreset(R.string.reader_typography_size, R.string.reader_size_large)
     }
 
     @Test fun previewShowsTheDraftAndOnlyApplyCommitsItsPreferences() {
@@ -97,6 +102,67 @@ class ReaderDesignUiTest {
         compose.onNodeWithText("A later passage.").assertExists()
     }
 
+    @Test fun typographySheetSupportsThemeFontPickerAndExpandedLayoutPresetsBeforeApply() {
+        var applied: Pair<ReaderPreferences, String>? = null
+        val initial = AppSettings()
+        compose.setContent {
+            PeekturnTheme {
+                ReaderTypographySheet(
+                    initial,
+                    onApply = { reading, theme -> applied = reading to theme },
+                    onDismiss = {}
+                )
+            }
+        }
+
+        // Select Warm Paper theme via ThemeChoices.
+        compose.onNode(hasText(label(R.string.settings_theme_warm)) and isSelectable())
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+
+        // Open font picker dialog and select Literata.
+        compose.onNodeWithText(label(R.string.reader_typography_font)).performScrollTo().performClick()
+        compose.onNode(hasText("Literata") and isSelectable()).performScrollTo().performClick()
+        compose.onNodeWithText("Literata").assertExists()
+
+        // Configure primary layout presets: FONT_SIZE, LINE_HEIGHT, SIDE_MARGINS.
+        choosePreset(R.string.reader_typography_size, R.string.reader_size_extra_large)
+        choosePreset(R.string.reader_typography_line_height, R.string.reader_preset_large)
+        choosePreset(R.string.reader_typography_side_margins, R.string.reader_preset_small)
+
+        // Secondary spacing presets stay folded behind More until expanded.
+        compose.onNodeWithContentDescription(label(R.string.reader_typography_paragraph_spacing)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(label(R.string.reader_typography_letter_spacing)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(label(R.string.reader_typography_vertical_padding)).assertDoesNotExist()
+
+        compose.onNodeWithText(label(R.string.reader_typography_more)).performScrollTo().performClick()
+        compose.onNodeWithText(label(R.string.reader_typography_less)).performScrollTo().assertIsDisplayed()
+
+        // Configure secondary presets: PARAGRAPH_SPACING, LETTER_SPACING, VERTICAL_PADDING.
+        choosePreset(R.string.reader_typography_paragraph_spacing, R.string.reader_preset_large)
+        choosePreset(R.string.reader_typography_letter_spacing, R.string.reader_preset_medium)
+        choosePreset(R.string.reader_typography_vertical_padding, R.string.reader_preset_large)
+
+        compose.runOnIdle { assertNull(applied) }
+        compose.onNodeWithText(label(R.string.reader_typography_apply)).performClick()
+        compose.runOnIdle {
+            assertEquals(
+                initial.reading.copy(
+                    fontFamily = "literata",
+                    fontSize = 150.0,
+                    lineHeight = 1.9,
+                    pageMargins = 0.6,
+                    paragraphSpacing = 1.1,
+                    letterSpacing = 0.05,
+                    topPaddingDp = 56.0,
+                    bottomPaddingDp = 80.0
+                ) to "warm",
+                applied
+            )
+        }
+    }
+
     @Test fun narrationOffersExplicitSpeedChoicesWithoutDispatchingOtherControls() {
         val events = mutableListOf<String>()
         val state = mutableStateOf(NarrationState(active = true, playing = true, speed = 1f))
@@ -125,5 +191,67 @@ class ReaderDesignUiTest {
         compose.runOnIdle { assertEquals(listOf("speed:1.25"), events) }
         descriptions.forEach { compose.onNodeWithContentDescription(label(it)).performClick() }
         compose.runOnIdle { assertEquals(listOf("speed:1.25", "previous", "pause", "next", "paragraph", "stop"), events) }
+    }
+
+    @Test fun compactNarrationRendersOnlyThreeTransportControlsWithNoPersistentMenuLabel() {
+        val events = mutableListOf<String>()
+        val state = mutableStateOf(NarrationState(active = true, playing = true, speed = 1f))
+        var density = 1f
+        compose.setContent {
+            density = LocalDensity.current.density
+            PeekturnTheme {
+                ReaderPosition(
+                    chapter = "Chapter 1",
+                    progress = "12%",
+                    theme = "crystal",
+                    stableInsets = WindowInsets(0, 0, 0, 0)
+                )
+                ReaderCompactNarration(
+                    theme = "crystal",
+                    immersive = true,
+                    state = state.value,
+                    onPlayPause = {
+                        events += if (state.value.playing) "pause" else "play"
+                        state.value = state.value.copy(playing = !state.value.playing)
+                    },
+                    onPrevious = { events += "previous" },
+                    onNext = { events += "next" }
+                )
+            }
+        }
+
+        // Passive immersive reading position labels display without adding any corner Menu button.
+        compose.onNodeWithText("Chapter 1").assertIsDisplayed()
+        compose.onNodeWithText("12%").assertIsDisplayed()
+        compose.onNodeWithText("Menu", ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithText("菜单").assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.reader_control_contents)).assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.reader_control_typography)).assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.reader_control_options)).assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.reader_control_read_aloud)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(label(R.string.reader_narration_next_paragraph)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(label(R.string.reader_narration_stop)).assertDoesNotExist()
+
+        // Only the 3 collapsed transport actions exist, each with >= 48dp touch bounds.
+        compose.onAllNodes(hasClickAction()).assertCountEquals(3)
+        listOf(
+            R.string.reader_narration_previous,
+            R.string.reader_narration_pause,
+            R.string.reader_narration_next
+        ).forEach { id ->
+            val node = compose.onNodeWithContentDescription(label(id))
+            node.assertIsDisplayed()
+            val bounds = node.fetchSemanticsNode().boundsInRoot
+            assertTrue("Compact transport height >= 48dp: $bounds", bounds.height / density >= 47.9f)
+            assertTrue("Compact transport width >= 48dp: $bounds", bounds.width / density >= 47.9f)
+        }
+
+        compose.onNodeWithContentDescription(label(R.string.reader_narration_previous)).performClick()
+        compose.onNodeWithContentDescription(label(R.string.reader_narration_pause)).performClick()
+        compose.onNodeWithContentDescription(label(R.string.reader_narration_play)).assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription(label(R.string.reader_narration_next)).performClick()
+        compose.runOnIdle {
+            assertEquals(listOf("previous", "pause", "play", "next"), events)
+        }
     }
 }

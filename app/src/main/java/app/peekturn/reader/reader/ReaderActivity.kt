@@ -248,7 +248,9 @@ class ReaderActivity : AppCompatActivity() {
                                         }
                                     }
                                 )
-                                ReaderPosition(chapterLabel, positionLabel, settings.appTheme, stableInsets)
+                                if (!chrome.visible) {
+                                    ReaderPosition(chapterLabel, positionLabel, settings.appTheme, stableInsets)
+                                }
                                 if (chrome.visible) {
                                     ReaderChrome(
                                         theme = settings.appTheme,

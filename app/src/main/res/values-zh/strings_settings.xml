@@ -3,6 +3,8 @@
     <string name="settings_title">设置</string>
     <string name="settings_appearance">外观</string>
     <string name="settings_theme_dark">专注深色</string>
+    <string name="settings_theme_crystal">冰晶清透</string>
+    <string name="settings_theme_frost">曜石柔雾</string>
     <string name="settings_theme_light">经典白</string>
     <string name="settings_theme_warm">暖纸</string>
     <string name="settings_theme_oled">午夜黑</string>

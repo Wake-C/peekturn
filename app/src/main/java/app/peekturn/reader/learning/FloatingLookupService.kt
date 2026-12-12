@@ -33,12 +33,12 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.widget.FrameLayout
+import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
-import android.view.WindowManager
-import android.widget.Toast
-import android.widget.FrameLayout
-import android.view.animation.DecelerateInterpolator
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -53,11 +53,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -69,8 +69,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.core.content.edit
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -87,11 +87,16 @@ import app.peekturn.reader.PeekturnApp
 import app.peekturn.reader.R
 import app.peekturn.reader.model.LookupContext
 import app.peekturn.reader.speech.PronunciationPlayer
+import app.peekturn.reader.ui.LiquidGlassCard
+import app.peekturn.reader.ui.LocalLiquidGlass
 import app.peekturn.reader.ui.PeekturnIcons
 import app.peekturn.reader.ui.PeekturnTheme
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -105,9 +110,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import kotlin.math.roundToInt
 
 /** One explicit full-display sharing session; no image or OCR result is saved to disk or logged. */
 class FloatingLookupService : Service() {
@@ -344,26 +346,34 @@ class FloatingLookupService : Service() {
             addView(overlay { setContent {
                 val settings by graph.store.settings.collectAsState()
                 PeekturnTheme(settings.appTheme) {
+                    val glass = LocalLiquidGlass.current
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        if (dragging) Box(Modifier.offset(y = 11.5.dp).size(17.dp)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = .72f), CircleShape)
-                            .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
-                            contentAlignment = Alignment.Center) {
+                        if (dragging) Box(
+                            Modifier
+                                .offset(y = 11.5.dp)
+                                .size(17.dp)
+                                .background(glass.glassFillStrong, CircleShape)
+                                .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Box(Modifier.size(3.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
                         }
                         val dockedAlign = if (p.x == 0) Alignment.BottomStart else Alignment.BottomEnd
-                        Surface(
+                        LiquidGlassCard(
                             modifier = if (docked) Modifier.align(dockedAlign)
                                 .padding(horizontal = 4.dp, vertical = 2.dp).size(30.dp, 40.dp)
-                                else Modifier.offset(y = 30.dp).size(33.dp),
+                                else Modifier.offset(y = 30.dp).size(34.dp),
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surface.copy(alpha = if (docked) .96f else .82f),
-                            shadowElevation = 2.dp
+                            strong = true,
+                            elevation = 3.dp,
+                            contentAlignment = Alignment.Center
                         ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(PeekturnIcons.Search, contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                            }
+                            Icon(
+                                PeekturnIcons.Search,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(16.dp)
+                            )
                         }
                     }
                 }
@@ -496,24 +506,47 @@ class FloatingLookupService : Service() {
             setContent {
                 val settings by graph.store.settings.collectAsState()
                 PeekturnTheme(settings.appTheme) {
-                    Surface(shape = MaterialTheme.shapes.medium,
-                        color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+                    LiquidGlassCard(
+                        shape = RoundedCornerShape(20.dp),
+                        modal = true,
+                        elevation = 8.dp
+                    ) {
                         Column(Modifier.padding(vertical = 4.dp)) {
-                            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                .toggleable(autoDock, role = Role.Switch, onValueChange = ::changeAutoDock)
-                                .padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.floating_lookup_auto_dock),
-                                    Modifier.weight(1f).padding(end = 8.dp), style = MaterialTheme.typography.bodyMedium)
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .toggleable(autoDock, role = Role.Switch, onValueChange = ::changeAutoDock)
+                                    .padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    stringResource(R.string.floating_lookup_auto_dock),
+                                    Modifier.weight(1f).padding(end = 8.dp),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                                 Switch(checked = autoDock, onCheckedChange = null)
                             }
-                            HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .clickable(role = Role.Button) { stopLookup("stop-requested") }
-                                .padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            HorizontalDivider(
+                                Modifier.padding(horizontal = 14.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                            )
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .clickable(role = Role.Button) { stopLookup("stop-requested") }
+                                    .padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 val error = MaterialTheme.colorScheme.error
                                 Icon(PeekturnIcons.Stop, null, Modifier.size(17.dp), tint = error)
-                                Text(stringResource(R.string.floating_lookup_stop_menu), Modifier.padding(start = 10.dp),
-                                    color = error, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    stringResource(R.string.floating_lookup_stop_menu),
+                                    Modifier.padding(start = 10.dp),
+                                    color = error,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
                             }
                         }
                     }

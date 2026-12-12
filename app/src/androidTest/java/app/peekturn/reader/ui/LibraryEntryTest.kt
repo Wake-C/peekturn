@@ -56,12 +56,12 @@ class LibraryEntryTest {
         compose.runOnIdle { assertEquals(1, opened); assertEquals(1, imported) }
     }
 
-    @Test fun emptyVideoLibraryKeepsAnAccessiblePlusWithoutImportText() {
+    @Test fun emptyVideoLibraryOffersImportCtaAndAccessiblePlus() {
         var imported = 0
         compose.setContent { PeekturnTheme { VideoLibraryScreen(emptyList(), {}, { imported++ }, {}) } }
-        compose.onNodeWithText(text(R.string.video_ui_import_video)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.video_ui_import_video)).assertIsDisplayed().performClick()
         compose.onNodeWithContentDescription(text(R.string.video_ui_import_video)).assertIsDisplayed().performClick()
-        compose.runOnIdle { assertEquals(1, imported) }
+        compose.runOnIdle { assertEquals(2, imported) }
     }
 
     @Test fun videoEntriesOpenWhileTheContinueHeadingOptionsAndImportStaySeparate() {
@@ -73,10 +73,11 @@ class LibraryEntryTest {
             PeekturnTheme { VideoLibraryScreen(listOf(video, second), { opened += it.id }, { imported++ }, { removed++ }) }
         }
         compose.onAllNodesWithText(text(R.string.design_continue_video)).assertCountEquals(1)
-        compose.onAllNodesWithText(video.title).assertCountEquals(2)[0].performClick()
+        compose.onAllNodesWithText(video.title).assertCountEquals(1)[0].performClick()
         compose.onNodeWithText(second.title).performClick()
         compose.onNodeWithText(text(R.string.video_ui_import_video)).assertDoesNotExist()
         compose.onNodeWithContentDescription(text(R.string.video_ui_import_video)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.video_ui_continue_options, video.title)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.video_ui_video_options, second.title)).performClick()
         compose.onNodeWithText(text(R.string.video_ui_remove)).assertIsDisplayed()
         compose.runOnIdle {

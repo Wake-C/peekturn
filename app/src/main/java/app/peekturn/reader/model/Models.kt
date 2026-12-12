@@ -78,7 +78,8 @@ enum class FullscreenCaptionLength { SHORT, STANDARD }
 const val DEFAULT_VIDEO_QUALITY_HEIGHT = 720
 
 /** Appearance for a new installation or a missing/invalid saved choice. */
-const val DEFAULT_APP_THEME = "light"
+const val DEFAULT_APP_THEME = "crystal"
+val SUPPORTED_APP_THEMES = setOf("crystal", "frost", "light", "warm", "sage", "dark", "oled")
 
 data class AppSettings(
     val quickExplain: Boolean = false,

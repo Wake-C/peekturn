@@ -41,11 +41,11 @@ class VideoSourceLinkTest {
             }
         }
 
-        tapSource(playlist.title, "https://www.youtube.com/watch?v=SZhUit28l9o&t=65s", R.string.video_ui_continue_options)
         tapSource(playlist.title, "https://www.youtube.com/playlist?list=PL0123456789", R.string.playlist_library_options)
         tapSource(standalone.title, "https://www.youtube.com/watch?v=jNQXAC9IVRw")
         compose.onNodeWithText(standalone.title).performClick()
-        compose.runOnIdle { assertEquals(listOf(standalone.id), opened) }
+        compose.onNodeWithText(playlist.title).performClick()
+        compose.runOnIdle { assertEquals(listOf(standalone.id, latest.id), opened) }
     }
 
     @Test fun anEpisodeSourceOpensThatVideoWithoutSelectingItOrClosingTheSheet() {

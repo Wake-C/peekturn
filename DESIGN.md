@@ -1,28 +1,29 @@
 ---
 name: Peekturn
-description: Android reading and playback controls on quiet paper-like surfaces.
+description: Android reading and video language-learning surfaces rendered in translucent Liquid Glass over calm paper stocks.
 colors:
-  primary: "#3267C8"
+  primary: "#0066DC"
   on-primary: "#FFFFFF"
-  primary-container: "#E8EFFB"
-  background: "#FAFAFA"
-  surface: "#FFFFFF"
-  surface-low: "#F5F6F7"
-  ink: "#282C31"
-  muted: "#656A70"
-  divider: "#E5E7E9"
-  error: "#B3423D"
+  primary-container: "#D9EAFF"
+  background: "#EEF5FC"
+  surface: "#F9FCFF"
+  surface-low: "#F3F8FD"
+  ink: "#0C1829"
+  muted: "#425268"
+  divider: "#D2E0EE"
+  error: "#A93530"
+  launcher-background: "#D4DEE6"
 typography:
-  screen: {fontFamily: "sans-serif", fontSize: "28px", fontWeight: 600, lineHeight: "34px"}
-  section: {fontFamily: "sans-serif", fontSize: "18px", fontWeight: 600, lineHeight: "26px"}
-  row: {fontFamily: "sans-serif", fontSize: "15px", fontWeight: 500, lineHeight: "21px"}
+  screen: {fontFamily: "sans-serif", fontSize: "27px", fontWeight: 700, lineHeight: "33px"}
+  section: {fontFamily: "sans-serif", fontSize: "18px", fontWeight: 600, lineHeight: "25px"}
+  row: {fontFamily: "sans-serif", fontSize: "15px", fontWeight: 600, lineHeight: "21px"}
   body: {fontFamily: "sans-serif", fontSize: "16px", fontWeight: 400, lineHeight: "24px"}
-  metadata: {fontFamily: "sans-serif", fontSize: "12px", fontWeight: 400, lineHeight: "18px"}
-rounded: {thumbnail: "8px", resume: "12px", lookup: "20px"}
-spacing: {metadata: "3px", small: "8px", row: "12px", section: "16px", gutter: "20px"}
+  metadata: {fontFamily: "sans-serif", fontSize: "12px", fontWeight: 400, lineHeight: "17px"}
+rounded: {thumbnail: "8px", card: "18px", group: "20px", resume: "22px", lookup: "24px", dock: "28px"}
+spacing: {metadata: "4px", small: "8px", row: "12px", section: "16px", gutter: "20px"}
 components:
   video-options: {size: "48px", textColor: "{colors.muted}"}
-  resume-row: {backgroundColor: "{colors.surface-low}", rounded: "{rounded.resume}"}
+  resume-row: {backgroundColor: "{colors.surface}", rounded: "{rounded.resume}"}
   lookup: {backgroundColor: "{colors.surface}", rounded: "{rounded.lookup}"}
   primary-action: {backgroundColor: "{colors.primary}", textColor: "{colors.on-primary}"}
   metadata: {typography: "{typography.metadata}", textColor: "{colors.muted}"}
@@ -32,59 +33,63 @@ components:
 
 ## Overview
 
-A book page, a subtitle or a selected word gets the strongest emphasis on its screen. The surrounding controls use recognizable outlines, labels and blue selection cues. On the video shelf, the cover and title open the item. The trailing overflow button brings together the full title, the original YouTube link and other actions for that item.
+A book page, a subtitle or a selected word gets the strongest emphasis on its screen. Surrounding shelves, floating docks, sheets and lookup overlays use translucent **Liquid Glass** surfaces (`LiquidGlassCard`, `LiquidGlassPill`, `LiquidGlassSurface`) with directional specular rims, soft sheen gradients and WCAG >= 4.5:1 ink contrast. Reading pages themselves remain calm, uniform paper stocks without ambient glow orbs so long-form reading stays effortless. The localized Chinese app name remains **憩页**.
 
-This is the Android design baseline. The frontmatter expresses Classic White at nominal density for design tools. Implement layout in dp and type in sp so display density and the reader’s font scale continue to work. Compose values and theme variants live in [Theme.kt](app/src/main/java/app/peekturn/reader/ui/Theme.kt).
+This is the Android design baseline. The frontmatter expresses **Crystal Glass** (`crystal`, the default theme) at nominal density for design tools. Implement layout in dp and type in sp so display density and the reader's font scale continue to work. Compose color schemes, `LiquidGlassPalette` tokens and theme variants live in [Theme.kt](app/src/main/java/app/peekturn/reader/ui/Theme.kt) and [LiquidGlass.kt](app/src/main/java/app/peekturn/reader/ui/LiquidGlass.kt).
 
-## Colors
+## Colors & Themes
 
-Classic White is the default. The near-white canvas and white sheets differ slightly. Strong ink carries titles and reading text, muted ink carries timestamps, authors and secondary actions, and a pale rule divides neighboring rows. Blue marks the primary action, active tab or selection. The current transcript sentence uses the theme’s primary container at 78% opacity. Error text uses the error role and sits near the affected action.
+**Crystal Glass** (`crystal`, `冰晶清透`) is the default installation theme: a cool ice-blue canvas (`#EEF5FC`) with translucent glass sheets, `#0C1829` ink, `#425268` secondary ink and `#0066DC` cobalt selection cues. **Satin Frost** (`frost`, `曜石柔雾`) offers a pearl-slate frosted acrylic palette (`#ECEFF4` canvas, `#2454C6` slate-indigo accent, `#111827` ink).
 
-Warm Paper and Sage change the paper and ink together. Charcoal uses a dark gray canvas and a lighter surface; OLED uses a black canvas. Both dark palettes use a lighter blue accent. The theme chooser shows the actual paper and ink of each choice. Fullscreen video uses a black surround and light controls over a dark scrim.
+All five established reading stocks are preserved and paired with tailored `LiquidGlassPalette` chrome tokens:
+- **Classic White** (`light`, `经典白`): neutral near-white `#FAFAFA` canvas and `#3267C8` blue accent.
+- **Warm Paper** (`warm`, `暖纸`): warm parchment `#F5F0E5` canvas and `#38352F` sepia-charcoal ink.
+- **Sage** (`sage`, `鼠尾草`): soft vegetal `#E6EDDF` canvas and `#303A2E` forest ink.
+- **Focus Dark** (`dark`, `专注深色`): charcoal `#1D1E20` canvas with dark specular glass chrome and `#8AB1F5` accent.
+- **Midnight** (`oled`, `午夜黑`): true `#000000` OLED black canvas with `#111214` / `#151820` dark glass overlays.
+
+`LiquidGlassBackdrop` paints subtle radial ambient light behind app shelves, statistics and settings, while publication pages and fullscreen video keep pure paper or black surrounds. The current transcript sentence uses the active theme's primary container tint. Error text uses the semantic error role beside the affected control.
 
 ## Typography
 
-The app shell uses Android system sans. Screen headings are 28/34 sp, section headings 18/26 sp, row titles 15/21 sp and metadata 12/18 sp (size/line height). The inline word lookup gives the selection a larger 32/37 sp heading. Keep the whole type hierarchy when the system font size changes.
+The app shell uses Android system sans. Screen headings are 27/33 sp bold, section headings 18/25 sp semibold, row titles 15/21 sp semibold, body text 16/24 sp and metadata 12/17 sp (size/line height). The compact word lookup gives the selected headword a 27/32 sp Source Serif 4 heading (`24/29 sp` in compact landscape video or external overlay mode). Keep the full type hierarchy intact when the system font scale changes up to 2x.
 
-Publication text follows the book and reader preferences. The fallback book jacket and quoted original sentence make selective use of serif type. Video duration and progress use compact clock notation; the stats screen also has a compact duration format so the unit stays beside its number.
+Publication text follows the book and reader preferences (`System font`, `Literata`, `Source Serif 4`, `Noto Serif`, `Atkinson Hyperlegible` and `Source Sans 3`). Quoted source sentences and book shelf titles make selective use of Source Serif 4. Video duration and playback positions use compact clock notation (`01:35 / 05:00`), and statistics use compact unit-attached durations.
 
 ## Layout
 
-- **Shelves.** Start the book and video lists with 20 dp side gutters and 16 dp top padding. Video rows have 12 dp vertical padding and a 12 dp gap between the 84 dp-wide thumbnail and the text. Keep title, author and progress close with 3 dp between lines of metadata. The larger resume row precedes the ordinary list.
-- **Narrow screens and large text.** Measure the localized bottom navigation labels at the active font scale. Use two rows when the labels cannot fit in a single row. The theme picker reduces column count when space is tight so individual words stay intact.
-- **Video and transcripts.** In portrait, the picture sits above a scrollable transcript. Single-line subtitles keep a comfortable touch target and wrapped lines grow with the text. Preview the selected subtitle size in playback settings. Keep tap-to-look-up available in both orientations.
-- **Portrait fullscreen.** Preserve the existing below-picture / overlay placement, padding, wrapping and scrolling. A wide video can use the space immediately below the picture for subtitles; with less room they overlay the picture. Landscape line limits and pagination do not change this layout.
-- **Landscape fullscreen.** Measure the text at the active width, subtitle size and font scale; show at most two lines. Anchor the last line box to the actual fitted picture's bottom edge, with no added bottom padding or reserved empty line. A single line uses that same bottom edge. Long text continues in complete, reachable pages while preserving the source text, cue identity, selection offsets and available timing anchors. Playback controls make room for the captions; showing controls must not move or rewrap them.
-- **Settings.** The settings page caps content width at 640 dp and uses a 20 dp horizontal inset. Put a short current value in the disclosure row and detailed controls on the next surface. Keep form commit and cancel actions visible while the fields scroll above the keyboard.
+- **Shelves & visual progress cards.** Start the book and video lists with 20 dp side gutters and 16 dp top padding. Items sit on rounded `LiquidGlassCard` surfaces (`22 dp` strong glass for the `Continue reading` / `Continue watching` hero card; `18 dp` for shelf rows) separated by 10 dp vertical spacing. Video shelf cards display 16:9 thumbnails (`112 dp` wide on hero cards, `104 dp` on standard shelf rows, `88 dp` / `84 dp` on narrow viewports) with bottom-end clock duration badges, a 4 dp horizontal progress track (`HorizontalProgressTrack`), watched position or `Watched` / `Not started` metadata, and offline download state.
+- **Floating capsule bottom dock & narrow screens.** `HomeNavigation` floats inside a 28 dp translucent Liquid Glass capsule inset `14 dp` horizontally and `6 dp` vertically above system navigation bars, highlighting the active destination inside a 22 dp specular glass pill. Measure localized labels at the active font scale and switch cleanly to a 2x2 capsule grid when labels cannot fit on one row. `ThemeChoices` adapts column count (`4`, `3`, `2` or `1`) so individual words never split mid-word.
+- **Pure center-tap immersive reading & narration.** The book page has zero persistent corner menu buttons: `ReaderPosition` renders only passive, non-interactive 11 dp chapter and progress labels. Only a center-page tap toggles the floating 26 dp Liquid Glass `ReaderMenuBar` (`Contents`, `Layout`, `Features`, `Listen`) and expanded `ReaderNarrationCard`. While chrome is hidden during active read-aloud narration, `ReaderCompactNarration` shows only a centered 3-button translucent Liquid Glass pill (`Previous`, `Play/Pause`, `Next`) with 48 dp touch targets and no persistent "Menu" label.
+- **Video and transcripts.** In portrait, the picture sits above a scrollable transcript with tap-to-look-up available in both orientations. Portrait fullscreen preserves below-picture or overlay subtitle placement, while landscape fullscreen limits subtitles to at most two lines anchored to the fitted picture's bottom edge without shifting or rewrapping when playback controls appear.
+- **Settings progressive disclosure.** `SettingsScreen` caps content width at 640 dp with 20 dp horizontal padding and groups related rows inside 20 dp `SettingsGroup` glass cards. `AppearancePreference` starts **collapsed**, showing only the active theme summary and color dot until tapped to expand `ThemeChoices` inline (and collapses back on a second tap). AI profiles show concise radio summary rows on the top-level screen; raw credentials and service fields (`API key`, `Base URL`, `Model ID`, `Temperature`) appear only inside `ModelConfigurationDialog` when editing a profile or clicking `Add`.
 
 ## Elevation & Depth
 
-Shelves use hairlines and changes in surface tone. The bottom navigation sits on its own surface with a top divider. The resume row uses a low-contrast fill. Floating help needs stronger separation from the material underneath: the in-app lookup uses a 6 dp shadow and the cross-app overlay uses 1 dp.
+Depth comes from translucent glass fills (`glassFill` / `glassFillStrong`), 135-degree specular sheen gradients, 1 dp directional rim borders (`specularTopRim` to `specularBottomRim`) and soft tinted drop shadows (`dropShadowColor`): 2 dp on standard shelf cards, 5 dp on hero resume cards, 6 dp on the floating navigation and reader docks, 8 dp on the in-app `LearningPopup` and modal dialogs, and 2 dp on the external cross-app lookup card.
 
 ## Shapes
 
-The shared Material corner scale is 6, 10, 16, 24 and 28 dp. Component-specific shapes also carry meaning. Video thumbnails have 8 dp corners and a 16:9 crop. The resume row uses 12 dp corners. The in-app lookup uses 20 dp and the smaller external overlay uses 14 dp. Fallback book jackets use tighter corners at the spine than at the fore edge. Theme samples are circular so each paper color is easy to compare.
+The shared Liquid Glass squircle corner scale is `8`, `12`, `20`, `24` and `28 dp`. Video thumbnails use `8 dp` corners with a 16:9 crop; icon medallions (`LiquidGlassIconBadge`) use `11 dp` on a `34 dp` square; shelf cards use `18 dp`; grouped settings cards use `20 dp`; hero resume cards and active dock pills use `22 dp`; in-app lookup sheets and dialogs use `24 dp` (`18 dp` for the cross-app overlay); the reader dock uses `26 dp`; modal bottom sheets and the home navigation capsule use `28 dp`; and segmented tabs, filter chips and collapsed transport controls use `CircleShape` pills (`LiquidGlassPill`). Theme swatches remain circular (`46 dp`) with an active primary ring and check badge.
 
 ## Components
 
 | Element | Convention to preserve |
 | --- | --- |
-| Launcher icon | The black-and-cream animal looking over an orange book on yellow belongs to the app identity. Use the supplied artwork. The adaptive launcher has separate background, foreground and monochrome resources. |
-| Toolbar and row icons | Shared Lucide outlines use a 24 dp grid, rounded caps and joins, and a 1.8 dp stroke. Directional navigation mirrors in RTL. Playback transport retains its direction. The shared icon button has a 48 dp target, spoken action name and long-press tooltip. Give repeated overflow buttons the video title in their spoken label. |
-| Bottom navigation | Library, Video, Statistics and Settings each have an icon and a visible label. The selected destination gains a tinted pill behind the icon. |
-| Shelf and episode rows | Show actual cover art when available. Give the title and cover one local open/select action. Show up to three lines for video titles and expose the complete title and YouTube link in the overflow menu. The episode picker retains source episode numbers after sorting and marks the current episode with a tinted row and play outline. |
-| Book contents and search | Expose the authored chapters of the bundled book by name. On search submission, give the results the space occupied by the keyboard and label the count as partial until the search is complete. |
-| Lookup | Lead with the selected word and pronunciation control. Keep the Dictionary and Explain tabs in place as the results change. Keep the original sentence collapsed initially so examples and related words have room. A close icon and system Back dismiss the lookup. When model setup is required, offer the offline dictionary and a direct route to the model editor. |
-| Forms and choices | Model settings use labeled outlined fields. Provider presets supply editable defaults; advanced settings retain configuration name, Base URL and model ID / alias for OpenAI-compatible services. Show required fields when a new configuration is incomplete. Reading appearance uses selectable paper-and-ink previews with a ring and check on the current choice. An icon can support the adjacent label without repeating it to a screen reader. |
-| Status and recovery | Keep download state and saved position with their item. Use a filled button for the main recovery action and a text button for the secondary one. Keep saved subtitle text and source identity available when the stream fails. The article import screen confirms that it found article text before offering import. |
-| Statistics | Give new users a plain empty state. Introduce counters and charts once learning time is recorded. Label the cumulative learning time shown with recent videos. |
-| Floating lookup | Explain the app selection and return steps before the Android overlay permission screen. Keep the lookup card's header anchored while results change. Tap the floating control for docking and stop actions. |
+| Launcher icon | The Optical Prism Black Cat peeking over an open crystal-glass book on cool mist (`#D4DEE6`) defines the app identity. Keep separate adaptive `@color/launcher_background`, `@drawable/peekturn_foreground` and `@drawable/peekturn_monochrome` resources. |
+| Duotone icons | `PeekturnIcons` use a layered duotone Liquid Glass geometry on a 24 dp grid: 20% translucent inner glass fills paired with 1.75 dp rounded strokes. Directional chevrons and back arrows mirror in RTL; playback transport retains direction. Every interactive icon keeps a >= 48 dp touch target and spoken label; repeated overflow buttons include the book, video or profile title. |
+| Bottom navigation | Floating Liquid Glass capsule dock housing Library, Video, Statistics and Settings with icon + visible label and a specular pill on the active tab. |
+| Shelf and episode rows | Show cover art or 16:9 video thumbnails with duration badges and 4 dp visual progress tracks. Give cover and title a single `Role.Button` open action, keep up to three title lines on video cards, and place full title, YouTube source link, download and removal in the trailing 48 dp overflow menu. |
+| Reader chrome & typography | Pure center-tap immersive page with no corner menu buttons; collapsed narration shows only `Previous`, `Play/Pause` and `Next` in a centered glass pill. `ReaderTypographySheet` preserves live preview, 7-theme picker, font family dialog, primary presets (`Size`, `Line height`, `Side margins`), expandable `More layout options` (`Paragraph spacing`, `Letter spacing`, `Top and bottom space`), and draft commit only on `Apply`. |
+| Compact lookup | Inset 24 dp Liquid Glass half-sheet anchored by the serif headword, 48 dp speaker and close buttons, single-line IPA/part-of-speech row, and stable `Explain` / `Dictionary` pill tabs. Show meaning, accent-bar context card, **2 bilingual examples** with independent >= 48 dp speaker controls, **single-row side-by-side Synonyms & Antonyms pills** (wrapping cleanly on narrow widths or 2x font scale), and an initially collapsed `Original sentence` card. |
+| Progressive settings & forms | Group settings into translucent cards with 34 dp duotone icon badges. Keep `Appearance` collapsed to its active theme summary until tapped, and keep `API key`, `Base URL`, `Model ID` and `Temperature` inside `ModelConfigurationDialog` (folding `Advanced settings` by default when a profile is already complete). |
+| Status, stats & floating lookup | Keep download state and saved position on their item card; provide a plain empty state before learning time is recorded; and explain overlay permission steps before launching Android settings while keeping the external lookup header anchored. |
 
-Sources include [icon geometry](app/src/main/java/app/peekturn/reader/ui/PeekturnIcons.kt), [launcher layers](app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml), [video shelf](app/src/main/java/app/peekturn/reader/video/VideoLibraryScreen.kt), [lookup](app/src/main/java/app/peekturn/reader/learning/LearningPopup.kt) and [theme choices](app/src/main/java/app/peekturn/reader/ui/ThemeChoices.kt).
+Sources include [icon geometry](app/src/main/java/app/peekturn/reader/ui/PeekturnIcons.kt), [Liquid Glass primitives](app/src/main/java/app/peekturn/reader/ui/LiquidGlass.kt), [theme palettes](app/src/main/java/app/peekturn/reader/ui/Theme.kt), [launcher layers](app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml), [reader chrome](app/src/main/java/app/peekturn/reader/reader/ReaderChrome.kt), [video shelf](app/src/main/java/app/peekturn/reader/video/VideoLibraryScreen.kt), [lookup](app/src/main/java/app/peekturn/reader/learning/LearningPopup.kt), [settings](app/src/main/java/app/peekturn/reader/ui/SettingsScreen.kt) and [theme choices](app/src/main/java/app/peekturn/reader/ui/ThemeChoices.kt).
 
 ## Do's and Don'ts
 
-- Give small glyphs a full touch target. Check the neighboring action separately on a narrow phone.
-- Let longer captions and translated labels wrap. Keep the current position visible when the surrounding controls change.
-- Reserve the launcher yellow for the supplied identity artwork. Use the active theme’s semantic colors for controls.
-- Avoid repeating an obvious action in a second label or button. Keep recovery instructions where the next step is genuinely unclear.
+- Give every small glyph a full >= 48 dp touch target and verify adjacent actions (such as example pronunciation buttons and card overflow menus) do not overlap on narrow screens.
+- Keep reading pages calm and free of persistent corner buttons or ambient glow orbs; reserve translucent Liquid Glass elevation for floating chrome, sheets, lookup cards and app shelves.
+- Reserve `#D4DEE6` launcher mist and prism artwork for the adaptive app icon; use `MaterialTheme.colorScheme` and `LocalLiquidGlass` tokens for all in-app controls.
+- Keep advanced settings and theme grids progressively disclosed until requested, and avoid duplicating an obvious action in a second persistent label or button.

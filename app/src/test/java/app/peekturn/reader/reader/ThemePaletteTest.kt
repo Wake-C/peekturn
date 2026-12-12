@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import app.peekturn.reader.model.ReaderPreferences
+import app.peekturn.reader.model.SUPPORTED_APP_THEMES
 import app.peekturn.reader.ui.peekturnColorScheme
 import kotlin.math.max
 import kotlin.math.min
@@ -14,17 +15,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.readium.r2.navigator.preferences.Color as ReadiumColor
+import org.readium.r2.navigator.preferences.Theme as ReadiumTheme
 import org.robolectric.RobolectricTestRunner
 
 /** The schemes are a contract: any theme added here must stay readable and reach the reader page. */
 @RunWith(RobolectricTestRunner::class)
 class ThemePaletteTest {
-    private val themes = listOf("dark", "light", "warm", "oled", "sage")
+    private val themes = listOf("crystal", "frost", "dark", "light", "warm", "oled", "sage")
 
     private fun contrast(first: Color, second: Color): Double {
         val a = first.luminance().toDouble()
         val b = second.luminance().toDouble()
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+    }
+
+    @Test fun `palette test covers all supported app themes`() {
+        assertEquals(SUPPORTED_APP_THEMES, themes.toSet())
     }
 
     @Test fun `body text clears 4_5 to 1 on background and surface in every theme`() {
@@ -67,6 +73,12 @@ class ThemePaletteTest {
             val epub = ReaderPreferences().toEpub(theme)
             assertEquals(ReadiumColor(scheme.background.toArgb()), epub.backgroundColor)
             assertEquals(ReadiumColor(scheme.onBackground.toArgb()), epub.textColor)
+            val expectedReadiumTheme = when (theme) {
+                "warm" -> ReadiumTheme.SEPIA
+                "dark", "oled" -> ReadiumTheme.DARK
+                else -> ReadiumTheme.LIGHT
+            }
+            assertEquals("$theme Readium base theme", expectedReadiumTheme, epub.theme)
         }
     }
 }

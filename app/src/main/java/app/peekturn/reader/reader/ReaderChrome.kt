@@ -2,7 +2,6 @@
 
 package app.peekturn.reader.reader
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -11,6 +10,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -18,14 +18,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.peekturn.reader.R
-import app.peekturn.reader.ui.PeekturnIcons
 import app.peekturn.reader.narration.NarrationState
+import app.peekturn.reader.ui.LiquidGlassPill
+import app.peekturn.reader.ui.PeekturnIcons
 import app.peekturn.reader.ui.isDarkTheme
+import app.peekturn.reader.ui.liquidGlassSurface
 import app.peekturn.reader.ui.peekturnColorScheme
 import kotlin.math.roundToInt
 
@@ -47,7 +50,8 @@ private const val SELECTION_ALPHA = 0.32f
 
 /**
  * Passive labels have no pointer-input modifiers and cannot steal book gestures. They are an
- * overlay, so they never change the publication viewport.
+ * overlay, so they never change the publication viewport. Zero corner menu buttons exist here so
+ * pure immersive reading remains undisturbed until a center-page tap summons [ReaderChrome].
  *
  * The reader reserves as little as 16dp above the book text for this label, so unlike body text it
  * keeps a fixed on-screen size: scaling it with the system font size would push it onto the first
@@ -76,24 +80,38 @@ private const val SELECTION_ALPHA = 0.32f
     Box(Modifier.fillMaxSize().windowInsetsPadding(stableInsets)) {
         val title = chapter.trim()
         if (title.isNotEmpty()) {
-            Text(title, color = labelInk, style = labelStyle, maxLines = 1,
+            Text(
+                title,
+                color = labelInk,
+                style = labelStyle,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.TopStart).fillMaxWidth(0.72f)
-                    .padding(start = 20.dp, top = 2.dp))
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth(0.72f)
+                    .padding(start = 20.dp, top = 2.dp)
+            )
         }
         val position = progress.trim()
         if (position.isNotEmpty()) {
-            Text(position, color = labelInk, style = progressStyle, maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth(0.72f)
-                    .padding(start = 20.dp, bottom = 6.dp))
+            Text(
+                position,
+                color = labelInk,
+                style = progressStyle,
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth(0.72f)
+                    .padding(start = 20.dp, bottom = 6.dp)
+            )
         }
     }
 }
 
 /**
- * The expanded reading menu and floating narration card overlay a stable publication viewport;
- * they never take or return book space. The menu keeps the same four entries while narration runs,
- * so the speaker becomes an active state instead of being replaced by a second toolbar.
+ * The expanded reading dock and floating narration card overlay a stable publication viewport;
+ * they never take or return book space. Summoned only by a center-page tap, the dock keeps the
+ * same four entries while narration runs so Read Aloud lights up as an active Liquid Glass state.
  */
 @Composable internal fun ReaderChrome(
     theme: String,
@@ -129,7 +147,7 @@ private const val SELECTION_ALPHA = 0.32f
                     onRetry = onRetry,
                     modifier = Modifier
                         .windowInsetsPadding(systemInsets.only(WindowInsetsSides.Horizontal))
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
             ReaderMenuBar(
@@ -146,9 +164,10 @@ private const val SELECTION_ALPHA = 0.32f
 }
 
 /**
- * A collapsed narration session leaves only three transport buttons in the footer band. They are
- * centred against the whole screen, not the width left after the page counter, and they consume
- * only their own taps; the page around them keeps Readium's original gestures.
+ * A collapsed narration session leaves only three transport buttons (`Previous`, `Play/Pause`,
+ * `Next`) inside a compact translucent Liquid Glass pill in the footer band. It is centred against
+ * the whole screen and consumes only its own button taps, leaving the rest of the page open to
+ * Readium's gestures.
  */
 @Composable internal fun ReaderCompactNarration(
     theme: String,
@@ -158,35 +177,42 @@ private const val SELECTION_ALPHA = 0.32f
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ) {
+    val scheme = peekturnColorScheme(theme)
     val insets = WindowInsets.displayCutout.union(
         if (immersive) WindowInsets(0, 0, 0, 0) else WindowInsets.systemBarsIgnoringVisibility
     ).only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
     Box(Modifier.fillMaxSize().windowInsetsPadding(insets), contentAlignment = Alignment.BottomCenter) {
-        Row(
-            modifier = Modifier.padding(bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+        LiquidGlassPill(
+            modifier = Modifier.padding(bottom = 6.dp),
+            strong = true,
+            elevation = 4.dp
         ) {
-            CompactTransportButton(
-                icon = PeekturnIcons.Previous,
-                contentDescription = stringResource(R.string.reader_narration_previous),
-                accent = false,
-                onClick = onPrevious
-            )
-            CompactTransportButton(
-                icon = if (state.playing) PeekturnIcons.Pause else PeekturnIcons.Play,
-                contentDescription = stringResource(
-                    if (state.playing) R.string.reader_narration_pause else R.string.reader_narration_play
-                ),
-                accent = true,
-                onClick = onPlayPause
-            )
-            CompactTransportButton(
-                icon = PeekturnIcons.Next,
-                contentDescription = stringResource(R.string.reader_narration_next),
-                accent = false,
-                onClick = onNext
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                CompactTransportButton(
+                    icon = PeekturnIcons.Previous,
+                    contentDescription = stringResource(R.string.reader_narration_previous),
+                    tint = scheme.onSurface,
+                    onClick = onPrevious
+                )
+                CompactTransportButton(
+                    icon = if (state.playing) PeekturnIcons.Pause else PeekturnIcons.Play,
+                    contentDescription = stringResource(
+                        if (state.playing) R.string.reader_narration_pause else R.string.reader_narration_play
+                    ),
+                    tint = scheme.primary,
+                    onClick = onPlayPause
+                )
+                CompactTransportButton(
+                    icon = PeekturnIcons.Next,
+                    contentDescription = stringResource(R.string.reader_narration_next),
+                    tint = scheme.onSurface,
+                    onClick = onNext
+                )
+            }
         }
     }
 }
@@ -194,20 +220,18 @@ private const val SELECTION_ALPHA = 0.32f
 @Composable private fun CompactTransportButton(
     icon: ImageVector,
     contentDescription: String,
-    accent: Boolean,
+    tint: Color,
     onClick: () -> Unit
 ) {
     IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
         Icon(
             icon,
             contentDescription = contentDescription,
-            tint = if (accent) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp)
+            tint = tint,
+            modifier = Modifier.size(22.dp)
         )
     }
 }
-
 
 @Composable private fun ReaderMenuBar(
     theme: String,
@@ -219,34 +243,38 @@ private const val SELECTION_ALPHA = 0.32f
     onReadAloud: () -> Unit
 ) {
     val scheme = peekturnColorScheme(theme)
+    val dockShape = RoundedCornerShape(26.dp)
     Surface(
-        color = scheme.surface,
+        color = Color.Transparent,
         contentColor = scheme.onSurface,
-        modifier = Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { } }
+        shape = dockShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(navigationInset)
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp)
+            .liquidGlassSurface(dockShape, modal = true, elevation = 6.dp)
+            .pointerInput(Unit) { detectTapGestures { } }
     ) {
-        Column {
-            HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
-            Row(
-                Modifier.fillMaxWidth().windowInsetsPadding(navigationInset).heightIn(min = 58.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                readerToolbarEntries.forEach { entry ->
-                    val label = stringResource(entry.labelRes)
-                    val active = entry == ReaderToolbarEntry.READ_ALOUD && narrationActive
-                    ReaderToolbarAction(
-                        entry = entry,
-                        label = label,
-                        ink = if (active) scheme.primary else scheme.onSurface,
-                        active = active,
-                        modifier = Modifier.weight(1f),
-                        onClick = when (entry) {
-                            ReaderToolbarEntry.CONTENTS -> onContents
-                            ReaderToolbarEntry.TYPOGRAPHY -> onTypography
-                            ReaderToolbarEntry.OPTIONS -> onOptions
-                            ReaderToolbarEntry.READ_ALOUD -> onReadAloud
-                        }
-                    )
-                }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 6.dp).heightIn(min = 60.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            readerToolbarEntries.forEach { entry ->
+                val label = stringResource(entry.labelRes)
+                val active = entry == ReaderToolbarEntry.READ_ALOUD && narrationActive
+                ReaderToolbarAction(
+                    entry = entry,
+                    label = label,
+                    scheme = scheme,
+                    active = active,
+                    modifier = Modifier.weight(1f),
+                    onClick = when (entry) {
+                        ReaderToolbarEntry.CONTENTS -> onContents
+                        ReaderToolbarEntry.TYPOGRAPHY -> onTypography
+                        ReaderToolbarEntry.OPTIONS -> onOptions
+                        ReaderToolbarEntry.READ_ALOUD -> onReadAloud
+                    }
+                )
             }
         }
     }
@@ -255,7 +283,7 @@ private const val SELECTION_ALPHA = 0.32f
 @Composable private fun ReaderToolbarAction(
     entry: ReaderToolbarEntry,
     label: String,
-    ink: Color,
+    scheme: ColorScheme,
     active: Boolean,
     modifier: Modifier,
     onClick: () -> Unit
@@ -268,28 +296,41 @@ private const val SELECTION_ALPHA = 0.32f
     }
     Column(
         modifier = modifier
+            .clip(RoundedCornerShape(20.dp))
             .heightIn(min = 58.dp)
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Spacer(Modifier.height(6.dp))
-        Box(Modifier.size(48.dp, 29.dp)
-            .background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent, RoundedCornerShape(15.dp)),
-            contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = ink, modifier = Modifier.size(21.dp))
+        if (active) {
+            LiquidGlassPill(
+                modifier = Modifier.size(48.dp, 30.dp),
+                selected = true,
+                elevation = 3.dp
+            ) {
+                Icon(icon, null, tint = scheme.onPrimary, modifier = Modifier.size(20.dp))
+            }
+        } else {
+            Box(
+                Modifier.size(48.dp, 30.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, null, tint = scheme.onSurface, modifier = Modifier.size(21.dp))
+            }
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(3.dp))
         Text(
             label,
-            color = ink,
+            color = if (active) scheme.primary else scheme.onSurface,
             style = MaterialTheme.typography.labelMedium.copy(
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
-                letterSpacing = 0.2.sp
+                letterSpacing = 0.2.sp,
+                fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold
             ),
             textAlign = TextAlign.Center,
             maxLines = 2
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(7.dp))
     }
 }

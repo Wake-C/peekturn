@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
@@ -26,7 +28,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -158,14 +160,8 @@ internal data class BookSearchState(
 )
 
 /**
- * Book search as a top-hung sheet: the query field and the status stay put while results scroll on their
- * own, so a keyboard, a short screen or large text cannot cover the field or the matches. An empty result
- * set keeps the same field position but drops the scroll area, so it states the empty result under the
- * field instead of opening a screen of nothing.
- *
- * [chapterTitle] resolves each match's real chapter with the reader's own title resolution (navigator
- * locator title with the publication TOC as fallback); a search locator's own title is often absent,
- * so the dialog asks the reader instead of showing a missing or invented label.
+ * Book search as a top-hung Liquid Glass sheet: the query field and the status stay put while results scroll on their
+ * own, so a keyboard, a short screen or large text cannot cover the field or the matches.
  */
 @Composable
 internal fun BookSearchDialog(
@@ -180,6 +176,7 @@ internal fun BookSearchDialog(
 ) {
     val hasResults = state.results.isNotEmpty()
     val busy = state.status == BookSearchStatus.Busy || state.loadingMore
+    val glass = LocalLiquidGlass.current
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val focus = LocalFocusManager.current
         val keyboard = LocalSoftwareKeyboardController.current
@@ -193,23 +190,33 @@ internal fun BookSearchDialog(
         // The sheet hangs from the top edge of the window, so a result set that grows or empties cannot
         // move the field under the reader's cursor.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 32.dp)
+            LiquidGlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 32.dp)
                     .then(if (hasResults) Modifier.fillMaxHeight() else Modifier)
                     .imePadding(),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surface
+                shape = RoundedCornerShape(24.dp),
+                modal = true,
+                elevation = 8.dp
             ) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (onBack != null) {
                                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                                    Icon(
-                                        PeekturnIcons.Contents,
-                                        contentDescription = stringResource(R.string.reader_contents_back)
-                                    )
+                                    LiquidGlassPill(selected = false, elevation = 1.dp, modifier = Modifier.size(38.dp)) {
+                                        Icon(
+                                            PeekturnIcons.Contents,
+                                            contentDescription = stringResource(R.string.reader_contents_back),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
+                                Spacer(Modifier.width(6.dp))
                             }
                             Text(
                                 stringResource(R.string.shell_search_title),
@@ -223,6 +230,12 @@ internal fun BookSearchDialog(
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(stringResource(R.string.shell_search_placeholder)) },
                             singleLine = true,
+                            shape = RoundedCornerShape(16.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = glass.glassFillStrong,
+                                unfocusedContainerColor = glass.glassFill,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                            ),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             // Both submit paths require a term: the disabled magnifier and the IME action agree.
                             keyboardActions = KeyboardActions(onSearch = { submit() }),
@@ -232,32 +245,46 @@ internal fun BookSearchDialog(
                                 }
                             }
                         )
-                        Text(searchStatusText(state.status), style = MaterialTheme.typography.labelMedium,
+                        Text(
+                            searchStatusText(state.status),
+                            style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 16.dp))
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 16.dp)
+                        )
                         // A constant slot keeps the field and the results from moving while a page loads.
                         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth()) else Spacer(Modifier.height(4.dp))
                     }
                     if (hasResults) {
-                        Spacer(Modifier.height(12.dp))
-                        HorizontalDivider()
-                        LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                        Spacer(Modifier.height(8.dp))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                        LazyColumn(
+                            Modifier.fillMaxWidth().weight(1f),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
                             itemsIndexed(state.results) { index, locator ->
-                                // The reader resolves the chapter (TOC-aware); a search locator's own title
-                                // is often absent. A run of matches in one chapter carries its label once.
-                                val row = bookSearchRow(chapterTitle(locator), locator.text.before,
-                                    locator.text.highlight, locator.text.after)
+                                val row = bookSearchRow(
+                                    chapterTitle(locator),
+                                    locator.text.before,
+                                    locator.text.highlight,
+                                    locator.text.after
+                                )
                                 val previousChapter = if (index == 0) null
-                                    else chapterLabel(chapterTitle(state.results[index - 1]))
+                                else chapterLabel(chapterTitle(state.results[index - 1]))
                                 val opensChapter = chapterRunStart(previousChapter, row.chapter)
-                                SearchResultRow(row, showChapter = opensChapter,
-                                    modifier = if (opensChapter && index > 0) Modifier.padding(top = 8.dp) else Modifier,
-                                    onClick = { onOpen(locator) })
-                                if (index < state.results.lastIndex) HorizontalDivider()
+                                SearchResultRow(
+                                    row = row,
+                                    showChapter = opensChapter,
+                                    modifier = if (opensChapter && index > 0) Modifier.padding(top = 6.dp) else Modifier,
+                                    onClick = { onOpen(locator) }
+                                )
                             }
                             if (state.hasMore) item {
-                                TextButton(onClick = onMoreResults, enabled = !busy,
-                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                                TextButton(
+                                    onClick = onMoreResults,
+                                    enabled = !busy,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                ) {
                                     if (busy) {
                                         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                                         Spacer(Modifier.width(8.dp))
@@ -266,10 +293,12 @@ internal fun BookSearchDialog(
                                 }
                             }
                         }
-                        HorizontalDivider()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                     }
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.shell_close)) }
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.shell_close))
+                        }
                     }
                 }
             }
@@ -291,32 +320,48 @@ private fun searchStatusText(status: BookSearchStatus): String = when (status) {
 }
 
 /**
- * A full-width tap target for the whole result: no pill shape and no inner text clipping. [showChapter]
- * is false for the repeats of a chapter run, whose label the first row of the run already carried.
+ * A full-width Liquid Glass card tap target for the whole result. [showChapter] is false for the
+ * repeats of a chapter run, whose label the first row of the run already carried.
  */
 @Composable
 private fun SearchResultRow(row: BookSearchRow, showChapter: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Column(
-        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.shell_open_match), onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (showChapter) row.chapter?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                it,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Text(snippet(row), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        LiquidGlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            strong = false,
+            elevation = 1.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.shell_open_match), onClick = onClick)
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Text(snippet(row), style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }
 
 @Composable
 private fun snippet(row: BookSearchRow): AnnotatedString {
-    // The match is carried by the container pair: the accent at low alpha loses its hue over the ink-blue
-    // dark surface and reads as a grey block, while primaryContainer/onPrimaryContainer keep it a warm mark
-    // that is legible in all three themes.
-    val highlight = SpanStyle(background = MaterialTheme.colorScheme.primaryContainer,
-        color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Medium)
+    val highlight = SpanStyle(
+        background = MaterialTheme.colorScheme.primaryContainer,
+        color = MaterialTheme.colorScheme.onPrimaryContainer,
+        fontWeight = FontWeight.Medium
+    )
     return buildAnnotatedString {
         append(row.before)
         withStyle(highlight) { append(row.match) }
