@@ -1,0 +1,149 @@
+package app.peekturn.reader.ui
+
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.unit.dp
+import app.peekturn.reader.R
+import app.peekturn.reader.model.DEFAULT_APP_THEME
+import app.peekturn.reader.model.SUPPORTED_APP_THEMES
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LiquidGlassIconsUnitTest {
+    private val allIcons: List<Pair<String, ImageVector>> by lazy {
+        listOf(
+            "BookOpen" to PeekturnIcons.BookOpen,
+            "Video" to PeekturnIcons.Video,
+            "Statistics" to PeekturnIcons.Statistics,
+            "Settings" to PeekturnIcons.Settings,
+            "Add" to PeekturnIcons.Add,
+            "Search" to PeekturnIcons.Search,
+            "More" to PeekturnIcons.More,
+            "ChevronRight" to PeekturnIcons.ChevronRight,
+            "ChevronUp" to PeekturnIcons.ChevronUp,
+            "ChevronDown" to PeekturnIcons.ChevronDown,
+            "Appearance" to PeekturnIcons.Appearance,
+            "Language" to PeekturnIcons.Language,
+            "Headphones" to PeekturnIcons.Headphones,
+            "Storage" to PeekturnIcons.Storage,
+            "Audio" to PeekturnIcons.Audio,
+            "Diagnostics" to PeekturnIcons.Diagnostics,
+            "Check" to PeekturnIcons.Check,
+            "Close" to PeekturnIcons.Close,
+            "Contents" to PeekturnIcons.Contents,
+            "Back" to PeekturnIcons.Back,
+            "Fullscreen" to PeekturnIcons.Fullscreen,
+            "ExitFullscreen" to PeekturnIcons.ExitFullscreen,
+            "Watch" to PeekturnIcons.Watch,
+            "Previous" to PeekturnIcons.Previous,
+            "Next" to PeekturnIcons.Next,
+            "Replay" to PeekturnIcons.Replay,
+            "Play" to PeekturnIcons.Play,
+            "Pause" to PeekturnIcons.Pause,
+            "Stop" to PeekturnIcons.Stop,
+            "Speaker" to PeekturnIcons.Speaker,
+            "NextParagraph" to PeekturnIcons.NextParagraph,
+            "Typography" to PeekturnIcons.Typography,
+            "Follow" to PeekturnIcons.Follow
+        )
+    }
+
+    @Test fun everyPeekturnDuotoneIconParsesSvgPathsInto24DpImageVectorWithVectorNodes() {
+        assertTrue("Expected full PeekturnIcons catalog", allIcons.size >= 28)
+        assertEquals(33, allIcons.size)
+
+        allIcons.forEach { (label, icon) ->
+            assertNotNull("$label should build a non-null ImageVector", icon)
+            assertTrue("$label should use Peekturn namespace", icon.name.startsWith("Peekturn"))
+            assertEquals("$label width", 24.dp, icon.defaultWidth)
+            assertEquals("$label height", 24.dp, icon.defaultHeight)
+            assertEquals("$label viewportWidth", 24f, icon.viewportWidth, 0f)
+            assertEquals("$label viewportHeight", 24f, icon.viewportHeight, 0f)
+            assertTrue("$label root group must have vector path nodes", icon.root.size > 0)
+
+            for (node in icon.root) {
+                assertTrue("$label child should be a VectorPath", node is VectorPath)
+                val path = node as VectorPath
+                assertTrue("$label pathData must be non-empty", path.pathData.isNotEmpty())
+                assertTrue(
+                    "$label path must define a duotone fill or rounded stroke",
+                    path.fill != null || path.stroke != null
+                )
+            }
+        }
+    }
+
+    @Test fun directionalNavigationMirrorsInRtlWhileMediaTransportRetainsPlaybackDirection() {
+        val directional = listOf(
+            "ChevronRight" to PeekturnIcons.ChevronRight,
+            "Back" to PeekturnIcons.Back,
+            "NextParagraph" to PeekturnIcons.NextParagraph
+        )
+        directional.forEach { (name, icon) ->
+            assertTrue("$name should auto-mirror in RTL", icon.autoMirror)
+        }
+
+        val mediaTransport = listOf(
+            "Play" to PeekturnIcons.Play,
+            "Pause" to PeekturnIcons.Pause,
+            "Previous" to PeekturnIcons.Previous,
+            "Next" to PeekturnIcons.Next,
+            "Replay" to PeekturnIcons.Replay,
+            "Stop" to PeekturnIcons.Stop,
+            "Speaker" to PeekturnIcons.Speaker
+        )
+        mediaTransport.forEach { (name, icon) ->
+            assertFalse("$name media transport must not auto-mirror", icon.autoMirror)
+        }
+
+        val directionalNames = directional.map { it.first }.toSet()
+        allIcons.filterNot { it.first in directionalNames }.forEach { (name, icon) ->
+            assertFalse("$name should default to autoMirror == false", icon.autoMirror)
+        }
+    }
+
+    @Test fun liquidGlassPaletteAndThemeLabelResourcesCoverAllSevenSupportedThemesCleanly() {
+        val expectedOrder = listOf("crystal", "frost", "light", "warm", "sage", "dark", "oled")
+        assertEquals(expectedOrder, appearanceThemes.map { it.first })
+        assertEquals(SUPPORTED_APP_THEMES, appearanceThemes.map { it.first }.toSet())
+
+        val crystalPalette = liquidGlassPalette("crystal")
+        assertEquals(crystalPalette, liquidGlassPalette())
+        assertEquals(crystalPalette, liquidGlassPalette(DEFAULT_APP_THEME))
+        assertEquals(crystalPalette, liquidGlassPalette("unknown"))
+
+        val palettes = SUPPORTED_APP_THEMES.associateWith(::liquidGlassPalette)
+        assertEquals(7, palettes.values.toSet().size)
+        palettes.forEach { (theme, palette) ->
+            assertTrue("$theme glassFill alpha", palette.glassFill.alpha in 0.5f..0.95f)
+            assertTrue("$theme strong fill more opaque than base", palette.glassFillStrong.alpha > palette.glassFill.alpha)
+            assertTrue("$theme top specular brighter than bottom rim", palette.specularTopRim.alpha > palette.specularBottomRim.alpha)
+            assertTrue("$theme sheen tapers from start to end", palette.sheenStart.alpha > palette.sheenEnd.alpha)
+            assertTrue("$theme ambient primary visible", palette.ambientPrimary.alpha > 0f)
+            assertTrue("$theme ambient secondary visible", palette.ambientSecondary.alpha > 0f)
+            assertTrue("$theme drop shadow visible", palette.dropShadowColor.alpha > 0f)
+        }
+
+        val expectedLabels = mapOf(
+            "crystal" to R.string.settings_theme_crystal,
+            "frost" to R.string.settings_theme_frost,
+            "light" to R.string.settings_theme_light,
+            "warm" to R.string.settings_theme_warm,
+            "sage" to R.string.settings_theme_sage,
+            "dark" to R.string.settings_theme_dark,
+            "oled" to R.string.settings_theme_oled
+        )
+        assertEquals(SUPPORTED_APP_THEMES, expectedLabels.keys)
+        expectedLabels.forEach { (theme, expectedRes) ->
+            val actualRes = themeLabelRes(theme)
+            assertNotEquals("$theme string res must be non-zero", 0, actualRes)
+            assertEquals("$theme string res", expectedRes, actualRes)
+        }
+        assertEquals(7, SUPPORTED_APP_THEMES.map(::themeLabelRes).toSet().size)
+        assertEquals(R.string.settings_theme_crystal, themeLabelRes("unknown"))
+    }
+}
