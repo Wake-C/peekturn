@@ -18,24 +18,32 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import app.peekturn.reader.PeekturnApp
 import app.peekturn.reader.R
-import app.peekturn.reader.ui.PeekturnIcons
 import app.peekturn.reader.reader.ReaderActivity
+import app.peekturn.reader.ui.LiquidGlassBackdrop
+import app.peekturn.reader.ui.LiquidGlassCard
+import app.peekturn.reader.ui.LiquidGlassPill
+import app.peekturn.reader.ui.PeekturnIcons
 import app.peekturn.reader.ui.PeekturnTheme
+import app.peekturn.reader.ui.liquidGlassSurface
 import com.google.gson.JsonParser
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -294,8 +302,6 @@ class WebImportActivity : AppCompatActivity() {
             if (contentType?.contains("text/html", ignoreCase = true) != true) {
                 null
             } else {
-                // The declared length can be absent or lie (chunked or decompressed responses), so the
-                // limit is enforced while reading, not trusted from a header.
                 val bytes = response.body?.byteStream()?.use { readBounded(it, MAX_HTML_BYTES) }
                 val body = bytes?.toString(Charsets.UTF_8)
                 if (body != null && acceptsDirectHtml(response.code, contentType, body.length, body.take(4096))) {
@@ -324,12 +330,6 @@ class WebImportActivity : AppCompatActivity() {
         return out.toByteArray()
     }
 
-    /**
-     * Injects the vendored converter in the order its own background script uses. The scripts are
-     * evaluated inline rather than referenced by URL: articles commonly send a Content-Security-Policy
-     * that would refuse a script from the app's asset origin, while inline evaluation is not subject
-     * to it. Chaining on each callback keeps the order the converter requires.
-     */
     private fun injectConverter(generation: Int, onReady: () -> Unit) {
         val view = webView ?: return
         if (converterReady) {
@@ -379,12 +379,6 @@ class WebImportActivity : AppCompatActivity() {
         callbacks.forEach { it() }
     }
 
-    /**
-     * A rendered article is not the same as a finished page: single-page sites finish loading their
-     * shell first. The probe waits for article-like text, gives the browser time to settle, and only
-     * then starts conversion. A short shell is handed to the converter anyway so it can classify the
-     * capture and offer a discoverable full-article link; the bridge refuses to build a preview.
-     */
     private fun awaitArticleAndImport(automatic: Boolean) {
         readinessJob?.cancel()
         readinessJob = lifecycleScope.launch {
@@ -419,7 +413,6 @@ class WebImportActivity : AppCompatActivity() {
                             return@launch
                         }
                         if (settled) {
-                            // The converter reviews the capture and may hand back a full-article link.
                             startConversion()
                             return@launch
                         }
@@ -453,7 +446,6 @@ class WebImportActivity : AppCompatActivity() {
     }
 
     private fun startConversion() {
-        // A new attempt gets fresh transfer state and its own token, so a retry after a failure works.
         val token = UUID.randomUUID().toString()
         bridge?.beginSession(token)
         ui = ui.copy(working = true, status = R.string.web_import_extracting, action = null)
@@ -507,10 +499,6 @@ class WebImportActivity : AppCompatActivity() {
         ui = ui.pageInspected(decision)
     }
 
-    /**
-     * A direct fetch has no login session. Hand the same address back to the interactive browser
-     * once, so an account wall can be passed by hand instead of ending in a dead end.
-     */
     private fun fallBackToInteractivePage(): Boolean {
         if (!directLoaded || reloadedForInteraction) return false
         val page = originalUrl ?: return false
@@ -543,8 +531,6 @@ class WebImportActivity : AppCompatActivity() {
                 return
             }
         }
-        // A direct fetch has no login session. Hand the same address back to the interactive browser
-        // once, so an account wall can be passed by hand instead of ending in a dead end.
         if (needsFullPage && fallBackToInteractivePage()) return
         graph.developerLog.recordFailure("web-import", "convert", cause)
         val reason = CaptureRefusal.entries.firstOrNull { it.code == knownCode }
@@ -620,57 +606,109 @@ private fun WebImportScreen(
     onAction: () -> Unit,
     createWebView: (Context) -> WebView
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(ui.title.ifBlank { stringResource(R.string.web_import_title) }, maxLines = 2,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium) },
-                navigationIcon = {
-                    IconButton(onClick = onClose) {
-                        Icon(PeekturnIcons.Close, contentDescription = stringResource(R.string.web_import_close))
-                    }
+    LiquidGlassBackdrop {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .liquidGlassSurface(
+                            RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+                            strong = true,
+                            elevation = 3.dp
+                        )
+                ) {
+                    TopAppBar(
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                        title = {
+                            Text(
+                                ui.title.ifBlank { stringResource(R.string.web_import_title) },
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        },
+                        navigationIcon = {
+                            IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                                LiquidGlassPill(selected = false, elevation = 1.dp, modifier = Modifier.size(38.dp)) {
+                                    Icon(
+                                        PeekturnIcons.Close,
+                                        contentDescription = stringResource(R.string.web_import_close),
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+                        }
+                    )
                 }
+            },
+            bottomBar = { WebImportStatusBar(ui, onAction) }
+        ) { padding ->
+            AndroidView(
+                factory = { context -> createWebView(context) },
+                modifier = Modifier.fillMaxSize().padding(padding)
             )
-        },
-        bottomBar = { WebImportStatusBar(ui, onAction) }
-
-    ) { padding ->
-        AndroidView(
-            factory = { context -> createWebView(context) },
-            modifier = Modifier.fillMaxSize().padding(padding)
-        )
+        }
     }
 }
-
 
 /** The status and its recovery action stay readable at phone widths and larger font scales. */
 @Composable
 internal fun WebImportStatusBar(ui: ImportUi, onAction: () -> Unit, modifier: Modifier = Modifier) {
     val statusColor = if (ui.mainFrameFailed || ui.status == R.string.web_import_error_page ||
-        ui.status == R.string.web_import_load_failed || ui.status == R.string.web_import_failed) MaterialTheme.colorScheme.error
-        else MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(modifier, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        ui.status == R.string.web_import_load_failed || ui.status == R.string.web_import_failed
+    ) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+
+    LiquidGlassCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+        strong = true,
+        elevation = 6.dp
+    ) {
         Box(Modifier.fillMaxWidth().navigationBarsPadding(), contentAlignment = Alignment.Center) {
-            BoxWithConstraints(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            BoxWithConstraints(
+                Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
+            ) {
                 val stacked = maxWidth / LocalDensity.current.fontScale < 480.dp
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (ui.working) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     if (stacked) {
-                        Text(stringResource(ui.status), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                            style = MaterialTheme.typography.bodyMedium, color = statusColor)
+                        Text(
+                            stringResource(ui.status),
+                            Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = statusColor
+                        )
                         ui.action?.let { action ->
-                            Button(onClick = onAction, enabled = !ui.working,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                            Button(
+                                onClick = onAction,
+                                enabled = !ui.working,
+                                shape = CircleShape,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            ) {
                                 Text(stringResource(action.label))
                             }
                         }
                     } else {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                            Text(stringResource(ui.status), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-                                style = MaterialTheme.typography.bodyMedium, color = statusColor)
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                stringResource(ui.status),
+                                Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = statusColor
+                            )
                             ui.action?.let { action ->
-                                Button(onClick = onAction, enabled = !ui.working, modifier = Modifier.heightIn(min = 48.dp)) {
+                                Button(
+                                    onClick = onAction,
+                                    enabled = !ui.working,
+                                    shape = CircleShape,
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
                                     Text(stringResource(action.label))
                                 }
                             }
