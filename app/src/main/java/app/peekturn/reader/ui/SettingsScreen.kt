@@ -242,7 +242,7 @@ fun SettingsScreen(
             LiquidGlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                strong = true,
+                modal = true,
                 elevation = 8.dp
             ) {
                 Column(
@@ -346,7 +346,7 @@ private fun ExplanationCacheDialog(
         LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            strong = true,
+            modal = true,
             elevation = 8.dp
         ) {
             Column(
@@ -425,7 +425,7 @@ private fun NarrationCacheDialog(
         LiquidGlassCard(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
-            strong = true,
+            modal = true,
             elevation = 8.dp
         ) {
             Column(
@@ -537,7 +537,7 @@ private fun DeveloperLogDialog(
         LiquidGlassCard(
             modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(0.94f).fillMaxHeight(0.86f),
             shape = RoundedCornerShape(24.dp),
-            strong = true,
+            modal = true,
             elevation = 8.dp
         ) {
             Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -863,7 +863,7 @@ internal fun ModelConfigurationDialog(
                 .imePadding()
                 .heightIn(max = 640.dp),
             shape = RoundedCornerShape(24.dp),
-            strong = true,
+            modal = true,
             elevation = 8.dp
         ) {
             Column {

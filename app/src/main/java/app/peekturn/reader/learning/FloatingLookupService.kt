@@ -508,7 +508,7 @@ class FloatingLookupService : Service() {
                 PeekturnTheme(settings.appTheme) {
                     LiquidGlassCard(
                         shape = RoundedCornerShape(20.dp),
-                        strong = true,
+                        modal = true,
                         elevation = 8.dp
                     ) {
                         Column(Modifier.padding(vertical = 4.dp)) {

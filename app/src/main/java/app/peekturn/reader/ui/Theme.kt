@@ -213,7 +213,7 @@ internal fun liquidGlassPalette(theme: String = DEFAULT_APP_THEME): LiquidGlassP
         glassFillSubtle = Color(0xFFFFFFFF).copy(alpha = 0.07f),
         specularTopRim = Color(0xFFFFFFFF).copy(alpha = 0.28f),
         specularBottomRim = Color(0xFFFFFFFF).copy(alpha = 0.08f),
-        sheenStart = Color(0xFFFFFFFF).copy(alpha = 0.12f),
+        sheenStart = Color(0xFFFFFFFF).copy(alpha = 0.07f),
         sheenEnd = Color(0xFFFFFFFF).copy(alpha = 0.02f),
         ambientPrimary = Color(0xFF38bdf8).copy(alpha = 0.14f),
         ambientSecondary = Color(0xFF6366f1).copy(alpha = 0.12f),

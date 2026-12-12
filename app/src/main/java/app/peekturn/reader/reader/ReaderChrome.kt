@@ -251,8 +251,8 @@ private const val SELECTION_ALPHA = 0.32f
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(navigationInset)
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-            .liquidGlassSurface(dockShape, strong = true, elevation = 6.dp)
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 12.dp)
+            .liquidGlassSurface(dockShape, modal = true, elevation = 6.dp)
             .pointerInput(Unit) { detectTapGestures { } }
     ) {
         Row(

@@ -1,5 +1,8 @@
 package app.peekturn.reader.ui
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.VectorPath
 import androidx.compose.ui.unit.dp
@@ -145,5 +148,45 @@ class LiquidGlassIconsUnitTest {
         }
         assertEquals(7, SUPPORTED_APP_THEMES.map(::themeLabelRes).toSet().size)
         assertEquals(R.string.settings_theme_crystal, themeLabelRes("unknown"))
+    }
+
+    @Test fun compositedSelectedPillAndHomeNavigationActiveTabMeetWcagAaAcrossAllSevenThemes() {
+        fun contrast(fg: Color, bg: Color): Double {
+            val l1 = maxOf(fg.luminance(), bg.luminance()).toDouble()
+            val l2 = minOf(fg.luminance(), bg.luminance()).toDouble()
+            return (l1 + 0.05) / (l2 + 0.05)
+        }
+
+        SUPPORTED_APP_THEMES.forEach { theme ->
+            val scheme = peekturnColorScheme(theme)
+            val glass = liquidGlassPalette(theme)
+
+            // Selected LiquidGlassPill: onPrimary over primary with 8% top specular white sheen.
+            val pillSurface = Color.White.copy(alpha = 0.08f).compositeOver(scheme.primary)
+            val pillContrast = contrast(scheme.onPrimary, pillSurface)
+            assertTrue(
+                "$theme selected LiquidGlassPill contrast $pillContrast must be >= 4.5",
+                pillContrast >= 4.5
+            )
+
+            // HomeNavigation active tab: onPrimaryContainer over 82% primaryContainer on strong glass dock.
+            val dockBacking = glass.glassFillStrong.compositeOver(scheme.background)
+            val activeTabBg = scheme.primaryContainer.copy(alpha = 0.82f).compositeOver(dockBacking)
+            val tabContrast = contrast(scheme.onPrimaryContainer, activeTabBg)
+            assertTrue(
+                "$theme HomeNavigation active tab contrast $tabContrast must be >= 4.5",
+                tabContrast >= 4.5
+            )
+
+            // Muted onSurfaceVariant text over top-left glass sheen on dark/oled cards.
+            if (isDarkTheme(theme)) {
+                val cardTopLeft = glass.sheenStart.compositeOver(glass.glassFill.compositeOver(scheme.background))
+                val mutedContrast = contrast(scheme.onSurfaceVariant, cardTopLeft)
+                assertTrue(
+                    "$theme dark glass top-left muted contrast $mutedContrast must be >= 4.5",
+                    mutedContrast >= 4.5
+                )
+            }
+        }
     }
 }

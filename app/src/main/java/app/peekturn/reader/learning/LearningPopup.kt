@@ -780,7 +780,7 @@ internal fun explanationFailureMessage(category: ExplanationFailureCategory): In
 private fun LookupTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val pillModifier = modifier
-        .heightIn(min = 36.dp)
+        .heightIn(min = 44.dp)
         .selectable(selected = selected, role = Role.Tab, onClick = onClick)
     if (selected) {
         LiquidGlassPill(

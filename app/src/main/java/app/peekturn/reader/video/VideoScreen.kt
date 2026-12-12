@@ -792,14 +792,11 @@ internal fun PortraitTools(
     onLocate: () -> Unit = {},
     applyNavigationInsets: Boolean = true
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .liquidGlassSurface(
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                strong = true,
-                elevation = 6.dp
-            )
+    LiquidGlassCard(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        strong = true,
+        elevation = 6.dp
     ) {
         Column(
             Modifier
@@ -1082,7 +1079,7 @@ private fun SeekBar(
     val enabled = duration > 0L
     val value = (scrub ?: state.positionMs.toFloat()).coerceIn(0f, duration.coerceAtLeast(1L).toFloat())
     val interaction = remember { MutableInteractionSource() }
-    val thumbColor = if (light) Color.White else MaterialTheme.colorScheme.primary
+    val thumbColor = if (light) Color.White else MaterialTheme.colorScheme.onSurface
     val colors = SliderDefaults.colors(
         thumbColor = thumbColor,
         activeTrackColor = if (light) Color.White else MaterialTheme.colorScheme.primary,
@@ -1102,14 +1099,14 @@ private fun SeekBar(
         interactionSource = interaction,
         thumb = {
             // Fill the bounded touch row so Material's thumb slot cannot top-align the circle.
-            if (compact) Box(Modifier.width(12.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(11.dp).background(thumbColor.copy(alpha = if (enabled) 1f else 0.38f), CircleShape))
+            if (compact) Box(Modifier.width(10.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(10.dp).background(thumbColor.copy(alpha = if (enabled) 1f else 0.38f), CircleShape))
             } else SliderDefaults.Thumb(interactionSource = interaction, colors = colors, enabled = enabled)
         },
         track = { slider ->
             if (compact) SliderDefaults.Track(
                 sliderState = slider,
-                modifier = Modifier.height(4.dp),
+                modifier = Modifier.height(3.dp),
                 colors = colors,
                 enabled = enabled,
                 thumbTrackGapSize = 0.dp,

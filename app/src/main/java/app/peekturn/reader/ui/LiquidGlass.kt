@@ -10,8 +10,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,8 +64,11 @@ internal fun LiquidGlassBackdrop(
                     center = Offset(size.width * 0.88f, size.height * 0.24f)
                 )
             },
-        content = content
-    )
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+            content()
+        }
+    }
 }
 
 /**
@@ -74,10 +79,12 @@ internal fun LiquidGlassBackdrop(
 internal fun Modifier.liquidGlassSurface(
     shape: Shape = RoundedCornerShape(20.dp),
     strong: Boolean = false,
+    modal: Boolean = false,
     elevation: Dp = 6.dp
 ): Modifier {
     val glass = LocalLiquidGlass.current
-    val baseFill = if (strong) glass.glassFillStrong else glass.glassFill
+    val modalBacking = if (modal) MaterialTheme.colorScheme.surface.copy(alpha = 0.96f) else Color.Transparent
+    val baseFill = if (strong || modal) glass.glassFillStrong else glass.glassFill
     val rimBrush = Brush.linearGradient(
         colors = listOf(glass.specularTopRim, glass.specularBottomRim)
     )
@@ -96,6 +103,7 @@ internal fun Modifier.liquidGlassSurface(
             } else Modifier
         )
         .clip(shape)
+        .then(if (modal) Modifier.background(modalBacking, shape) else Modifier)
         .background(baseFill, shape)
         .background(sheenBrush, shape)
         .border(BorderStroke(1.dp, rimBrush), shape)
@@ -106,15 +114,19 @@ internal fun LiquidGlassCard(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(20.dp),
     strong: Boolean = false,
+    modal: Boolean = false,
     elevation: Dp = 4.dp,
     contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
-        modifier = modifier.liquidGlassSurface(shape = shape, strong = strong, elevation = elevation),
-        contentAlignment = contentAlignment,
-        content = content
-    )
+        modifier = modifier.liquidGlassSurface(shape = shape, strong = strong, modal = modal, elevation = elevation),
+        contentAlignment = contentAlignment
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            content()
+        }
+    }
 }
 
 @Composable
@@ -138,7 +150,7 @@ internal fun LiquidGlassPill(
                 .clip(CircleShape)
                 .background(colors.primary, CircleShape)
                 .background(
-                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent)),
+                    Brush.linearGradient(listOf(Color.White.copy(alpha = 0.08f), Color.Transparent)),
                     CircleShape
                 )
                 .border(BorderStroke(1.dp, accentRim), CircleShape),

@@ -1,7 +1,16 @@
 package app.peekturn.reader.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import app.peekturn.reader.R
@@ -11,6 +20,8 @@ import app.peekturn.reader.model.ModelConfig
 import app.peekturn.reader.speech.PronunciationPlayer
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -237,5 +248,82 @@ class LiquidGlassSettingsBehaviorTest {
         } finally {
             compose.runOnIdle { speech.shutdown() }
         }
+    }
+
+    @Test fun darkAndOledLiquidGlassContainersProvideHighContrastLocalContentColor() {
+        fun contrast(fg: Color, bg: Color): Double {
+            val l1 = maxOf(fg.luminance(), bg.luminance()).toDouble()
+            val l2 = minOf(fg.luminance(), bg.luminance()).toDouble()
+            return (l1 + 0.05) / (l2 + 0.05)
+        }
+
+        val activeTheme = mutableStateOf("dark")
+        var backdropColor = Color.Unspecified
+        var scaffoldColor = Color.Unspecified
+        var cardColor = Color.Unspecified
+
+        compose.setContent {
+            PeekturnTheme(activeTheme.value) {
+                LiquidGlassBackdrop {
+                    backdropColor = LocalContentColor.current
+                    Scaffold(
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onBackground
+                    ) { padding ->
+                        Box(Modifier.padding(padding)) {
+                            scaffoldColor = LocalContentColor.current
+                            LiquidGlassCard(modal = true) {
+                                cardColor = LocalContentColor.current
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        listOf("dark", "oled").forEach { theme ->
+            compose.runOnIdle { activeTheme.value = theme }
+            compose.waitForIdle()
+            val scheme = peekturnColorScheme(theme)
+            assertEquals("$theme backdrop LocalContentColor", scheme.onBackground, backdropColor)
+            assertEquals("$theme scaffold LocalContentColor", scheme.onBackground, scaffoldColor)
+            assertEquals("$theme card LocalContentColor", scheme.onSurface, cardColor)
+            assertNotEquals("$theme backdrop must not fall back to black", Color.Black, backdropColor)
+            assertNotEquals("$theme scaffold must not fall back to black", Color.Black, scaffoldColor)
+            assertNotEquals("$theme card must not fall back to black", Color.Black, cardColor)
+            assertTrue("$theme backdrop contrast", contrast(backdropColor, scheme.background) >= 4.5)
+            assertTrue("$theme card contrast", contrast(cardColor, scheme.surface) >= 4.5)
+        }
+    }
+
+    @Test fun appearanceExpandedStateRestoresAcrossConfigurationChange() {
+        val restorationTester = StateRestorationTester(compose)
+        val themeState = mutableStateOf("crystal")
+
+        restorationTester.setContent {
+            PeekturnTheme(themeState.value) {
+                AppearancePreference(
+                    selected = themeState.value,
+                    onSelect = { themeState.value = it }
+                )
+            }
+        }
+
+        // Starts collapsed.
+        compose.onNodeWithText(label(R.string.settings_theme_frost)).assertDoesNotExist()
+
+        // Expand and simulate configuration change / activity recreation.
+        compose.onNodeWithText(label(R.string.settings_appearance)).performClick()
+        compose.onNode(hasText(label(R.string.settings_theme_frost)) and isSelectable()).assertExists()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        compose.onNode(hasText(label(R.string.settings_theme_frost)) and isSelectable()).assertExists()
+
+        // Collapse and simulate another configuration change.
+        compose.onNodeWithText(label(R.string.settings_appearance)).performClick()
+        compose.onNodeWithText(label(R.string.settings_theme_frost)).assertDoesNotExist()
+
+        restorationTester.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(label(R.string.settings_theme_frost)).assertDoesNotExist()
     }
 }

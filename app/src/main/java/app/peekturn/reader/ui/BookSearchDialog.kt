@@ -197,7 +197,7 @@ internal fun BookSearchDialog(
                     .then(if (hasResults) Modifier.fillMaxHeight() else Modifier)
                     .imePadding(),
                 shape = RoundedCornerShape(24.dp),
-                strong = true,
+                modal = true,
                 elevation = 8.dp
             ) {
                 Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {

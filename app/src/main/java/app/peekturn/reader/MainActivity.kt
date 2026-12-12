@@ -223,6 +223,7 @@ private fun PeekturnHome(
     LiquidGlassBackdrop {
         Scaffold(
             containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onBackground,
             snackbarHost = { SnackbarHost(snackbar) },
             bottomBar = { HomeNavigation(state.tab, vm::tab) }
         ) { padding ->
@@ -413,7 +414,7 @@ private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         indices.forEach { index ->
                             val selected = selectedTab == index
-                            val contentColor = if (selected) colors.primary else colors.onSurfaceVariant
+                            val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
                             Row(
                                 Modifier
                                     .weight(1f)
@@ -453,7 +454,7 @@ private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
             ) {
                 labels.forEachIndexed { index, label ->
                     val selected = selectedTab == index
-                    val contentColor = if (selected) colors.primary else colors.onSurfaceVariant
+                    val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
                     Column(
                         Modifier
                             .weight(1f)
