@@ -4,6 +4,8 @@
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme_dark">Focus Dark</string>
+    <string name="settings_theme_crystal">Crystal Glass</string>
+    <string name="settings_theme_frost">Satin Frost</string>
     <string name="settings_theme_light">Classic White</string>
     <string name="settings_theme_warm">Warm Paper</string>
     <string name="settings_theme_oled">Midnight</string>
