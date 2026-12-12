@@ -789,11 +789,12 @@ private fun LookupTab(label: String, selected: Boolean, modifier: Modifier, onCl
             elevation = 2.dp
         ) {
             Box(
-                Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     label,
+                    modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onPrimary,
@@ -807,11 +808,12 @@ private fun LookupTab(label: String, selected: Boolean, modifier: Modifier, onCl
             contentAlignment = Alignment.Center
         ) {
             Box(
-                Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     label,
+                    modifier = Modifier.fillMaxWidth(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onSurfaceVariant,
