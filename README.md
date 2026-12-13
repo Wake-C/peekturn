@@ -11,14 +11,12 @@
 **[下载 Android APK](https://github.com/Wake-C/peekturn/releases/latest)** · Android 8.0+ · [English](README.en.md)
 
 <p align="center">
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/video/peekturn-intro-cover-zh.jpg">
-  <source type="image/webp" srcset="assets/video/peekturn-intro-zh.webp">
-  <img src="assets/video/peekturn-intro-zh.gif" width="324" alt="Android 模拟器录屏：从书架打开《先知》，在书页上查词，导入 NASA 文章，点视频字幕看解释，再到 Chrome 中悬浮查词。">
-</picture>
+  <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/peekturn-2.10.0-promo-agy-story.mp4">
+    <img src="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/cover.jpg" width="640" alt="憩页 2.10.0 宣传片封面：展示阅读《先知》、书页内查词、导入 NASA 文章、视频字幕点词以及 Chrome 悬浮查词。点击播放完整视频（45 秒，含配乐与音效）。">
+  </a>
 </p>
 
-Android 模拟器实录，使用憩页的「经典白」主题。[完整录屏（MP4）](assets/video/peekturn-intro-zh.mp4) · [GIF 版本](assets/video/peekturn-intro-zh.gif) · [静态截图](assets/video/peekturn-intro-cover-zh.jpg)
+点击封面播放憩页 2.10.0 演示视频。[完整视频（MP4，45 秒，含音频）](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/peekturn-2.10.0-promo-agy-story.mp4) · [12 幕分镜预览](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/contact-sheet.jpg) · [静态封面](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/cover.jpg)
 
 ## 一本书，按自己的节奏读
 
@@ -71,7 +69,7 @@ Android 模拟器实录，使用憩页的「经典白」主题。[完整录屏�
 - 跨 App 查词默认关闭，只在松开图标时截取屏幕，并在本机识别文字。截图和识别出的文字不会保存到解释缓存。
 - 视频和字幕能否获取取决于来源。临时缓冲不等于离线下载，请仅下载你有权保存的内容。字幕分组不会纠正原有的识别错误。
 
-录屏内容：纪伯伦的[《先知》](https://www.gutenberg.org/ebooks/58585)、NASA Space Place 的 [Why Is the Sky Blue?](https://spaceplace.nasa.gov/blue-sky/en/)，以及 [Kurzgesagt - In a Nutshell](https://www.youtube.com/@kurzgesagt) 的 *The Drug To Master Reality*。跨 App 查词录制于 Chrome，演示的是同一篇 NASA 文章。
+演示视频内容：纪伯伦的[《先知》](https://www.gutenberg.org/ebooks/58585)、NASA Space Place 的 [Why Is the Sky Blue?](https://spaceplace.nasa.gov/blue-sky/en/)，以及 NASA 公有领域月球车视频 *Tour of NASA Moon Rover South Pole Landing Site*。应用内展示的双语查词释义为演示回复，Chrome 跨 App 悬浮查词采用本机 ML Kit OCR 实时识别。
 
 ---
 

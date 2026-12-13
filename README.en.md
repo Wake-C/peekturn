@@ -11,14 +11,12 @@ An Android reading and video app for people who know some English and want to le
 **[Download the Android APK](https://github.com/Wake-C/peekturn/releases/latest)** · Android 8.0+ · [简体中文](README.md)
 
 <p align="center">
-<picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="assets/video/peekturn-intro-cover.jpg">
-  <source type="image/webp" srcset="assets/video/peekturn-intro.webp">
-  <img src="assets/video/peekturn-intro.gif" width="324" alt="Android emulator recording: open The Prophet from the library, explain a word on the page, import a NASA article, tap a video caption, then use floating lookup in Chrome.">
-</picture>
+  <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/peekturn-2.10.0-promo-agy-story.mp4">
+    <img src="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/cover.jpg" width="640" alt="Peekturn 2.10.0 promo video cover showing reading The Prophet, in-page word lookup, importing a NASA article, tapping video captions, and floating lookup in Chrome. Click to watch the 45-second video with audio.">
+  </a>
 </p>
 
-Recorded in the Android emulator with Peekturn's Classic White theme. [Full-size recording (MP4)](assets/video/peekturn-intro.mp4) · [GIF](assets/video/peekturn-intro.gif) · [Still image](assets/video/peekturn-intro-cover.jpg)
+Click the cover image to watch the Peekturn 2.10.0 demo video. [Full video (MP4, 45 s, with audio)](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/peekturn-2.10.0-promo-agy-story.mp4) · [12-scene contact sheet](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/contact-sheet.jpg) · [Static cover](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/cover.jpg)
 
 ## A book, at your own pace
 
@@ -71,7 +69,7 @@ Common Substack, WordPress, Ghost and static blog layouts are supported, includi
 - Cross-app lookup is off by default. It captures the screen only when you release the icon and recognizes text on the device. Screen images and recognized text are not saved in the explanation cache.
 - Video and caption availability depends on the source. Temporary buffering is not an offline download. Save only content you have permission to download. Subtitle grouping does not correct transcription errors.
 
-In the recording: [The Prophet](https://www.gutenberg.org/ebooks/58585) by Kahlil Gibran, [Why Is the Sky Blue?](https://spaceplace.nasa.gov/blue-sky/en/) from NASA Space Place, and *The Drug To Master Reality* by [Kurzgesagt - In a Nutshell](https://www.youtube.com/@kurzgesagt). The cross-app lookup runs over the same NASA article in Chrome.
+In the v2.10.0 video: [The Prophet](https://www.gutenberg.org/ebooks/58585) by Kahlil Gibran, [Why Is the Sky Blue?](https://spaceplace.nasa.gov/blue-sky/en/) from NASA Space Place, and NASA's public-domain lunar rover video *Tour of NASA Moon Rover South Pole Landing Site*. In-app bilingual lookup responses are rendered as demo output, and cross-app lookup runs live on-device ML Kit OCR in Chrome.
 
 ---
 
