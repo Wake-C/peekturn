@@ -2,16 +2,22 @@ package app.peekturn.reader.video
 
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -49,11 +55,17 @@ internal fun videoThumbnailUrls(videoId: String?, vararg artwork: String?): List
 }
 
 @Composable
-internal fun VideoThumbnail(urls: List<String>, durationMs: Long, modifier: Modifier) {
+internal fun VideoThumbnail(
+    urls: List<String>,
+    durationMs: Long,
+    modifier: Modifier,
+    shape: Shape = RoundedCornerShape(10.dp),
+    progressFraction: Float? = null
+) {
     val fallback = stringResource(R.string.video_ui_thumbnail)
     val image = rememberVideoThumbnail(urls)
-    val shape = RoundedCornerShape(8.dp)
-    Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+    val clampedProgress = progressFraction?.coerceIn(0f, 1f)
+    Box(modifier.clip(shape).background(Color(0xFF1B2838))) {
         val bitmap = image
         if (bitmap != null) {
             Image(
@@ -63,25 +75,60 @@ internal fun VideoThumbnail(urls: List<String>, durationMs: Long, modifier: Modi
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    PeekturnIcons.Play,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF334E68), Color(0xFF1B2838), Color(0xFF0F172A))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f), CircleShape)
+                        .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.30f)), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        PeekturnIcons.PlayFilled,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = Color.White.copy(alpha = 0.92f)
+                    )
+                }
             }
         }
         if (durationMs > 0L) {
             Text(
                 formatClock(durationMs),
                 modifier = Modifier.align(Alignment.BottomEnd)
-                    .padding(4.dp)
-                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
+                    .padding(end = 5.dp, bottom = if (clampedProgress != null && clampedProgress > 0f) 6.dp else 4.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 5.dp, vertical = 1.dp),
                 style = MaterialTheme.typography.labelSmall,
-                color = androidx.compose.ui.graphics.Color.White,
+                color = Color.White,
                 fontWeight = FontWeight.Medium
             )
+        }
+        if (clampedProgress != null && clampedProgress > 0f) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(Color.White.copy(alpha = 0.30f))
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(clampedProgress)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
         }
     }
 }

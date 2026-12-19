@@ -161,7 +161,8 @@ class ExplanationRelationsUiTest {
             for (choice in listOf(ExplanationLanguage.English, ExplanationLanguage.Chinese)) {
                 compose.runOnIdle { language = choice }
                 compose.waitUntil(5_000) { session.state.value.complete }
-                val texts = listOf(answer.meaning, answer.context,
+                val inlineContext = "${context.getString(R.string.reader_lookup_section_context)} ${answer.context}"
+                val texts = listOf(answer.meaning, inlineContext,
                     label(R.string.reader_lookup_synonyms, answer.synonyms),
                     label(R.string.reader_lookup_antonyms, answer.antonyms)) + answer.examples.flatMap { example ->
                     if (choice == ExplanationLanguage.Chinese) listOf(example.text, example.translation) else listOf(example.text)

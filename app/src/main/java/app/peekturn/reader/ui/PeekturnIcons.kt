@@ -2,415 +2,447 @@ package app.peekturn.reader.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 /**
- * Peekturn's shared icon family, redrawn in an Apple-inspired layered duotone Liquid Glass style:
- * soft 20% translucent inner glass fills paired with crisp 1.75dp rounded optical outlines on a 24dp grid.
+ * Peekturn's shared icon family, generated from official Phosphor Icons (@phosphor-icons/core@2.1.1, MIT).
+ * Uses crisp pre-outlined 256x256 vector paths in Regular weight with Filled active variants.
  * Directional navigation mirrors in RTL; media transport retains playback direction.
  */
 internal object PeekturnIcons {
+    /** Phosphor `book-open` (regular) */
     val BookOpen: ImageVector by lazy {
-        duotone(
+        phosphor(
             name = "BookOpen",
-            fills = arrayOf(
-                "M 19.5,19 A 1.5,1.5 0 0,0 21,17.5 V 5.5 A 2.5,2.5 0 0,0 18.5,3 H 15 a 4,4 0 0,0 -3,1.5 A 4,4 0 0,0 9,3 H 5.5 A 2.5,2.5 0 0,0 3,5.5 v 12 A 1.5,1.5 0 0,0 4.5,19 H 9 a 4,4 0 0,1 3,1.5 a 4,4 0 0,1 3,-1.5 Z"
-            ),
-            strokes = arrayOf(
-                "M 12,4.5 v 15",
-                "M 19.5,19 A 1.5,1.5 0 0,0 21,17.5 V 5.5 A 2.5,2.5 0 0,0 18.5,3 H 15 a 4,4 0 0,0 -3,1.5 A 4,4 0 0,0 9,3 H 5.5 A 2.5,2.5 0 0,0 3,5.5 v 12 A 1.5,1.5 0 0,0 4.5,19 H 9 a 4,4 0 0,1 3,1.5 a 4,4 0 0,1 3,-1.5 Z"
+            paths = arrayOf(
+                "M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z"
             )
         )
     }
 
+    /** Phosphor `book-open` (fill) */
+    val BookOpenFilled: ImageVector by lazy {
+        phosphor(
+            name = "BookOpenFilled",
+            paths = arrayOf(
+                "M240,56V200a8,8,0,0,1-8,8H160a24,24,0,0,0-24,23.94,7.9,7.9,0,0,1-5.12,7.55A8,8,0,0,1,120,232a24,24,0,0,0-24-24H24a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8H88a32,32,0,0,1,32,32v87.73a8.17,8.17,0,0,0,7.47,8.25,8,8,0,0,0,8.53-8V80a32,32,0,0,1,32-32h64A8,8,0,0,1,240,56Z"
+            )
+        )
+    }
+
+    /** Phosphor `video-camera` (regular) */
     val Video: ImageVector by lazy {
-        duotone(
+        phosphor(
             name = "Video",
-            fills = arrayOf(
-                "M 2.5,7 A 2.5,2.5 0 0,1 5,4.5 h 9.5 A 2.5,2.5 0 0,1 17,7 v 10 a 2.5,2.5 0 0,1 -2.5,2.5 H 5 A 2.5,2.5 0 0,1 2.5,17 Z",
-                "M 17,10.2 L 21.2,7.5 v 9 L 17,13.8 Z"
-            ),
-            strokes = arrayOf(
-                "M 5,4.5 h 9.5 A 2.5,2.5 0 0,1 17,7 v 10 a 2.5,2.5 0 0,1 -2.5,2.5 H 5 A 2.5,2.5 0 0,1 2.5,17 V 7 A 2.5,2.5 0 0,1 5,4.5 Z",
-                "M 17,10.2 L 21.2,7.5 v 9 L 17,13.8",
-                "M 8.5,9.6 L 12.6,12 L 8.5,14.4 Z"
+            paths = arrayOf(
+                "M251.77,73a8,8,0,0,0-8.21.39L208,97.05V72a16,16,0,0,0-16-16H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V159l35.56,23.71A8,8,0,0,0,248,184a8,8,0,0,0,8-8V80A8,8,0,0,0,251.77,73ZM192,184H32V72H192V184Zm48-22.95-32-21.33V116.28L240,95Z"
             )
         )
     }
 
+    /** Phosphor `video-camera` (fill) */
+    val VideoFilled: ImageVector by lazy {
+        phosphor(
+            name = "VideoFilled",
+            paths = arrayOf(
+                "M192,72V184a16,16,0,0,1-16,16H32a16,16,0,0,1-16-16V72A16,16,0,0,1,32,56H176A16,16,0,0,1,192,72Zm58,.25a8.23,8.23,0,0,0-6.63,1.22L209.78,95.86A4,4,0,0,0,208,99.19v57.62a4,4,0,0,0,1.78,3.33l33.78,22.52a8,8,0,0,0,8.58.19,8.33,8.33,0,0,0,3.86-7.17V80A8,8,0,0,0,250,72.25Z"
+            )
+        )
+    }
+
+    /** Phosphor `chart-bar` (regular) */
     val Statistics: ImageVector by lazy {
-        duotone(
+        phosphor(
             name = "Statistics",
-            fills = arrayOf(
-                "M 3.5,13.5 A 1.5,1.5 0 0,1 5,12 h 1 a 1.5,1.5 0 0,1 1.5,1.5 V 20 h -4 Z",
-                "M 10,9.5 A 1.5,1.5 0 0,1 11.5,8 h 1 A 1.5,1.5 0 0,1 14,9.5 V 20 h -4 Z",
-                "M 16.5,5.5 A 1.5,1.5 0 0,1 18,4 h 1 a 1.5,1.5 0 0,1 1.5,1.5 V 20 h -4 Z"
-            ),
-            strokes = arrayOf(
-                "M 3.5,13.5 A 1.5,1.5 0 0,1 5,12 h 1 a 1.5,1.5 0 0,1 1.5,1.5 V 20 h -4 Z",
-                "M 10,9.5 A 1.5,1.5 0 0,1 11.5,8 h 1 A 1.5,1.5 0 0,1 14,9.5 V 20 h -4 Z",
-                "M 16.5,5.5 A 1.5,1.5 0 0,1 18,4 h 1 a 1.5,1.5 0 0,1 1.5,1.5 V 20 h -4 Z"
+            paths = arrayOf(
+                "M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"
             )
         )
     }
 
+    /** Phosphor `chart-bar` (fill) */
+    val StatisticsFilled: ImageVector by lazy {
+        phosphor(
+            name = "StatisticsFilled",
+            paths = arrayOf(
+                "M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16h8V136a8,8,0,0,1,8-8H72a8,8,0,0,1,8,8v64H96V88a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8V200h16V40a8,8,0,0,1,8-8h40a8,8,0,0,1,8,8V200h8A8,8,0,0,1,232,208Z"
+            )
+        )
+    }
+
+    /** Phosphor `gear-six` (regular) */
     val Settings: ImageVector by lazy {
-        duotone(
+        phosphor(
             name = "Settings",
-            fills = arrayOf(
-                "M 3,8.5 A 4.5,4.5 0 0,1 7.5,4 h 9 A 4.5,4.5 0 0,1 21,8.5 v 7 A 4.5,4.5 0 0,1 16.5,20 h -9 A 4.5,4.5 0 0,1 3,15.5 Z",
-                "M 7,9 a 2.3,2.3 0 1,0 4.6,0 a 2.3,2.3 0 1,0 -4.6,0 Z",
-                "M 12.4,15 a 2.3,2.3 0 1,0 4.6,0 a 2.3,2.3 0 1,0 -4.6,0 Z"
-            ),
-            strokes = arrayOf(
-                "M 5,9 h 2",
-                "M 11.6,9 H 19",
-                "M 5,15 h 7.4",
-                "M 17,15 h 2",
-                "M 7,9 a 2.3,2.3 0 1,0 4.6,0 a 2.3,2.3 0 1,0 -4.6,0 Z",
-                "M 12.4,15 a 2.3,2.3 0 1,0 4.6,0 a 2.3,2.3 0 1,0 -4.6,0 Z"
+            paths = arrayOf(
+                "M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A112.1,112.1,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.62a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.08,8.08,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8.08,8.08,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"
             )
         )
     }
 
+    /** Phosphor `gear-six` (fill) */
+    val SettingsFilled: ImageVector by lazy {
+        phosphor(
+            name = "SettingsFilled",
+            paths = arrayOf(
+                "M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"
+            )
+        )
+    }
+
+    /** Phosphor `sliders-horizontal` (regular) */
+    val Sliders: ImageVector by lazy {
+        phosphor(
+            name = "Sliders",
+            paths = arrayOf(
+                "M40,88H73a32,32,0,0,0,62,0h81a8,8,0,0,0,0-16H135a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16Zm64-24A16,16,0,1,1,88,80,16,16,0,0,1,104,64ZM216,168H199a32,32,0,0,0-62,0H40a8,8,0,0,0,0,16h97a32,32,0,0,0,62,0h17a8,8,0,0,0,0-16Zm-48,24a16,16,0,1,1,16-16A16,16,0,0,1,168,192Z"
+            )
+        )
+    }
+
+    /** Phosphor `plus` (regular) */
     val Add: ImageVector by lazy {
-        duotone(
+        phosphor(
             name = "Add",
-            fills = arrayOf("M 3.5,12 a 8.5,8.5 0 1,0 17,0 a 8.5,8.5 0 1,0 -17,0 Z"),
-            strokes = arrayOf("M 6.5,12 h 11", "M 12,6.5 v 11")
+            paths = arrayOf(
+                "M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"
+            )
         )
     }
 
+    /** Phosphor `magnifying-glass` (regular) */
     val Search: ImageVector by lazy {
-        duotone(
+        phosphor(
             name = "Search",
-            fills = arrayOf("M 3.8,10.8 a 7,7 0 1,0 14,0 a 7,7 0 1,0 -14,0 Z"),
-            strokes = arrayOf(
-                "M 3.8,10.8 a 7,7 0 1,0 14,0 a 7,7 0 1,0 -14,0 Z",
-                "m 16.2,16.2 l 4.2,4.2"
+            paths = arrayOf(
+                "M229.66,218.34l-50.07-50.06a88.11,88.11,0,1,0-11.31,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"
             )
         )
     }
 
+    /** Phosphor `dots-three` (regular) */
     val More: ImageVector by lazy {
-        duotone(
+        phosphor(
             name = "More",
-            fills = arrayOf(
-                "M 10.7,12 a 1.3,1.3 0 1,0 2.6,0 a 1.3,1.3 0 1,0 -2.6,0 Z",
-                "M 17.7,12 a 1.3,1.3 0 1,0 2.6,0 a 1.3,1.3 0 1,0 -2.6,0 Z",
-                "M 3.7,12 a 1.3,1.3 0 1,0 2.6,0 a 1.3,1.3 0 1,0 -2.6,0 Z"
-            ),
-            strokes = arrayOf(
-                "M 11,12 a 1,1 0 1,0 2,0 a 1,1 0 1,0 -2,0 Z",
-                "M 18,12 a 1,1 0 1,0 2,0 a 1,1 0 1,0 -2,0 Z",
-                "M 4,12 a 1,1 0 1,0 2,0 a 1,1 0 1,0 -2,0 Z"
+            paths = arrayOf(
+                "M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z"
             )
         )
     }
 
+    /** Phosphor `caret-right` (regular) */
     val ChevronRight: ImageVector by lazy {
-        duotone("ChevronRight", fills = emptyArray(), strokes = arrayOf("m 9.5,18 l 6,-6 l -6,-6"), autoMirror = true)
-    }
-
-    val ChevronUp: ImageVector by lazy {
-        duotone("ChevronUp", fills = emptyArray(), strokes = arrayOf("m 18,15 l -6,-6 l -6,6"))
-    }
-
-    val ChevronDown: ImageVector by lazy {
-        duotone("ChevronDown", fills = emptyArray(), strokes = arrayOf("m 6,9 l 6,6 l 6,-6"))
-    }
-
-    val Appearance: ImageVector by lazy {
-        duotone(
-            name = "Appearance",
-            fills = arrayOf(
-                "M 12,3.5 a 8.5,8.5 0 0,0 0,17 c 1.4,0 2.4,-1 2.4,-2.3 c 0,-0.6 -0.2,-1.1 -0.6,-1.5 c -0.3,-0.4 -0.5,-0.9 -0.5,-1.4 c 0,-1.2 1,-2.1 2.2,-2.1 h 1.5 a 3.5,3.5 0 0,0 3.5,-3.5 C 20.5,6 16.7,3.5 12,3.5 Z"
+        phosphor(
+            name = "ChevronRight",
+            paths = arrayOf(
+                "M181.66,133.66l-80,80a8,8,0,0,1-11.32-11.32L164.69,128,90.34,53.66a8,8,0,0,1,11.32-11.32l80,80A8,8,0,0,1,181.66,133.66Z"
             ),
-            strokes = arrayOf(
-                "M 12,3.5 a 8.5,8.5 0 0,0 0,17 c 1.4,0 2.4,-1 2.4,-2.3 c 0,-0.6 -0.2,-1.1 -0.6,-1.5 c -0.3,-0.4 -0.5,-0.9 -0.5,-1.4 c 0,-1.2 1,-2.1 2.2,-2.1 h 1.5 a 3.5,3.5 0 0,0 3.5,-3.5 C 20.5,6 16.7,3.5 12,3.5 Z",
-                "M 8,10.2 h 0.02",
-                "M 11.4,7.6 h 0.02",
-                "M 15.2,9.2 h 0.02"
-            )
-        )
-    }
-
-    val Language: ImageVector by lazy {
-        duotone(
-            name = "Language",
-            fills = arrayOf("M 3.2,12 a 8.8,8.8 0 1,0 17.6,0 a 8.8,8.8 0 1,0 -17.6,0 Z"),
-            strokes = arrayOf(
-                "M 3.2,12 a 8.8,8.8 0 1,0 17.6,0 a 8.8,8.8 0 1,0 -17.6,0 Z",
-                "M 3.6,12 h 16.8",
-                "M 12,3.3 c 2.3,2.3 3.6,5.4 3.6,8.7 s -1.3,6.4 -3.6,8.7 c -2.3,-2.3 -3.6,-5.4 -3.6,-8.7 s 1.3,-6.4 3.6,-8.7 Z"
-            )
-        )
-    }
-
-    val Headphones: ImageVector by lazy {
-        duotone(
-            name = "Headphones",
-            fills = arrayOf(
-                "M 3,14 h 3 a 2,2 0 0,1 2,2 v 3 a 2,2 0 0,1 -2,2 H 5 a 2,2 0 0,1 -2,-2 Z",
-                "M 18,14 h 3 v 5 a 2,2 0 0,1 -2,2 h -1 a 2,2 0 0,1 -2,-2 v -3 a 2,2 0 0,1 2,-2 Z"
-            ),
-            strokes = arrayOf(
-                "M 3,14 h 3 a 2,2 0 0,1 2,2 v 3 a 2,2 0 0,1 -2,2 H 5 a 2,2 0 0,1 -2,-2 v -7 a 9,9 0 0,1 18,0 v 7 a 2,2 0 0,1 -2,2 h -1 a 2,2 0 0,1 -2,-2 v -3 a 2,2 0 0,1 2,-2 h 3"
-            )
-        )
-    }
-
-    val Storage: ImageVector by lazy {
-        duotone(
-            name = "Storage",
-            fills = arrayOf("M 3,7.5 A 3,3 0 0,1 6,4.5 h 12 a 3,3 0 0,1 3,3 v 9 a 3,3 0 0,1 -3,3 H 6 a 3,3 0 0,1 -3,-3 Z"),
-            strokes = arrayOf(
-                "M 3,7.5 A 3,3 0 0,1 6,4.5 h 12 a 3,3 0 0,1 3,3 v 9 a 3,3 0 0,1 -3,3 H 6 a 3,3 0 0,1 -3,-3 Z",
-                "M 3,12 h 18",
-                "M 7,15.8 h 2.2"
-            )
-        )
-    }
-
-    val Audio: ImageVector by lazy {
-        duotone(
-            name = "Audio",
-            fills = arrayOf("M 3,7 A 4,4 0 0,1 7,3 h 10 a 4,4 0 0,1 4,4 v 10 a 4,4 0 0,1 -4,4 H 7 A 4,4 0 0,1 3,17 Z"),
-            strokes = arrayOf(
-                "M 4,10.5 v 3",
-                "M 8,7 v 10",
-                "M 12,4.5 v 15",
-                "M 16,8.5 v 7",
-                "M 20,9.5 v 5"
-            )
-        )
-    }
-
-    val Diagnostics: ImageVector by lazy {
-        duotone(
-            name = "Diagnostics",
-            fills = arrayOf("M 10,7 h 4 a 4,4 0 0,1 4,4 v 3 a 6,6 0 0,1 -12,0 v -3 a 4,4 0 0,1 4,-4 Z"),
-            strokes = arrayOf(
-                "M 12,20 v -9",
-                "M 14,7 a 4,4 0 0,1 4,4 v 3 a 6,6 0 0,1 -12,0 v -3 a 4,4 0 0,1 4,-4 z",
-                "M 21,13 h -3",
-                "M 6,13 H 3",
-                "M 9,7.1 V 6 a 3,3 0 1,1 6,0 v 1.1"
-            )
-        )
-    }
-
-    val Check: ImageVector by lazy {
-        duotone("Check", fills = emptyArray(), strokes = arrayOf("M 20,6 L 9,17 l -5,-5"))
-    }
-
-    val Close: ImageVector by lazy {
-        duotone("Close", fills = emptyArray(), strokes = arrayOf("M 17.5,6.5 L 6.5,17.5", "m 6.5,6.5 l 11,11"))
-    }
-
-    val Contents: ImageVector by lazy {
-        duotone(
-            name = "Contents",
-            fills = arrayOf("M 2.8,6.5 A 3,3 0 0,1 5.8,3.5 h 12.4 a 3,3 0 0,1 3,3 v 11 a 3,3 0 0,1 -3,3 H 5.8 a 3,3 0 0,1 -3,-3 Z"),
-            strokes = arrayOf(
-                "M 5.8,8 h 0.02",
-                "M 5.8,12 h 0.02",
-                "M 5.8,16 h 0.02",
-                "M 9.2,8 h 8.8",
-                "M 9.2,12 h 8.8",
-                "M 9.2,16 h 6"
-            )
-        )
-    }
-
-    val Back: ImageVector by lazy {
-        duotone("Back", fills = emptyArray(), strokes = arrayOf("m 12,19 l -7,-7 l 7,-7", "M 19,12 H 5"), autoMirror = true)
-    }
-
-    val Fullscreen: ImageVector by lazy {
-        duotone(
-            name = "Fullscreen",
-            fills = arrayOf("M 4,6 A 2,2 0 0,1 6,4 h 12 a 2,2 0 0,1 2,2 v 12 a 2,2 0 0,1 -2,2 H 6 A 2,2 0 0,1 4,18 Z"),
-            strokes = arrayOf(
-                "M 8,3.5 H 5.5 a 2,2 0 0,0 -2,2 V 8",
-                "M 20.5,8 V 5.5 a 2,2 0 0,0 -2,-2 H 16",
-                "M 3.5,16 v 2.5 a 2,2 0 0,0 2,2 H 8",
-                "M 16,20.5 h 2.5 a 2,2 0 0,0 2,-2 V 16"
-            )
-        )
-    }
-
-    val ExitFullscreen: ImageVector by lazy {
-        duotone(
-            name = "ExitFullscreen",
-            fills = arrayOf("M 6,6 h 12 v 12 H 6 Z"),
-            strokes = arrayOf(
-                "M 8,3.5 V 6 a 2,2 0 0,1 -2,2 H 3.5",
-                "M 20.5,8 H 18 a 2,2 0 0,1 -2,-2 V 3.5",
-                "M 3.5,16 H 6 a 2,2 0 0,1 2,2 v 2.5",
-                "M 16,20.5 V 18 a 2,2 0 0,1 2,-2 h 2.5"
-            )
-        )
-    }
-
-    val Watch: ImageVector by lazy {
-        duotone(
-            name = "Watch",
-            fills = arrayOf("M 2.5,5.5 A 2.5,2.5 0 0,1 5,3 h 14 a 2.5,2.5 0 0,1 2.5,2.5 v 9 A 2.5,2.5 0 0,1 19,17 H 5 A 2.5,2.5 0 0,1 2.5,14.5 Z"),
-            strokes = arrayOf(
-                "M 15,10 l -4.2,2.4 V 7.6 Z",
-                "M 12,17 v 3.5",
-                "M 8,20.5 h 8",
-                "M 5,3 h 14 a 2.5,2.5 0 0,1 2.5,2.5 v 9 A 2.5,2.5 0 0,1 19,17 H 5 A 2.5,2.5 0 0,1 2.5,14.5 v -9 A 2.5,2.5 0 0,1 5,3 Z"
-            )
-        )
-    }
-
-    val Previous: ImageVector by lazy {
-        duotone(
-            name = "Previous",
-            fills = arrayOf("M 18,5.2 A 1.5,1.5 0 0,1 20.2,6.5 v 11 A 1.5,1.5 0 0,1 18,18.8 L 8.8,13.3 a 1.5,1.5 0 0,1 0,-2.6 Z"),
-            strokes = arrayOf(
-                "M 18,5.2 A 1.5,1.5 0 0,1 20.2,6.5 v 11 A 1.5,1.5 0 0,1 18,18.8 L 8.8,13.3 a 1.5,1.5 0 0,1 0,-2.6 Z",
-                "M 4.2,19 V 5"
-            )
-        )
-    }
-
-    val Next: ImageVector by lazy {
-        duotone(
-            name = "Next",
-            fills = arrayOf("M 6,5.2 A 1.5,1.5 0 0,0 3.8,6.5 v 11 A 1.5,1.5 0 0,0 6,18.8 l 9.2,-5.5 a 1.5,1.5 0 0,0 0,-2.6 Z"),
-            strokes = arrayOf(
-                "M 19.8,5 v 14",
-                "M 6,5.2 A 1.5,1.5 0 0,0 3.8,6.5 v 11 A 1.5,1.5 0 0,0 6,18.8 l 9.2,-5.5 a 1.5,1.5 0 0,0 0,-2.6 Z"
-            )
-        )
-    }
-
-    val Replay: ImageVector by lazy {
-        duotone(
-            name = "RotateCcw",
-            fills = arrayOf("M 4,12 a 8,8 0 1,0 16,0 a 8,8 0 1,0 -16,0 Z"),
-            strokes = arrayOf(
-                "M 3,12 a 9,9 0 1,0 9,-9 9.75,9.75 0 0,0 -6.74,2.74 L 3,8",
-                "M 3,3 v 5 h 5"
-            )
-        )
-    }
-
-    val Play: ImageVector by lazy {
-        duotone(
-            name = "Play",
-            fills = arrayOf("M 6,5.2 A 1.8,1.8 0 0,1 8.7,3.6 l 11,6.8 a 1.8,1.8 0 0,1 0,3.2 l -11,6.8 A 1.8,1.8 0 0,1 6,18.8 Z"),
-            strokes = arrayOf("M 6,5.2 A 1.8,1.8 0 0,1 8.7,3.6 l 11,6.8 a 1.8,1.8 0 0,1 0,3.2 l -11,6.8 A 1.8,1.8 0 0,1 6,18.8 Z")
-        )
-    }
-
-    val Pause: ImageVector by lazy {
-        duotone(
-            name = "Pause",
-            fills = arrayOf(
-                "M 6,4 h 3.5 a 1,1 0 0,1 1,1 v 14 a 1,1 0 0,1 -1,1 H 6 a 1,1 0 0,1 -1,-1 V 5 a 1,1 0 0,1 1,-1 Z",
-                "M 14.5,4 H 18 a 1,1 0 0,1 1,1 v 14 a 1,1 0 0,1 -1,1 h -3.5 a 1,1 0 0,1 -1,-1 V 5 a 1,1 0 0,1 1,-1 Z"
-            ),
-            strokes = arrayOf(
-                "M 6,4 h 3.5 a 1,1 0 0,1 1,1 v 14 a 1,1 0 0,1 -1,1 H 6 a 1,1 0 0,1 -1,-1 V 5 a 1,1 0 0,1 1,-1 Z",
-                "M 14.5,4 H 18 a 1,1 0 0,1 1,1 v 14 a 1,1 0 0,1 -1,1 h -3.5 a 1,1 0 0,1 -1,-1 V 5 a 1,1 0 0,1 1,-1 Z"
-            )
-        )
-    }
-
-    val Stop: ImageVector by lazy {
-        duotone(
-            name = "Stop",
-            fills = arrayOf("M 5.5,4 h 13 A 1.5,1.5 0 0,1 20,5.5 v 13 A 1.5,1.5 0 0,1 18.5,20 h -13 A 1.5,1.5 0 0,1 4,18.5 v -13 A 1.5,1.5 0 0,1 5.5,4 Z"),
-            strokes = arrayOf("M 5.5,4 h 13 A 1.5,1.5 0 0,1 20,5.5 v 13 A 1.5,1.5 0 0,1 18.5,20 h -13 A 1.5,1.5 0 0,1 4,18.5 v -13 A 1.5,1.5 0 0,1 5.5,4 Z")
-        )
-    }
-
-    val Speaker: ImageVector by lazy {
-        duotone(
-            name = "Speaker",
-            fills = arrayOf("M 11,5 L 6.4,8.6 H 3.5 A 1,1 0 0,0 2.5,9.6 v 4.8 a 1,1 0 0,0 1,1 h 2.9 L 11,19 Z"),
-            strokes = arrayOf(
-                "M 11,5 L 6.4,8.6 H 3.5 A 1,1 0 0,0 2.5,9.6 v 4.8 a 1,1 0 0,0 1,1 h 2.9 L 11,19 Z",
-                "M 15.5,9 a 4.8,4.8 0 0,1 0,6",
-                "M 18.8,6.3 a 8.5,8.5 0 0,1 0,11.4"
-            )
-        )
-    }
-
-    val NextParagraph: ImageVector by lazy {
-        duotone(
-            name = "NextParagraph",
-            fills = arrayOf("M 5.5,7 v 10 L 11.5,12 Z", "M 13,7 v 10 L 19,12 Z"),
-            strokes = arrayOf("m 5.5,17 l 6,-5 l -6,-5", "m 13,17 l 6,-5 l -6,-5"),
             autoMirror = true
         )
     }
 
-    val Typography: ImageVector by lazy {
-        duotone(
-            name = "Typography",
-            fills = arrayOf("M 2.5,6.5 A 3,3 0 0,1 5.5,3.5 h 13 a 3,3 0 0,1 3,3 v 11 a 3,3 0 0,1 -3,3 h -13 a 3,3 0 0,1 -3,-3 Z"),
-            strokes = arrayOf(
-                "m 4.5,16.5 l 3.5,-9 l 3.5,9",
-                "M 5.6,14 h 4.8",
-                "M 19.5,10.5 v 6",
-                "M 14.3,13.5 a 2.6,2.6 0 1,0 5.2,0 a 2.6,2.6 0 1,0 -5.2,0 Z"
+    /** Phosphor `caret-up` (regular) */
+    val ChevronUp: ImageVector by lazy {
+        phosphor(
+            name = "ChevronUp",
+            paths = arrayOf(
+                "M213.66,165.66a8,8,0,0,1-11.32,0L128,91.31,53.66,165.66a8,8,0,0,1-11.32-11.32l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,213.66,165.66Z"
             )
         )
     }
 
+    /** Phosphor `caret-down` (regular) */
+    val ChevronDown: ImageVector by lazy {
+        phosphor(
+            name = "ChevronDown",
+            paths = arrayOf(
+                "M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"
+            )
+        )
+    }
+
+    /** Phosphor `palette` (regular) */
+    val Appearance: ImageVector by lazy {
+        phosphor(
+            name = "Appearance",
+            paths = arrayOf(
+                "M200.77,53.89A103.27,103.27,0,0,0,128,24h-1.07A104,104,0,0,0,24,128c0,43,26.58,79.06,69.36,94.17A32,32,0,0,0,136,192a16,16,0,0,1,16-16h46.21a31.81,31.81,0,0,0,31.2-24.88,104.43,104.43,0,0,0,2.59-24A103.28,103.28,0,0,0,200.77,53.89Zm13,93.71A15.89,15.89,0,0,1,198.21,160H152a32,32,0,0,0-32,32,16,16,0,0,1-21.31,15.07C62.49,194.3,40,164,40,128a88,88,0,0,1,87.09-88h.9a88.35,88.35,0,0,1,88,87.25A88.86,88.86,0,0,1,213.81,147.6ZM140,76a12,12,0,1,1-12-12A12,12,0,0,1,140,76ZM96,100A12,12,0,1,1,84,88,12,12,0,0,1,96,100Zm0,56a12,12,0,1,1-12-12A12,12,0,0,1,96,156Zm88-56a12,12,0,1,1-12-12A12,12,0,0,1,184,100Z"
+            )
+        )
+    }
+
+    /** Phosphor `globe` (regular) */
+    val Language: ImageVector by lazy {
+        phosphor(
+            name = "Language",
+            paths = arrayOf(
+                "M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z"
+            )
+        )
+    }
+
+    /** Phosphor `scan` (regular) */
+    val FloatingLens: ImageVector by lazy {
+        phosphor(
+            name = "FloatingLens",
+            paths = arrayOf(
+                "M224,40V80a8,8,0,0,1-16,0V48H176a8,8,0,0,1,0-16h40A8,8,0,0,1,224,40ZM80,208H48V176a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H80a8,8,0,0,0,0-16Zm136-40a8,8,0,0,0-8,8v32H176a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V176A8,8,0,0,0,216,168ZM40,88a8,8,0,0,0,8-8V48H80a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8V80A8,8,0,0,0,40,88ZM80,72h96a8,8,0,0,1,8,8v96a8,8,0,0,1-8,8H80a8,8,0,0,1-8-8V80A8,8,0,0,1,80,72Zm8,96h80V88H88Z"
+            )
+        )
+    }
+
+    /** Phosphor `headphones` (regular) */
+    val Headphones: ImageVector by lazy {
+        phosphor(
+            name = "Headphones",
+            paths = arrayOf(
+                "M201.89,54.66A103.43,103.43,0,0,0,128.79,24H128A104,104,0,0,0,24,128v56a24,24,0,0,0,24,24H64a24,24,0,0,0,24-24V144a24,24,0,0,0-24-24H40.36A88,88,0,0,1,128,40h.67a87.71,87.71,0,0,1,87,80H192a24,24,0,0,0-24,24v40a24,24,0,0,0,24,24h16a24,24,0,0,0,24-24V128A103.41,103.41,0,0,0,201.89,54.66ZM64,136a8,8,0,0,1,8,8v40a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V136Zm152,48a8,8,0,0,1-8,8H192a8,8,0,0,1-8-8V144a8,8,0,0,1,8-8h24Z"
+            )
+        )
+    }
+
+    /** Phosphor `hard-drives` (regular) */
+    val Storage: ImageVector by lazy {
+        phosphor(
+            name = "Storage",
+            paths = arrayOf(
+                "M208,136H48a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,64H48V152H208v48Zm0-160H48A16,16,0,0,0,32,56v48a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V56A16,16,0,0,0,208,40Zm0,64H48V56H208v48ZM192,80a12,12,0,1,1-12-12A12,12,0,0,1,192,80Zm0,96a12,12,0,1,1-12-12A12,12,0,0,1,192,176Z"
+            )
+        )
+    }
+
+    /** Phosphor `waveform` (regular) */
+    val Audio: ImageVector by lazy {
+        phosphor(
+            name = "Audio",
+            paths = arrayOf(
+                "M56,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM88,24a8,8,0,0,0-8,8V224a8,8,0,0,0,16,0V32A8,8,0,0,0,88,24Zm40,32a8,8,0,0,0-8,8V192a8,8,0,0,0,16,0V64A8,8,0,0,0,128,56Zm40,32a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,168,88Zm40-16a8,8,0,0,0-8,8v96a8,8,0,0,0,16,0V80A8,8,0,0,0,208,72Z"
+            )
+        )
+    }
+
+    /** Phosphor `wrench` (regular) */
+    val Diagnostics: ImageVector by lazy {
+        phosphor(
+            name = "Diagnostics",
+            paths = arrayOf(
+                "M226.76,69a8,8,0,0,0-12.84-2.88l-40.3,37.19-17.23-3.7-3.7-17.23,37.19-40.3A8,8,0,0,0,187,29.24,72,72,0,0,0,88,96,72.34,72.34,0,0,0,94,124.94L33.79,177c-.15.12-.29.26-.43.39a32,32,0,0,0,45.26,45.26c.13-.13.27-.28.39-.42L131.06,162A72,72,0,0,0,232,96,71.56,71.56,0,0,0,226.76,69ZM160,152a56.14,56.14,0,0,1-27.07-7,8,8,0,0,0-9.92,1.77L67.11,211.51a16,16,0,0,1-22.62-22.62L109.18,133a8,8,0,0,0,1.77-9.93,56,56,0,0,1,58.36-82.31l-31.2,33.81a8,8,0,0,0-1.94,7.1L141.83,108a8,8,0,0,0,6.14,6.14l26.35,5.66a8,8,0,0,0,7.1-1.94l33.81-31.2A56.06,56.06,0,0,1,160,152Z"
+            )
+        )
+    }
+
+    /** Phosphor `check` (regular) */
+    val Check: ImageVector by lazy {
+        phosphor(
+            name = "Check",
+            paths = arrayOf(
+                "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"
+            )
+        )
+    }
+
+    /** Phosphor `x` (regular) */
+    val Close: ImageVector by lazy {
+        phosphor(
+            name = "Close",
+            paths = arrayOf(
+                "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"
+            )
+        )
+    }
+
+    /** Phosphor `list-bullets` (regular) */
+    val Contents: ImageVector by lazy {
+        phosphor(
+            name = "Contents",
+            paths = arrayOf(
+                "M80,64a8,8,0,0,1,8-8H216a8,8,0,0,1,0,16H88A8,8,0,0,1,80,64Zm136,56H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Zm0,64H88a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16ZM44,52A12,12,0,1,0,56,64,12,12,0,0,0,44,52Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,116Zm0,64a12,12,0,1,0,12,12A12,12,0,0,0,44,180Z"
+            )
+        )
+    }
+
+    /** Phosphor `arrow-left` (regular) */
+    val Back: ImageVector by lazy {
+        phosphor(
+            name = "Back",
+            paths = arrayOf(
+                "M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"
+            ),
+            autoMirror = true
+        )
+    }
+
+    /** Phosphor `corners-out` (regular) */
+    val Fullscreen: ImageVector by lazy {
+        phosphor(
+            name = "Fullscreen",
+            paths = arrayOf(
+                "M216,48V88a8,8,0,0,1-16,0V56H168a8,8,0,0,1,0-16h40A8,8,0,0,1,216,48ZM88,200H56V168a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H88a8,8,0,0,0,0-16Zm120-40a8,8,0,0,0-8,8v32H168a8,8,0,0,0,0,16h40a8,8,0,0,0,8-8V168A8,8,0,0,0,208,160ZM88,40H48a8,8,0,0,0-8,8V88a8,8,0,0,0,16,0V56H88a8,8,0,0,0,0-16Z"
+            )
+        )
+    }
+
+    /** Phosphor `corners-in` (regular) */
+    val ExitFullscreen: ImageVector by lazy {
+        phosphor(
+            name = "ExitFullscreen",
+            paths = arrayOf(
+                "M152,96V48a8,8,0,0,1,16,0V88h40a8,8,0,0,1,0,16H160A8,8,0,0,1,152,96ZM96,152H48a8,8,0,0,0,0,16H88v40a8,8,0,0,0,16,0V160A8,8,0,0,0,96,152Zm112,0H160a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V168h40a8,8,0,0,0,0-16ZM96,40a8,8,0,0,0-8,8V88H48a8,8,0,0,0,0,16H96a8,8,0,0,0,8-8V48A8,8,0,0,0,96,40Z"
+            )
+        )
+    }
+
+    /** Phosphor `monitor-play` (regular) */
+    val Watch: ImageVector by lazy {
+        phosphor(
+            name = "Watch",
+            paths = arrayOf(
+                "M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Zm-3.56-110.66-48-32A8,8,0,0,0,104,88v64a8,8,0,0,0,12.44,6.66l48-32a8,8,0,0,0,0-13.32ZM120,137.05V103l25.58,17Z"
+            )
+        )
+    }
+
+    /** Phosphor `skip-back` (regular) */
+    val Previous: ImageVector by lazy {
+        phosphor(
+            name = "Previous",
+            paths = arrayOf(
+                "M199.81,34a16,16,0,0,0-16.24.43L64,109.23V40a8,8,0,0,0-16,0V216a8,8,0,0,0,16,0V146.77l119.57,74.78A15.95,15.95,0,0,0,208,208.12V47.88A15.86,15.86,0,0,0,199.81,34ZM192,208,64.16,128,192,48.07Z"
+            )
+        )
+    }
+
+    /** Phosphor `skip-forward` (regular) */
+    val Next: ImageVector by lazy {
+        phosphor(
+            name = "Next",
+            paths = arrayOf(
+                "M200,32a8,8,0,0,0-8,8v69.23L72.43,34.45A15.95,15.95,0,0,0,48,47.88V208.12a16,16,0,0,0,24.43,13.43L192,146.77V216a8,8,0,0,0,16,0V40A8,8,0,0,0,200,32ZM64,207.93V48.05l127.84,80Z"
+            )
+        )
+    }
+
+    /** Phosphor `arrow-counter-clockwise` (regular) */
+    val Replay: ImageVector by lazy {
+        phosphor(
+            name = "Replay",
+            paths = arrayOf(
+                "M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"
+            )
+        )
+    }
+
+    /** Phosphor `play` (regular) */
+    val Play: ImageVector by lazy {
+        phosphor(
+            name = "Play",
+            paths = arrayOf(
+                "M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z"
+            )
+        )
+    }
+
+    /** Phosphor `play` (fill) */
+    val PlayFilled: ImageVector by lazy {
+        phosphor(
+            name = "PlayFilled",
+            paths = arrayOf(
+                "M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"
+            )
+        )
+    }
+
+    /** Phosphor `pause` (regular) */
+    val Pause: ImageVector by lazy {
+        phosphor(
+            name = "Pause",
+            paths = arrayOf(
+                "M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z"
+            )
+        )
+    }
+
+    /** Phosphor `pause` (fill) */
+    val PauseFilled: ImageVector by lazy {
+        phosphor(
+            name = "PauseFilled",
+            paths = arrayOf(
+                "M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"
+            )
+        )
+    }
+
+    /** Phosphor `stop` (regular) */
+    val Stop: ImageVector by lazy {
+        phosphor(
+            name = "Stop",
+            paths = arrayOf(
+                "M200,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,160H56V56H200V200Z"
+            )
+        )
+    }
+
+    /** Phosphor `speaker-high` (regular) */
+    val Speaker: ImageVector by lazy {
+        phosphor(
+            name = "Speaker",
+            paths = arrayOf(
+                "M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z"
+            )
+        )
+    }
+
+    /** Phosphor `fast-forward` (regular) */
+    val NextParagraph: ImageVector by lazy {
+        phosphor(
+            name = "NextParagraph",
+            paths = arrayOf(
+                "M248.67,114.66,160.48,58.5A15.91,15.91,0,0,0,136,71.84v37.3L56.48,58.5A15.91,15.91,0,0,0,32,71.84V184.16A15.92,15.92,0,0,0,56.48,197.5L136,146.86v37.3a15.92,15.92,0,0,0,24.48,13.34l88.19-56.16a15.8,15.8,0,0,0,0-26.68ZM48,183.94V72.07L135.82,128Zm104,0V72.07L239.82,128Z"
+            ),
+            autoMirror = true
+        )
+    }
+
+    /** Phosphor `text-aa` (regular) */
+    val Typography: ImageVector by lazy {
+        phosphor(
+            name = "Typography",
+            paths = arrayOf(
+                "M87.24,52.59a8,8,0,0,0-14.48,0l-64,136a8,8,0,1,0,14.48,6.81L39.9,160h80.2l16.66,35.4a8,8,0,1,0,14.48-6.81ZM47.43,144,80,74.79,112.57,144ZM200,96c-12.76,0-22.73,3.47-29.63,10.32a8,8,0,0,0,11.26,11.36c3.8-3.77,10-5.68,18.37-5.68,13.23,0,24,9,24,20v3.22A42.76,42.76,0,0,0,200,128c-22.06,0-40,16.15-40,36s17.94,36,40,36a42.73,42.73,0,0,0,24-7.25,8,8,0,0,0,16-.75V132C240,112.15,222.06,96,200,96Zm0,88c-13.23,0-24-9-24-20s10.77-20,24-20,24,9,24,20S213.23,184,200,184Z"
+            )
+        )
+    }
+
+    /** Phosphor `crosshair-simple` (regular) */
     val Follow: ImageVector by lazy {
-        duotone(
+        phosphor(
             name = "Follow",
-            fills = arrayOf("M 9,12 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0 Z"),
-            strokes = arrayOf(
-                "M 9,12 a 3,3 0 1,0 6,0 a 3,3 0 1,0 -6,0 Z",
-                "M 3.5,7.5 V 5.5 a 2,2 0 0,1 2,-2 h 2",
-                "M 16.5,3.5 h 2 a 2,2 0 0,1 2,2 v 2",
-                "M 20.5,16.5 v 2 a 2,2 0 0,1 -2,2 h -2",
-                "M 7.5,20.5 h -2 a 2,2 0 0,1 -2,-2 v -2"
+            paths = arrayOf(
+                "M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm8,191.63V184a8,8,0,0,0-16,0v31.63A88.13,88.13,0,0,1,40.37,136H72a8,8,0,0,0,0-16H40.37A88.13,88.13,0,0,1,120,40.37V72a8,8,0,0,0,16,0V40.37A88.13,88.13,0,0,1,215.63,120H184a8,8,0,0,0,0,16h31.63A88.13,88.13,0,0,1,136,215.63Z"
             )
         )
     }
 }
 
-private fun duotone(
+private fun phosphor(
     name: String,
-    fills: Array<String>,
-    strokes: Array<String>,
+    paths: Array<String>,
     autoMirror: Boolean = false
 ): ImageVector = ImageVector.Builder(
     name = "Peekturn$name",
     defaultWidth = 24.dp,
     defaultHeight = 24.dp,
-    viewportWidth = 24f,
-    viewportHeight = 24f,
+    viewportWidth = 256f,
+    viewportHeight = 256f,
     autoMirror = autoMirror
 ).apply {
-    fills.forEach { data ->
+    paths.forEach { data ->
         addPath(
             pathData = PathParser().parsePathString(data).toNodes(),
             fill = SolidColor(Color.Black),
-            fillAlpha = 0.20f,
             stroke = null
-        )
-    }
-    strokes.forEach { data ->
-        addPath(
-            pathData = PathParser().parsePathString(data).toNodes(),
-            fill = null,
-            stroke = SolidColor(Color.Black),
-            strokeLineWidth = 1.75f,
-            strokeLineCap = StrokeCap.Round,
-            strokeLineJoin = StrokeJoin.Round
         )
     }
 }.build()
