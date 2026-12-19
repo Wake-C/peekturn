@@ -17,8 +17,8 @@ android {
         applicationId = "app.peekturn.reader"
         minSdk = 26
         targetSdk = 35
-        versionCode = 42
-        versionName = "2.10.0"
+        versionCode = 43
+        versionName = "2.10.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["applicationLabel"] = "@string/shell_app_name"
     }
