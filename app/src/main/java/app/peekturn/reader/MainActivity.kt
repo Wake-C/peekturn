@@ -326,7 +326,18 @@ private fun PeekturnHome(
                     .windowInsetsPadding(NavigationBarDefaults.windowInsets)
                     .padding(bottom = 80.dp)
             )
-            Box(Modifier.align(Alignment.BottomCenter)) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.35f to MaterialTheme.colorScheme.background.copy(alpha = 0.72f),
+                            1f to MaterialTheme.colorScheme.background.copy(alpha = 0.94f)
+                        )
+                    )
+            ) {
                 HomeNavigation(state.tab, vm::tab)
             }
         }
@@ -390,6 +401,12 @@ private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
         stringResource(R.string.settings_title)
     )
     val icons = listOf(PeekturnIcons.BookOpen, PeekturnIcons.Video, PeekturnIcons.Statistics, PeekturnIcons.Settings)
+    val activeIcons = listOf(
+        PeekturnIcons.BookOpenFilled,
+        PeekturnIcons.VideoFilled,
+        PeekturnIcons.StatisticsFilled,
+        PeekturnIcons.SettingsFilled
+    )
     val colors = MaterialTheme.colorScheme
     val glass = LocalLiquidGlass.current
     val labelStyle = MaterialTheme.typography.labelMedium
@@ -410,7 +427,7 @@ private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .liquidGlassSurface(RoundedCornerShape(28.dp), strong = true, elevation = 6.dp)
+                    .liquidGlassSurface(RoundedCornerShape(28.dp), strong = true, modal = true, elevation = 8.dp)
                     .padding(6.dp)
                     .selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -435,7 +452,12 @@ private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(icons[index], contentDescription = null, modifier = Modifier.size(20.dp), tint = contentColor)
+                                Icon(
+                                    if (selected) activeIcons[index] else icons[index],
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                    tint = contentColor
+                                )
                                 Text(
                                     labels[index],
                                     style = labelStyle,
@@ -451,7 +473,7 @@ private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .liquidGlassSurface(RoundedCornerShape(28.dp), strong = true, elevation = 6.dp)
+                    .liquidGlassSurface(RoundedCornerShape(28.dp), strong = true, modal = true, elevation = 8.dp)
                     .padding(horizontal = 6.dp, vertical = 5.dp)
                     .selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -475,7 +497,12 @@ private fun HomeNavigation(selectedTab: Int, onSelect: (Int) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically)
                     ) {
-                        Icon(icons[index], contentDescription = null, modifier = Modifier.size(21.dp), tint = contentColor)
+                        Icon(
+                            if (selected) activeIcons[index] else icons[index],
+                            contentDescription = null,
+                            modifier = Modifier.size(21.dp),
+                            tint = contentColor
+                        )
                         Text(
                             label,
                             style = labelStyle,

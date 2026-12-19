@@ -499,7 +499,15 @@ internal fun VideoTopBar(
             )
     ) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(
+                    start = 4.dp,
+                    end = 4.dp,
+                    top = if (landscape) 0.dp else 4.dp,
+                    bottom = if (landscape) 0.dp else 6.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
@@ -532,7 +540,7 @@ internal fun VideoTopBar(
             modeMenu?.invoke()
             IconButton(onClick = onSettings, enabled = hasItem, modifier = Modifier.size(48.dp)) {
                 Icon(
-                    PeekturnIcons.Settings,
+                    PeekturnIcons.Sliders,
                     contentDescription = stringResource(R.string.video_ui_settings),
                     tint = if (hasItem) foreground else foreground.copy(alpha = 0.38f)
                 )
@@ -1009,7 +1017,7 @@ internal fun VideoModeMenu(
             horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             VideoModeSegment(
-                icon = PeekturnIcons.Video,
+                icon = if (watchSelected) PeekturnIcons.VideoFilled else PeekturnIcons.Video,
                 description = watchLabel,
                 selected = watchSelected,
                 enabled = watchEnabled,
@@ -1017,7 +1025,7 @@ internal fun VideoModeMenu(
                 onClick = onWatch
             )
             VideoModeSegment(
-                icon = PeekturnIcons.BookOpen,
+                icon = if (readSelected) PeekturnIcons.BookOpenFilled else PeekturnIcons.BookOpen,
                 description = readLabel,
                 selected = readSelected,
                 enabled = readEnabled,
@@ -1220,7 +1228,7 @@ private fun CueButton(
 private fun PlayButton(state: VideoPlaybackState, onTogglePlay: () -> Unit, size: Dp, overlay: Boolean = false) {
     val ended = state.ended
     val playing = state.playRequested && !ended
-    val icon = if (playing) PeekturnIcons.Pause else PeekturnIcons.Play
+    val icon = if (playing) PeekturnIcons.PauseFilled else PeekturnIcons.PlayFilled
     val description = stringResource(
         when {
             ended -> R.string.video_ui_replay
@@ -1397,20 +1405,20 @@ internal fun VideoTranscriptRow(
 ) {
     val replay = current && enabled && onPlay != null
     val playLabel = stringResource(if (replay) R.string.learning_popup_replay_sentence else R.string.video_ui_seek)
-    val glass = LocalLiquidGlass.current
     val rowShape = RoundedCornerShape(12.dp)
-    val rowBg = if (current) MaterialTheme.colorScheme.activeSentenceBackground else glass.glassFill
-    val rowBorder = if (current) {
-        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
-    } else {
-        BorderStroke(0.75.dp, glass.specularBottomRim.copy(alpha = 0.65f))
-    }
     Row(
         Modifier
             .fillMaxWidth()
             .clip(rowShape)
-            .background(rowBg, rowShape)
-            .border(rowBorder, rowShape)
+            .then(
+                if (current) {
+                    Modifier
+                        .background(MaterialTheme.colorScheme.activeSentenceBackground, rowShape)
+                        .border(BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.42f)), rowShape)
+                } else {
+                    Modifier
+                }
+            )
             .then(
                 if (onPlay == null) Modifier else Modifier.clickable(
                     enabled = enabled,

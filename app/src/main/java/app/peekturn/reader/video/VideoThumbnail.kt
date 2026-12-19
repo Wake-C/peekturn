@@ -2,15 +2,19 @@ package app.peekturn.reader.video
 
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
@@ -61,7 +65,7 @@ internal fun VideoThumbnail(
     val fallback = stringResource(R.string.video_ui_thumbnail)
     val image = rememberVideoThumbnail(urls)
     val clampedProgress = progressFraction?.coerceIn(0f, 1f)
-    Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(modifier.clip(shape).background(Color(0xFF1B2838))) {
         val bitmap = image
         if (bitmap != null) {
             Image(
@@ -71,12 +75,31 @@ internal fun VideoThumbnail(
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    PeekturnIcons.Play,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF334E68), Color(0xFF1B2838), Color(0xFF0F172A))
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.16f), CircleShape)
+                        .border(BorderStroke(1.dp, Color.White.copy(alpha = 0.30f)), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        PeekturnIcons.PlayFilled,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = Color.White.copy(alpha = 0.92f)
+                    )
+                }
             }
         }
         if (durationMs > 0L) {
@@ -97,7 +120,7 @@ internal fun VideoThumbnail(
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
                     .height(3.dp)
-                    .background(Color.White.copy(alpha = 0.28f))
+                    .background(Color.White.copy(alpha = 0.30f))
             ) {
                 Box(
                     Modifier

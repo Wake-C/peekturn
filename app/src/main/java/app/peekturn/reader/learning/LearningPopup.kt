@@ -61,6 +61,7 @@ import app.peekturn.reader.speech.SpeechState
 import app.peekturn.reader.ui.LiquidGlassPill
 import app.peekturn.reader.ui.LocalLiquidGlass
 import app.peekturn.reader.ui.PeekturnIcons
+import app.peekturn.reader.ui.isDarkTheme
 import app.peekturn.reader.ui.liquidGlassSurface
 import kotlinx.coroutines.CancellationException
 
@@ -129,7 +130,7 @@ internal fun ExplanationExampleRow(
 }
 
 /**
- * Compact side-by-side Synonyms & Antonyms pills on one horizontal row when space permits,
+ * Clean editorial inline Synonyms & Antonyms on one horizontal row when space permits,
  * wrapping cleanly on narrow widths or 2x accessibility font scale. Never claims a relation is
  * absent while streaming (!complete).
  */
@@ -137,48 +138,49 @@ internal fun ExplanationExampleRow(
 @Composable
 internal fun ExplanationRelations(answer: Explanation, complete: Boolean, tight: Boolean = false) {
     if (answer.synonyms.isBlank() && answer.antonyms.isBlank() && !complete) return
-    val glass = LocalLiquidGlass.current
     val colors = MaterialTheme.colorScheme
     val showSynonyms = answer.synonyms.isNotBlank() || complete
     val showAntonyms = answer.antonyms.isNotBlank() || complete
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(if (tight) 6.dp else 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (tight) 10.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         if (showSynonyms) {
-            Box(
-                Modifier
-                    .background(glass.glassFillSubtle, RoundedCornerShape(8.dp))
-                    .padding(horizontal = if (tight) 6.dp else 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    stringResource(
-                        R.string.reader_lookup_synonyms,
-                        answer.synonyms.ifBlank { stringResource(R.string.reader_lookup_no_relation) }
-                    ),
-                    fontSize = if (tight) 11.5.sp else 13.sp,
-                    lineHeight = if (tight) 16.sp else 19.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
+            val full = stringResource(
+                R.string.reader_lookup_synonyms,
+                answer.synonyms.ifBlank { stringResource(R.string.reader_lookup_no_relation) }
+            )
+            Text(
+                styledRelationText(full, colors.onSurface.copy(alpha = 0.80f), colors.onSurfaceVariant),
+                fontSize = if (tight) 12.sp else 13.sp,
+                lineHeight = if (tight) 17.sp else 19.sp
+            )
         }
         if (showAntonyms) {
-            Box(
-                Modifier
-                    .background(glass.glassFillSubtle, RoundedCornerShape(8.dp))
-                    .padding(horizontal = if (tight) 6.dp else 8.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    stringResource(
-                        R.string.reader_lookup_antonyms,
-                        answer.antonyms.ifBlank { stringResource(R.string.reader_lookup_no_relation) }
-                    ),
-                    fontSize = if (tight) 11.5.sp else 13.sp,
-                    lineHeight = if (tight) 16.sp else 19.sp,
-                    color = colors.onSurfaceVariant
-                )
-            }
+            val full = stringResource(
+                R.string.reader_lookup_antonyms,
+                answer.antonyms.ifBlank { stringResource(R.string.reader_lookup_no_relation) }
+            )
+            Text(
+                styledRelationText(full, colors.onSurface.copy(alpha = 0.80f), colors.onSurfaceVariant),
+                fontSize = if (tight) 12.sp else 13.sp,
+                lineHeight = if (tight) 17.sp else 19.sp
+            )
         }
+    }
+}
+
+private fun styledRelationText(full: String, labelColor: Color, valueColor: Color) = buildAnnotatedString {
+    val colon = full.indexOfFirst { it == ':' || it == '：' }
+    if (colon >= 0) {
+        withStyle(SpanStyle(color = labelColor, fontWeight = FontWeight.SemiBold)) {
+            append(full.substring(0, colon + 1))
+        }
+        withStyle(SpanStyle(color = valueColor)) {
+            append(full.substring(colon + 1))
+        }
+    } else {
+        withStyle(SpanStyle(color = valueColor)) { append(full) }
     }
 }
 
@@ -371,30 +373,35 @@ fun LearningPopup(
                                 ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                context.selection,
-                                Modifier
-                                    .weight(1f)
-                                    .heightIn(max = if (inlineHeaderTabs) 32.dp else if (centered) 68.dp else 88.dp)
-                                    .then(if (inlineHeaderTabs) Modifier else Modifier.verticalScroll(rememberScrollState())),
-                                fontFamily = serif,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = when {
-                                    inlineHeaderTabs -> 21.sp
-                                    compactHeader -> 23.sp
-                                    else -> 24.sp
-                                },
-                                lineHeight = when {
-                                    inlineHeaderTabs -> 25.sp
-                                    compactHeader -> 28.sp
-                                    else -> 29.sp
-                                },
-                                maxLines = if (inlineHeaderTabs) 1 else Int.MAX_VALUE,
-                                overflow = if (inlineHeaderTabs) TextOverflow.Ellipsis else TextOverflow.Clip,
-                                color = colors.onSurface
-                            )
-                            SpeakButton(context.selection, speech, playback.text, playback.playing) {
-                                speech.speakSelection(context.selection, settings.accent, settings.sentenceSpeechProvider)
+                            Row(
+                                Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    context.selection,
+                                    Modifier
+                                        .weight(1f, fill = false)
+                                        .heightIn(max = if (inlineHeaderTabs) 32.dp else if (centered) 68.dp else 88.dp)
+                                        .then(if (inlineHeaderTabs) Modifier else Modifier.verticalScroll(rememberScrollState())),
+                                    fontFamily = serif,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = when {
+                                        inlineHeaderTabs -> 21.sp
+                                        compactHeader -> 23.sp
+                                        else -> 24.sp
+                                    },
+                                    lineHeight = when {
+                                        inlineHeaderTabs -> 25.sp
+                                        compactHeader -> 28.sp
+                                        else -> 29.sp
+                                    },
+                                    maxLines = if (inlineHeaderTabs) 1 else Int.MAX_VALUE,
+                                    overflow = if (inlineHeaderTabs) TextOverflow.Ellipsis else TextOverflow.Clip,
+                                    color = colors.onSurface
+                                )
+                                SpeakButton(context.selection, speech, playback.text, playback.playing) {
+                                    speech.speakSelection(context.selection, settings.accent, settings.sentenceSpeechProvider)
+                                }
                             }
                             if (inlineHeaderTabs) {
                                 Row(
@@ -507,17 +514,24 @@ fun LearningPopup(
                                 )
                             }
                             if (!dictionaryTab && answer.context.isNotBlank()) {
-                                val contextShape = RoundedCornerShape(10.dp)
+                                val contextShape = RoundedCornerShape(
+                                    topStart = 2.dp,
+                                    bottomStart = 2.dp,
+                                    topEnd = 8.dp,
+                                    bottomEnd = 8.dp
+                                )
                                 val accentColor = colors.primary
+                                val contextTint = colors.primary.copy(
+                                    alpha = if (isDarkTheme(settings.appTheme)) 0.14f else 0.06f
+                                )
                                 val contextLabel = stringResource(R.string.reader_lookup_section_context)
                                 Box(
                                     Modifier
                                         .fillMaxWidth()
                                         .clip(contextShape)
-                                        .background(glass.glassFillSubtle, contextShape)
-                                        .border(BorderStroke(0.75.dp, glass.specularBottomRim.copy(alpha = 0.7f)), contextShape)
+                                        .background(contextTint, contextShape)
                                         .drawBehind {
-                                            val barWidth = 3.dp.toPx()
+                                            val barWidth = 2.5.dp.toPx()
                                             drawRoundRect(
                                                 color = accentColor,
                                                 topLeft = Offset.Zero,
@@ -542,20 +556,18 @@ fun LearningPopup(
                                 }
                             }
                             if (!dictionaryTab && answer.examples.isNotEmpty()) {
-                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    answer.examples.forEach { example ->
+                                val exampleHairline = colors.onSurface.copy(alpha = 0.07f)
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    answer.examples.forEachIndexed { index, example ->
                                         val active = playback.playing && playback.text == example.spokenText
-                                        Box(
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(glass.glassFillSubtle, RoundedCornerShape(10.dp))
-                                                .padding(start = 9.dp, end = 2.dp, top = 4.dp, bottom = 4.dp)
-                                        ) {
+                                        Box(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
                                             ExplanationExampleRow(example, language, active, tight = true) {
                                                 if (active) speech.stop()
                                                 else speech.speakExample(example.spokenText, settings.accent, settings.sentenceSpeechProvider)
                                             }
+                                        }
+                                        if (index < answer.examples.lastIndex) {
+                                            HorizontalDivider(color = exampleHairline)
                                         }
                                     }
                                 }
@@ -564,7 +576,7 @@ fun LearningPopup(
                             val hasSource = !dictionaryTab && (context.before.isNotBlank() || context.after.isNotBlank())
                             if (hasRelations || hasSource || (!dictionaryTab && onReplay != null)) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    HorizontalDivider(color = glass.specularBottomRim.copy(alpha = 0.65f))
+                                    HorizontalDivider(color = colors.onSurface.copy(alpha = 0.08f))
                                     FlowRow(
                                         Modifier.fillMaxWidth().padding(top = 2.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,

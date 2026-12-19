@@ -1,10 +1,10 @@
 # Third-party notices
 
-## Lucide interface icons
+## Phosphor interface icons
 
-The in-app icon family uses selected [Lucide](https://github.com/lucide-icons/lucide) SVGs from revision `c2dd25753da3f25d9ddc351ddb0ee72332189692`, converted to native Compose vectors in `PeekturnIcons.kt`. The rounded strokes are adapted from 2 to 1.8 units on the original 24-unit grid. Navigation arrows support RTL mirroring. No Lucide runtime dependency is included.
+The in-app icon family uses selected [Phosphor Icons](https://github.com/phosphor-icons/core) (`@phosphor-icons/core@2.1.1`) Regular and Fill SVGs, converted to native Compose vectors in `PeekturnIcons.kt` on the upstream `256 × 256` grid. Directional navigation arrows support RTL mirroring. No Phosphor runtime dependency is included.
 
-Lucide is licensed under ISC; icons derived from Feather also retain its MIT notice. The complete upstream license and both copyright notices are bundled at [app/src/main/assets/licenses/LICENSE-Lucide.txt](app/src/main/assets/licenses/LICENSE-Lucide.txt). The Peekturn launcher artwork is separate and unchanged.
+Phosphor Icons is licensed under the MIT License. The complete upstream license is bundled at [app/src/main/assets/licenses/LICENSE-Phosphor.txt](app/src/main/assets/licenses/LICENSE-Phosphor.txt). Earlier releases used Lucide icons; its bundled license remains at [app/src/main/assets/licenses/LICENSE-Lucide.txt](app/src/main/assets/licenses/LICENSE-Lucide.txt) for reference. The Peekturn launcher artwork is separate.
 
 ## ECDICT offline dictionary
 

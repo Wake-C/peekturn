@@ -20,9 +20,14 @@ class LiquidGlassIconsUnitTest {
     private val allIcons: List<Pair<String, ImageVector>> by lazy {
         listOf(
             "BookOpen" to PeekturnIcons.BookOpen,
+            "BookOpenFilled" to PeekturnIcons.BookOpenFilled,
             "Video" to PeekturnIcons.Video,
+            "VideoFilled" to PeekturnIcons.VideoFilled,
             "Statistics" to PeekturnIcons.Statistics,
+            "StatisticsFilled" to PeekturnIcons.StatisticsFilled,
             "Settings" to PeekturnIcons.Settings,
+            "SettingsFilled" to PeekturnIcons.SettingsFilled,
+            "Sliders" to PeekturnIcons.Sliders,
             "Add" to PeekturnIcons.Add,
             "Search" to PeekturnIcons.Search,
             "More" to PeekturnIcons.More,
@@ -31,10 +36,10 @@ class LiquidGlassIconsUnitTest {
             "ChevronDown" to PeekturnIcons.ChevronDown,
             "Appearance" to PeekturnIcons.Appearance,
             "Language" to PeekturnIcons.Language,
+            "FloatingLens" to PeekturnIcons.FloatingLens,
             "Headphones" to PeekturnIcons.Headphones,
             "Storage" to PeekturnIcons.Storage,
             "Audio" to PeekturnIcons.Audio,
-            "FloatingLens" to PeekturnIcons.FloatingLens,
             "Diagnostics" to PeekturnIcons.Diagnostics,
             "Check" to PeekturnIcons.Check,
             "Close" to PeekturnIcons.Close,
@@ -47,7 +52,9 @@ class LiquidGlassIconsUnitTest {
             "Next" to PeekturnIcons.Next,
             "Replay" to PeekturnIcons.Replay,
             "Play" to PeekturnIcons.Play,
+            "PlayFilled" to PeekturnIcons.PlayFilled,
             "Pause" to PeekturnIcons.Pause,
+            "PauseFilled" to PeekturnIcons.PauseFilled,
             "Stop" to PeekturnIcons.Stop,
             "Speaker" to PeekturnIcons.Speaker,
             "NextParagraph" to PeekturnIcons.NextParagraph,
@@ -56,17 +63,16 @@ class LiquidGlassIconsUnitTest {
         )
     }
 
-    @Test fun everyPeekturnDuotoneIconParsesSvgPathsInto24DpImageVectorWithVectorNodes() {
-        assertTrue("Expected full PeekturnIcons catalog", allIcons.size >= 28)
-        assertEquals(34, allIcons.size)
+    @Test fun everyPeekturnPhosphorIconParsesSvgPathsInto24DpImageVectorWithVectorNodes() {
+        assertEquals(41, allIcons.size)
 
         allIcons.forEach { (label, icon) ->
             assertNotNull("$label should build a non-null ImageVector", icon)
             assertTrue("$label should use Peekturn namespace", icon.name.startsWith("Peekturn"))
             assertEquals("$label width", 24.dp, icon.defaultWidth)
             assertEquals("$label height", 24.dp, icon.defaultHeight)
-            assertEquals("$label viewportWidth", 24f, icon.viewportWidth, 0f)
-            assertEquals("$label viewportHeight", 24f, icon.viewportHeight, 0f)
+            assertEquals("$label viewportWidth", 256f, icon.viewportWidth, 0f)
+            assertEquals("$label viewportHeight", 256f, icon.viewportHeight, 0f)
             assertTrue("$label root group must have vector path nodes", icon.root.size > 0)
 
             for (node in icon.root) {
@@ -74,8 +80,8 @@ class LiquidGlassIconsUnitTest {
                 val path = node as VectorPath
                 assertTrue("$label pathData must be non-empty", path.pathData.isNotEmpty())
                 assertTrue(
-                    "$label path must define a duotone fill or rounded stroke",
-                    path.fill != null || path.stroke != null
+                    "$label path must define a crisp vector fill",
+                    path.fill != null
                 )
             }
         }
@@ -93,7 +99,9 @@ class LiquidGlassIconsUnitTest {
 
         val mediaTransport = listOf(
             "Play" to PeekturnIcons.Play,
+            "PlayFilled" to PeekturnIcons.PlayFilled,
             "Pause" to PeekturnIcons.Pause,
+            "PauseFilled" to PeekturnIcons.PauseFilled,
             "Previous" to PeekturnIcons.Previous,
             "Next" to PeekturnIcons.Next,
             "Replay" to PeekturnIcons.Replay,
@@ -170,13 +178,20 @@ class LiquidGlassIconsUnitTest {
                 pillContrast >= 4.5
             )
 
-            // HomeNavigation active tab: onPrimaryContainer over 82% primaryContainer on strong glass dock.
-            val dockBacking = glass.glassFillStrong.compositeOver(scheme.background)
-            val activeTabBg = scheme.primaryContainer.copy(alpha = 0.82f).compositeOver(dockBacking)
+            // HomeNavigation active tab: onPrimaryContainer over 82% primaryContainer on frosted modal glass dock.
+            val modalDock = glass.glassFillStrong.compositeOver(
+                scheme.surface.copy(alpha = 0.96f).compositeOver(scheme.background)
+            )
+            val activeTabBg = scheme.primaryContainer.copy(alpha = 0.82f).compositeOver(modalDock)
             val tabContrast = contrast(scheme.onPrimaryContainer, activeTabBg)
             assertTrue(
                 "$theme HomeNavigation active tab contrast $tabContrast must be >= 4.5",
                 tabContrast >= 4.5
+            )
+            val inactiveTabContrast = contrast(scheme.onSurfaceVariant, modalDock)
+            assertTrue(
+                "$theme HomeNavigation inactive tab contrast $inactiveTabContrast must be >= 4.5",
+                inactiveTabContrast >= 4.5
             )
 
             // Muted onSurfaceVariant text over top-left glass sheen on dark/oled cards.

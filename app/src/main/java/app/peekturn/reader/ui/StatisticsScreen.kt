@@ -21,6 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -28,6 +32,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -481,11 +486,13 @@ private fun TimeMetric(
 @Composable
 private fun ReadingChart(days: List<Pair<LocalDate, Long>>) {
     val accent = MaterialTheme.colorScheme.primary
-    val softAccent = MaterialTheme.colorScheme.primary.copy(alpha = 0.34f)
-    val grid = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    val softAccent = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+    val grid = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
+    val locale = LocalConfiguration.current.locales[0]
     val max = days.maxOfOrNull { it.second }?.coerceAtLeast(1L) ?: 1L
     val datePattern = stringResource(R.string.shell_chart_date_pattern)
-    val dateFormat = remember(datePattern) { DateTimeFormatter.ofPattern(datePattern) }
+    val dateFormat = remember(datePattern, locale) { DateTimeFormatter.ofPattern(datePattern, locale) }
+    val weekdayFormat = remember(locale) { DateTimeFormatter.ofPattern("EEE", locale) }
     val separator = stringResource(R.string.shell_list_separator)
     val dayDescriptions = ArrayList<String>(days.size)
     for ((day, seconds) in days) {
@@ -501,40 +508,86 @@ private fun ReadingChart(days: List<Pair<LocalDate, Long>>) {
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(168.dp)
-                .padding(top = 12.dp, bottom = 12.dp)
+                .height(164.dp)
+                .padding(top = 12.dp, bottom = 8.dp)
                 .semantics { contentDescription = description }
         ) {
+            val dashEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()), 0f)
             for (line in 0..2) {
                 val y = size.height * line / 2f
-                drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                drawLine(
+                    grid,
+                    Offset(0f, y),
+                    Offset(size.width, y),
+                    strokeWidth = 1.dp.toPx(),
+                    pathEffect = if (line == 2) null else dashEffect
+                )
             }
             val slot = size.width / days.size.coerceAtLeast(1)
             val barWidth = slot * .52f
-            val corner = CornerRadius(5.dp.toPx())
+            val corner = CornerRadius(6.dp.toPx())
             days.forEachIndexed { index, (_, seconds) ->
                 if (seconds > 0L) {
-                    val height = size.height * (seconds.toDouble() / max).toFloat()
-                    drawRoundRect(
-                        if (index == days.lastIndex) accent else softAccent,
-                        topLeft = Offset(slot * index + (slot - barWidth) / 2f, size.height - height),
-                        size = Size(barWidth, height),
-                        cornerRadius = corner
-                    )
+                    val height = (size.height * (seconds.toDouble() / max).toFloat()).coerceAtLeast(4.dp.toPx())
+                    val left = slot * index + (slot - barWidth) / 2f
+                    val top = size.height - height
+                    if (index == days.lastIndex) {
+                        drawRoundRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(accent.copy(alpha = 0.86f), accent),
+                                startY = top,
+                                endY = size.height
+                            ),
+                            topLeft = Offset(left, top),
+                            size = Size(barWidth, height),
+                            cornerRadius = corner
+                        )
+                        drawRoundRect(
+                            color = Color.White.copy(alpha = 0.34f),
+                            topLeft = Offset(left + 2.dp.toPx(), top + 1.dp.toPx()),
+                            size = Size((barWidth - 4.dp.toPx()).coerceAtLeast(0f), 1.5.dp.toPx()),
+                            cornerRadius = CornerRadius(1.dp.toPx())
+                        )
+                    } else {
+                        drawRoundRect(
+                            color = softAccent,
+                            topLeft = Offset(left, top),
+                            size = Size(barWidth, height),
+                            cornerRadius = corner
+                        )
+                    }
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                days.first().first.format(dateFormat),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                days.last().first.format(dateFormat),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (days.size == 7) {
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                days.forEachIndexed { index, (day, _) ->
+                    val isToday = index == days.lastIndex
+                    Text(
+                        day.format(weekdayFormat),
+                        modifier = Modifier.weight(1f),
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        softWrap = false,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium,
+                        color = if (isToday) accent else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(
+                    days.first().first.format(dateFormat),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    days.last().first.format(dateFormat),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
