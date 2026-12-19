@@ -3,19 +3,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Minimalist cat peeking over open optical-glass book pages (scaled inside 66dp safe zone) -->
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:scaleX="0.92"
-        android:scaleY="0.92">
-        <path
-            android:fillColor="#000000"
-            android:fillType="evenOdd"
-            android:pathData="M37,50 L36,30 C36,27 38.5,26 41,28 L49,35 C52,34.2 56,34.2 59,35 L67,28 C69.5,26 72,27 72,30 L71,50 C65,46.5 59,48 54,53 C49,48 43,46.5 37,50 Z M45,42 m-3.2,0 a3.2,2.4 0 1,0 6.4,0 a3.2,2.4 0 1,0 -6.4,0 Z M63,42 m-3.2,0 a3.2,2.4 0 1,0 6.4,0 a3.2,2.4 0 1,0 -6.4,0 Z" />
-        <path
-            android:fillColor="#000000"
-            android:fillAlpha="0.82"
-            android:pathData="M26,48 C37,48 47,51.5 53,57 L53,82 C47,76.5 37,73 26,73 C23.8,73 22,71.2 22,69 L22,52 C22,49.8 23.8,48 26,48 Z M82,48 C71,48 61,51.5 55,57 L55,82 C61,76.5 71,73 82,73 C84.2,73 86,71.2 86,69 L86,52 C86,49.8 84.2,48 82,48 Z" />
-    </group>
+    <!-- Tilted peeking cat over a curved open book inside the 66dp adaptive safe zone -->
+    <path
+        android:fillColor="#000000"
+        android:fillType="evenOdd"
+        android:pathData="M34,58 C33,49 36,41 40,36 L40,25 C40,22.8 42.4,22 44.2,23.6 L51.5,31 C56.5,30.5 62,31.8 66.5,34.5 L75,32.5 C77.2,32 78.8,34 78,36.2 L74.2,46.2 C75.8,50.5 75.5,55 73.5,59 C67,56.8 60,57.8 54,62.5 C48,57.2 40.5,56.5 34,58 Z M48,47.5 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0 Z M62.5,50.5 m-3.2,0 a3.2,3.2 0 1,0 6.4,0 a3.2,3.2 0 1,0 -6.4,0 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M26,64 C35.5,64 45.5,66.2 52.5,72.2 C53.4,73 54.6,73 55.5,72.2 C62.5,66.2 72.5,64 82,64 C83.4,64 84.4,65.2 84.2,66.5 L83.4,69.6 C83.1,70.7 82.1,71.4 81,71.4 C71.5,71.4 63,73.5 56.5,78.5 C55,79.6 53,79.6 51.5,78.5 C45,73.5 36.5,71.4 27,71.4 C25.9,71.4 24.9,70.7 24.6,69.6 L23.8,66.5 C23.6,65.2 24.6,64 26,64 Z" />
 </vector>

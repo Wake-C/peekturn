@@ -12,7 +12,7 @@ colors:
   muted: "#425268"
   divider: "#D2E0EE"
   error: "#A93530"
-  launcher-background: "#D4DEE6"
+  launcher-background: "#FBD149"
 typography:
   screen: {fontFamily: "sans-serif", fontSize: "27px", fontWeight: 700, lineHeight: "33px"}
   section: {fontFamily: "sans-serif", fontSize: "18px", fontWeight: 600, lineHeight: "25px"}
@@ -76,7 +76,7 @@ The shared Liquid Glass squircle corner scale is `8`, `12`, `20`, `24` and `28 d
 
 | Element | Convention to preserve |
 | --- | --- |
-| Launcher icon | The Optical Prism Black Cat peeking over an open crystal-glass book on cool mist (`#D4DEE6`) defines the app identity. Keep separate adaptive `@color/launcher_background`, `@drawable/peekturn_foreground` and `@drawable/peekturn_monochrome` resources. |
+| Launcher icon | The warm-yellow (`#FBD149`) sculpted 3D tuxedo cat peeking over an open orange-bound book defines the app identity. Keep separate adaptive `@color/launcher_background`, `@drawable/peekturn_foreground` (fitted inside the 66 dp safe zone) and `@drawable/peekturn_monochrome` resources. |
 | Duotone icons | `PeekturnIcons` use a layered duotone Liquid Glass geometry on a 24 dp grid: 20% translucent inner glass fills paired with 1.75 dp rounded strokes. Directional chevrons and back arrows mirror in RTL; playback transport retains direction. Every interactive icon keeps a >= 48 dp touch target and spoken label; repeated overflow buttons include the book, video or profile title. |
 | Bottom navigation | Floating Liquid Glass capsule dock housing Library, Video, Statistics and Settings with icon + visible label and a specular pill on the active tab. |
 | Shelf and episode rows | Show cover art or 16:9 video thumbnails with duration badges and 4 dp visual progress tracks. Give cover and title a single `Role.Button` open action, keep up to three title lines on video cards, and place full title, YouTube source link, download and removal in the trailing 48 dp overflow menu. |
@@ -91,5 +91,5 @@ Sources include [icon geometry](app/src/main/java/app/peekturn/reader/ui/Peektur
 
 - Give every small glyph a full >= 48 dp touch target and verify adjacent actions (such as example pronunciation buttons and card overflow menus) do not overlap on narrow screens.
 - Keep reading pages calm and free of persistent corner buttons or ambient glow orbs; reserve translucent Liquid Glass elevation for floating chrome, sheets, lookup cards and app shelves.
-- Reserve `#D4DEE6` launcher mist and prism artwork for the adaptive app icon; use `MaterialTheme.colorScheme` and `LocalLiquidGlass` tokens for all in-app controls.
+- Reserve `#FBD149` sunny yellow and peeking-cat artwork for the adaptive app icon; use `MaterialTheme.colorScheme` and `LocalLiquidGlass` tokens for all in-app controls.
 - Keep advanced settings and theme grids progressively disclosed until requested, and avoid duplicating an obvious action in a second persistent label or button.
