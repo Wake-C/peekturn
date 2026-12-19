@@ -692,7 +692,7 @@ private fun ContinueRow(
                         Text(
                             title,
                             style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 23.sp),
-                            maxLines = 2,
+                            maxLines = 3,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
@@ -758,7 +758,7 @@ private fun VideoRow(
                     Text(
                         item.title,
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
