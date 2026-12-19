@@ -100,7 +100,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .widthIn(max = 640.dp)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+            .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 104.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
@@ -128,7 +128,16 @@ fun SettingsScreen(
             SettingsDisclosure(
                 stringResource(R.string.floating_lookup_title),
                 stringResource(if (floatingLookupActive) R.string.floating_lookup_on else R.string.floating_lookup_off),
-                icon = PeekturnIcons.Search,
+                icon = PeekturnIcons.FloatingLens,
+                trailing = {
+                    SettingsStatusPill(
+                        active = floatingLookupActive,
+                        label = stringResource(
+                            if (floatingLookupActive) R.string.floating_lookup_status_on
+                            else R.string.floating_lookup_status_off
+                        )
+                    )
+                },
                 onClick = { if (floatingLookupActive) onFloatingLookup() else floatingLookupConsent = true }
             )
             HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = dividerColor)

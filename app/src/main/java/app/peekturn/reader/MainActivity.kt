@@ -221,13 +221,8 @@ private fun PeekturnHome(
         state.message?.let { snackbar.showSnackbar(it); vm.clearMessage() }
     }
     LiquidGlassBackdrop {
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            snackbarHost = { SnackbarHost(snackbar) },
-            bottomBar = { HomeNavigation(state.tab, vm::tab) }
-        ) { padding ->
-            Box(Modifier.fillMaxSize().padding(padding)) {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().statusBarsPadding()) {
                 if (!state.ready) CircularProgressIndicator(Modifier.align(Alignment.Center))
                 else when (state.tab) {
                     0 -> LibraryScreen(books, vm::open, onImportFile, { videoUrlDialog = false; urlDialog = true }, vm::delete)
@@ -323,6 +318,16 @@ private fun PeekturnHome(
                         }
                     }
                 }
+            }
+            SnackbarHost(
+                snackbar,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(NavigationBarDefaults.windowInsets)
+                    .padding(bottom = 80.dp)
+            )
+            Box(Modifier.align(Alignment.BottomCenter)) {
+                HomeNavigation(state.tab, vm::tab)
             }
         }
     }

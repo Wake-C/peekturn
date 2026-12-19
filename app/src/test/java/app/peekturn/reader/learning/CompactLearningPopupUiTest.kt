@@ -450,19 +450,21 @@ class CompactLearningPopupUiTest {
             val popupBounds = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot
             assertTrue("Portrait half-sheet stays compact: $popupBounds", popupBounds.height <= 891f * density * 0.58f)
 
-            // Both bilingual examples display English sentences and Chinese translations.
+            // Full explanation (meaning, context, both bilingual examples, relations, and original-sentence toggle)
+            // must be immediately visible on open WITHOUT scrolling.
+            compose.onNodeWithText(compactAnswer.meaning).assertIsDisplayed()
+            compose.onNodeWithText(compactAnswer.context, substring = true).assertIsDisplayed()
             bilingualExamples.forEach { example ->
-                compose.onNodeWithText(example.text).performScrollTo().assertIsDisplayed()
-                compose.onNodeWithText(example.translation).performScrollTo().assertIsDisplayed()
+                compose.onNodeWithText(example.text).assertIsDisplayed()
+                compose.onNodeWithText(example.translation).assertIsDisplayed()
             }
+            compose.onNodeWithText(label(R.string.design_source)).assertIsDisplayed()
 
             // Two independent example speaker controls with non-overlapping >= 48dp touch targets.
             val examplePronounceMatcher = hasContentDescription(label(R.string.reader_lookup_pronounce)) and
                 hasAnyAncestor(hasTestTag("learning-popup-scroll"))
             val speakers = compose.onAllNodes(examplePronounceMatcher)
             speakers.assertCountEquals(2)
-            speakers[0].performScrollTo()
-            speakers[1].performScrollTo()
             val firstSpeakerBounds = speakers[0].fetchSemanticsNode().touchBoundsInRoot
             val secondSpeakerBounds = speakers[1].fetchSemanticsNode().touchBoundsInRoot
             assertTrue("First example speaker width: $firstSpeakerBounds", firstSpeakerBounds.width >= 48f * density - 1f)
@@ -475,7 +477,7 @@ class CompactLearningPopupUiTest {
             )
 
             // Clicking example 1's speaker voices only example 1 while example 2 keeps its Pronounce button.
-            speakers[0].performScrollTo().performClick()
+            speakers[0].performClick()
             compose.waitUntil(2_000) {
                 speech.state.value.playing && speech.state.value.text == bilingualExamples[0].spokenText
             }
@@ -486,7 +488,7 @@ class CompactLearningPopupUiTest {
             compose.onAllNodes(examplePronounceMatcher).assertCountEquals(1)
 
             // Clicking example 2's speaker switches playback cleanly to example 2's English sentence.
-            compose.onNode(examplePronounceMatcher).performScrollTo().performClick()
+            compose.onNode(examplePronounceMatcher).performClick()
             compose.waitUntil(2_000) {
                 speech.state.value.playing && speech.state.value.text == bilingualExamples[1].spokenText
             }
@@ -501,15 +503,15 @@ class CompactLearningPopupUiTest {
             ).performClick()
             compose.runOnIdle { assertFalse(speech.state.value.playing) }
 
-            // Synonyms and antonyms share one horizontal row on a standard portrait phone width.
+            // Synonyms and antonyms share one horizontal row on a standard portrait phone width without scrolling.
             val synonymsNode = compose.onNodeWithText(
                 context.getString(R.string.reader_lookup_synonyms, compactAnswer.synonyms)
             )
             val antonymsNode = compose.onNodeWithText(
                 context.getString(R.string.reader_lookup_antonyms, compactAnswer.antonyms)
             )
-            synonymsNode.performScrollTo().assertIsDisplayed()
-            antonymsNode.performScrollTo().assertIsDisplayed()
+            synonymsNode.assertIsDisplayed()
+            antonymsNode.assertIsDisplayed()
             val synBounds = synonymsNode.fetchSemanticsNode().boundsInRoot
             val antBounds = antonymsNode.fetchSemanticsNode().boundsInRoot
             assertTrue(
@@ -524,6 +526,20 @@ class CompactLearningPopupUiTest {
                 "Synonyms pill should sit to the left of antonyms pill: syn=$synBounds, ant=$antBounds",
                 synBounds.right < antBounds.left
             )
+
+            // Toggling Explain <-> Dictionary keeps the inline header tabs anchored vertically on portrait.
+            val explainTab = compose.onNodeWithText(label(R.string.reader_lookup_tab_explain))
+            val dictTab = compose.onNodeWithText(label(R.string.reader_lookup_tab_dictionary))
+            val initialExplainBounds = explainTab.fetchSemanticsNode().boundsInRoot
+            val initialDictBounds = dictTab.fetchSemanticsNode().boundsInRoot
+            dictTab.performClick().assertIsSelected()
+            compose.waitForIdle()
+            assertEquals(initialExplainBounds, explainTab.fetchSemanticsNode().boundsInRoot)
+            assertEquals(initialDictBounds, dictTab.fetchSemanticsNode().boundsInRoot)
+            explainTab.performClick().assertIsSelected()
+            compose.waitForIdle()
+            assertEquals(initialExplainBounds, explainTab.fetchSemanticsNode().boundsInRoot)
+            assertEquals(initialDictBounds, dictTab.fetchSemanticsNode().boundsInRoot)
         } finally {
             compose.runOnIdle { session.close(); speech.shutdown() }
         }

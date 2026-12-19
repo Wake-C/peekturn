@@ -34,6 +34,7 @@ class LiquidGlassIconsUnitTest {
             "Headphones" to PeekturnIcons.Headphones,
             "Storage" to PeekturnIcons.Storage,
             "Audio" to PeekturnIcons.Audio,
+            "FloatingLens" to PeekturnIcons.FloatingLens,
             "Diagnostics" to PeekturnIcons.Diagnostics,
             "Check" to PeekturnIcons.Check,
             "Close" to PeekturnIcons.Close,
@@ -57,7 +58,7 @@ class LiquidGlassIconsUnitTest {
 
     @Test fun everyPeekturnDuotoneIconParsesSvgPathsInto24DpImageVectorWithVectorNodes() {
         assertTrue("Expected full PeekturnIcons catalog", allIcons.size >= 28)
-        assertEquals(33, allIcons.size)
+        assertEquals(34, allIcons.size)
 
         allIcons.forEach { (label, icon) ->
             assertNotNull("$label should build a non-null ImageVector", icon)

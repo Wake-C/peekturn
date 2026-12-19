@@ -133,12 +133,12 @@ fun LibraryScreen(
             }
             ImportSourceMenu(onImportFile, onImportUrl) { openMenu ->
                 IconButton(onClick = openMenu, modifier = Modifier.size(48.dp)) {
-                    LiquidGlassPill(selected = false, elevation = 2.dp, modifier = Modifier.size(40.dp)) {
+                    LiquidGlassPill(selected = true, elevation = 3.dp, modifier = Modifier.size(40.dp)) {
                         Icon(
                             PeekturnIcons.Add,
                             contentDescription = stringResource(R.string.shell_add_book),
-                            modifier = Modifier.size(21.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -217,7 +217,7 @@ fun LibraryScreen(
             Modifier.weight(1f).fillMaxWidth(),
             state = if (searchOpen) searchScroll else shelfScroll,
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(bottom = 48.dp)
+            contentPadding = PaddingValues(bottom = 104.dp)
         ) {
             if (books.isEmpty()) {
                 item {
@@ -283,14 +283,14 @@ fun LibraryScreen(
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    BookCover(focus, Modifier.width(92.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    BookCover(focus, Modifier.width(72.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                         Text(
                                             focus.title,
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontFamily = serif,
-                                                fontSize = 24.sp,
-                                                lineHeight = 29.sp
+                                                fontSize = 21.sp,
+                                                lineHeight = 26.sp
                                             ),
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
@@ -301,12 +301,20 @@ fun LibraryScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Spacer(Modifier.height(2.dp))
-                                        BookProgressTrack(focus)
-                                        Text(
-                                            bookProgressText(focus),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
+                                        Row(
+                                            Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            BookProgressTrack(focus, Modifier.weight(1f))
+                                            Text(
+                                                bookProgressText(focus),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
                                     }
                                 }
                                 BookActions(focus, onRemove = { deletingId = focus.id }, modifier = Modifier.align(Alignment.Top))
@@ -322,6 +330,11 @@ fun LibraryScreen(
                                 stringResource(R.string.shell_shelf_heading),
                                 style = MaterialTheme.typography.titleLarge,
                                 modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                pluralStringResource(R.plurals.library_design_book_count, shelf.size, shelf.size),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -483,7 +496,7 @@ private fun ImportSourceMenu(
         ) {
             listOf(
                 Triple(R.string.shell_import_from_file, PeekturnIcons.BookOpen, onImportFile),
-                Triple(R.string.shell_import_from_url, PeekturnIcons.Contents, onImportUrl)
+                Triple(R.string.shell_import_from_url, PeekturnIcons.Language, onImportUrl)
             ).forEach { (name, icon, action) ->
                 LiquidGlassCard(
                     modifier = Modifier.fillMaxWidth(),

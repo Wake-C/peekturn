@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -204,7 +206,7 @@ internal fun VideoLibraryScreen(
             Modifier.weight(1f).fillMaxWidth(),
             state = if (searchOpen) searchScroll else shelfScroll,
             verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(bottom = 48.dp)
+            contentPadding = PaddingValues(bottom = 104.dp)
         ) {
             if (ordered.isEmpty()) {
                 item {
@@ -464,16 +466,16 @@ private fun PlaylistRow(
                 VideoThumbnail(
                     entry.covers,
                     0L,
-                    Modifier.width(if (narrow) 84.dp else 104.dp).aspectRatio(16f / 9f)
+                    Modifier.width(if (narrow) 84.dp else 104.dp).aspectRatio(16f / 9f),
+                    progressFraction = playlistFraction
                 )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         playlist.title,
                         style = MaterialTheme.typography.titleMedium,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis
                     )
-                    HorizontalProgressTrack(playlistFraction)
                     PlaylistProgress(entry)
                     entry.resumeVideo?.takeIf { it.lastWatchedAt > 0 }?.let { episode ->
                         Text(
@@ -618,12 +620,12 @@ private fun PlaylistDownloadDialog(
 @Composable
 private fun VideoImportButton(onImport: () -> Unit) {
     IconButton(onClick = onImport, modifier = Modifier.size(48.dp)) {
-        LiquidGlassPill(selected = false, elevation = 2.dp, modifier = Modifier.size(40.dp)) {
+        LiquidGlassPill(selected = true, elevation = 3.dp, modifier = Modifier.size(40.dp)) {
             Icon(
                 PeekturnIcons.Add,
                 contentDescription = stringResource(R.string.video_ui_import_video),
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(21.dp)
+                tint = MaterialTheme.colorScheme.onPrimary,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -639,51 +641,78 @@ private fun ContinueRow(
     menu: @Composable () -> Unit,
     details: @Composable () -> Unit = {}
 ) {
+    val openLabel = stringResource(R.string.video_ui_open_video, title)
     LiquidGlassCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         strong = true,
         elevation = 5.dp
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
+        Column(Modifier.fillMaxWidth()) {
+            Box(
                 Modifier
-                    .weight(1f)
-                    .clickable(
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.video_ui_open_video, title),
-                        onClick = onOpen
-                    ),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .fillMaxWidth()
+                    .height(if (narrow) 128.dp else 148.dp)
+                    .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
             ) {
                 VideoThumbnail(
                     urls = videoThumbnailUrls(item.videoId, item.thumbnailUrl),
                     durationMs = item.durationMs,
-                    modifier = Modifier.width(if (narrow) 88.dp else 112.dp).aspectRatio(16f / 9f)
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(0.dp)
                 )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp, lineHeight = 24.sp),
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        subtitle.ifBlank { stringResource(R.string.video_ui_unknown_channel) },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Transparent,
+                                0.55f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.42f)
+                            )
+                        )
+                )
+            }
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 23.sp),
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            subtitle.ifBlank { stringResource(R.string.video_ui_unknown_channel) },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    menu()
+                }
+                Column(
+                    Modifier.fillMaxWidth().padding(end = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     ProgressLine(item)
                     details()
                 }
             }
-            menu()
         }
     }
 }
@@ -699,6 +728,7 @@ private fun VideoRow(
     onRemoveDownload: () -> Unit,
     onDownloadVideo: () -> Unit
 ) {
+    val fraction = videoProgressFraction(item)
     LiquidGlassCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -706,7 +736,7 @@ private fun VideoRow(
         elevation = 2.dp
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
@@ -721,13 +751,14 @@ private fun VideoRow(
                 VideoThumbnail(
                     urls = videoThumbnailUrls(item.videoId, item.thumbnailUrl),
                     durationMs = item.durationMs,
-                    modifier = Modifier.width(if (narrow) 84.dp else 104.dp).aspectRatio(16f / 9f)
+                    modifier = Modifier.width(if (narrow) 84.dp else 104.dp).aspectRatio(16f / 9f),
+                    progressFraction = fraction
                 )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         item.title,
                         style = MaterialTheme.typography.titleMedium,
-                        maxLines = 3,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
@@ -737,13 +768,18 @@ private fun VideoRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    ProgressLine(item)
+                    Text(
+                        positionText(item),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (item.watchState == VideoWatchState.COMPLETED) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     if (download != null) {
                         Text(
                             videoDownloadLabel(download),
                             style = MaterialTheme.typography.bodySmall,
                             color = if (download.phase == VideoDownloadPhase.Failed) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -751,6 +787,13 @@ private fun VideoRow(
             VideoOptions(item, onRemove, download, onDownload, onRemoveDownload, onDownloadVideo)
         }
     }
+}
+
+private fun videoProgressFraction(item: VideoItem): Float = when {
+    item.watchState == VideoWatchState.COMPLETED -> 1f
+    item.durationMs > 0L -> (item.positionMs.toDouble() / item.durationMs).coerceIn(0.0, 1.0).toFloat()
+    item.watchState == VideoWatchState.IN_PROGRESS -> 0.04f
+    else -> 0f
 }
 
 @Composable
@@ -777,12 +820,7 @@ private fun HorizontalProgressTrack(fraction: Float, modifier: Modifier = Modifi
 
 @Composable
 private fun ProgressLine(item: VideoItem) {
-    val fraction = when {
-        item.watchState == VideoWatchState.COMPLETED -> 1f
-        item.durationMs > 0L -> (item.positionMs.toDouble() / item.durationMs).coerceIn(0.0, 1.0).toFloat()
-        item.watchState == VideoWatchState.IN_PROGRESS -> 0.04f
-        else -> 0f
-    }
+    val fraction = videoProgressFraction(item)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         HorizontalProgressTrack(fraction)
         Text(

@@ -311,7 +311,7 @@ private fun PortraitPlayer(
             state.phase is VideoPhase.Failed -> {
                 Column(Modifier.fillMaxSize()) {
                     VideoTopBar(state.item?.title.orEmpty(), onBack, onSettings, true, onEpisodes = onEpisodes,
-                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }) },
+                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setReadMode(true) }) },
                         hasItem = state.item != null, landscape = false,
                         trailingIcon = PeekturnIcons.Fullscreen,
                         trailingDescription = stringResource(R.string.video_ui_fullscreen),
@@ -322,7 +322,7 @@ private fun PortraitPlayer(
             !ready && state.item == null -> {
                 Column(Modifier.fillMaxSize()) {
                     VideoTopBar("", onBack, onSettings, true, onEpisodes = onEpisodes,
-                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }) },
+                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setReadMode(true) }) },
                         hasItem = false, landscape = false,
                         trailingIcon = PeekturnIcons.Fullscreen,
                         trailingDescription = stringResource(R.string.video_ui_fullscreen),
@@ -333,12 +333,12 @@ private fun PortraitPlayer(
             else -> {
                 val configuration = LocalConfiguration.current
                 val videoHeight = minOf(
-                    configuration.screenWidthDp.dp / state.aspectRatio.coerceAtLeast(0.2f),
+                    (configuration.screenWidthDp.dp - 24.dp).coerceAtLeast(1.dp) / state.aspectRatio.coerceAtLeast(0.2f),
                     (configuration.screenHeightDp * 0.45f).dp
                 )
                 val topBar: @Composable (Boolean) -> Unit = { applyInsets ->
                     VideoTopBar(state.item?.title.orEmpty(), onBack, onSettings, true, onEpisodes = onEpisodes,
-                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }) },
+                        modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setReadMode(true) }) },
                         hasItem = ready, landscape = false,
                         trailingIcon = PeekturnIcons.Fullscreen,
                         trailingDescription = stringResource(R.string.video_ui_fullscreen),
@@ -371,7 +371,14 @@ private fun PortraitPlayer(
                     Column(Modifier.fillMaxSize()) {
                         topBar(true)
                         if (!state.audioOnly) {
-                            Box(Modifier.fillMaxWidth().height(videoHeight).background(Color.Black)) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                                    .height(videoHeight)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(Color.Black)
+                            ) {
                                 if (ready) PlayerSurface(player, Modifier.matchParentSize())
                                 if (!ready || state.awaitingFirstFrame) OpeningPicture(state, Modifier.matchParentSize())
                                 if (ready) PictureTapLayer(vm, Modifier.matchParentSize())
@@ -437,7 +444,7 @@ private fun FullscreenPlayer(
         }
         if (state.phase !is VideoPhase.Ready) {
             VideoTopBar(state.item?.title.orEmpty(), onExitFullscreen, onSettings, true, onEpisodes = onEpisodes,
-                modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }, onDark = true) },
+                modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setReadMode(true) }, onDark = true) },
                 hasItem = state.item != null, landscape = true,
                 trailingIcon = PeekturnIcons.ExitFullscreen,
                 trailingDescription = stringResource(R.string.video_ui_exit_fullscreen),
@@ -510,7 +517,7 @@ internal fun VideoTopBar(
                     title.ifBlank { stringResource(R.string.video_ui_title) },
                     style = MaterialTheme.typography.titleMedium,
                     color = foreground,
-                    maxLines = if (landscape) 1 else 2,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 if (onEpisodes != null) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -538,10 +545,6 @@ internal fun VideoTopBar(
                 else Icon(trailingIcon, contentDescription = trailingDescription, tint = foreground)
             }
         }
-        HorizontalDivider(
-            color = if (landscape) Color.White.copy(alpha = 0.14f)
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-        )
     }
     if (showingTitle) VideoTitleDialog(title, onDismiss = { showingTitle = false })
 }
@@ -907,7 +910,7 @@ private fun FullscreenChrome(
                 onBack = onExitFullscreen,
                 onSettings = onSettings,
                 onEpisodes = onEpisodes,
-                modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setAudioOnly(true) }, { vm.setReadMode(true) }, onDark = true) },
+                modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setReadMode(true) }, onDark = true) },
                 controlsVisible = true,
                 hasItem = state.item != null,
                 landscape = true,
@@ -971,72 +974,98 @@ private fun FullscreenChrome(
 internal fun VideoModeMenu(
     state: VideoPlaybackState,
     onWatch: () -> Unit,
-    onAudio: () -> Unit,
     onRead: () -> Unit,
     onDark: Boolean = false
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    val labels = listOf(R.string.video_ui_mode_watch, R.string.video_ui_mode_audio, R.string.video_ui_mode_read)
-    val current = when { state.readMode -> 2; state.audioOnly -> 1; else -> 0 }
     val modeLabel = stringResource(R.string.video_ui_mode_title)
-    val enabledButton = state.item != null && !state.modeSaving
-    val fgColor = when {
-        onDark -> if (enabledButton) Color.White else Color.White.copy(alpha = 0.38f)
-        enabledButton -> MaterialTheme.colorScheme.primary
-        else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+    val watchLabel = stringResource(R.string.video_ui_mode_watch)
+    val readLabel = stringResource(R.string.video_ui_read)
+    val ready = state.phase is VideoPhase.Ready
+    val watchSelected = !state.readMode
+    val readSelected = state.readMode
+    val watchEnabled = !state.modeSaving && state.item != null && (ready || state.readMode || state.audioOnly)
+    val readEnabled = !state.modeSaving && ready && state.audioAvailable && state.displayedCues.isNotEmpty()
+    val pillModifier = if (onDark) {
+        Modifier
+            .clip(CircleShape)
+            .background(VideoScrimStrong, CircleShape)
+            .border(BorderStroke(1.dp, VideoScrimRim), CircleShape)
+    } else {
+        Modifier.liquidGlassSurface(CircleShape, strong = false, elevation = 1.dp)
     }
-    Box {
-        TextButton(
-            onClick = { expanded = true },
-            enabled = enabledButton,
-            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = modeLabel },
-            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
+    Box(
+        Modifier
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 2.dp)
+            .semantics { contentDescription = modeLabel },
+        contentAlignment = Alignment.Center
+    ) {
+        Row(
+            pillModifier
+                .height(34.dp)
+                .padding(3.dp)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            if (onDark) {
-                Row(
-                    Modifier
-                        .clip(CircleShape)
-                        .background(VideoScrimStrong, CircleShape)
-                        .border(BorderStroke(1.dp, VideoScrimRim), CircleShape)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(stringResource(labels[current]), maxLines = 1, color = fgColor, style = MaterialTheme.typography.labelLarge)
-                    Icon(PeekturnIcons.ChevronDown, null, Modifier.size(15.dp), tint = fgColor)
-                }
-            } else {
-                LiquidGlassPill(selected = false, elevation = 1.dp) {
-                    Row(
-                        Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Text(stringResource(labels[current]), maxLines = 1, color = fgColor, style = MaterialTheme.typography.labelLarge)
-                        Icon(PeekturnIcons.ChevronDown, null, Modifier.size(15.dp), tint = fgColor)
-                    }
-                }
-            }
+            VideoModeSegment(
+                icon = PeekturnIcons.Video,
+                description = watchLabel,
+                selected = watchSelected,
+                enabled = watchEnabled,
+                onDark = onDark,
+                onClick = onWatch
+            )
+            VideoModeSegment(
+                icon = PeekturnIcons.BookOpen,
+                description = readLabel,
+                selected = readSelected,
+                enabled = readEnabled,
+                onDark = onDark,
+                onClick = onRead
+            )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            labels.forEachIndexed { index, label ->
-                val ready = state.phase is VideoPhase.Ready
-                val enabled = !state.modeSaving && when (index) {
-                    0 -> state.item != null && (ready || current != 0)
-                    1 -> ready && state.audioAvailable
-                    else -> ready && state.audioAvailable && state.displayedCues.isNotEmpty()
-                }
-                DropdownMenuItem(
-                    text = { Text(stringResource(label)) },
-                    enabled = enabled,
-                    trailingIcon = { if (index == current) Icon(PeekturnIcons.Check, null, Modifier.size(18.dp)) },
-                    onClick = {
-                        expanded = false
-                        when (index) { 0 -> onWatch(); 1 -> onAudio(); else -> onRead() }
-                    }
-                )
-            }
-        }
+    }
+}
+
+@Composable
+private fun VideoModeSegment(
+    icon: ImageVector,
+    description: String,
+    selected: Boolean,
+    enabled: Boolean,
+    onDark: Boolean,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val activeBg = if (onDark) Color.White else colors.primary
+    val tint = when {
+        selected && onDark -> Color(0xFF0F141E)
+        selected -> colors.onPrimary
+        onDark -> Color.White.copy(alpha = if (enabled) 0.80f else 0.32f)
+        else -> colors.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.36f)
+    }
+    Box(
+        Modifier
+            .width(34.dp)
+            .fillMaxHeight()
+            .clip(CircleShape)
+            .background(if (selected) activeBg else Color.Transparent, CircleShape)
+            .selectable(
+                selected = selected,
+                enabled = enabled,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(17.dp),
+            tint = tint
+        )
     }
 }
 
@@ -1283,25 +1312,6 @@ private fun CaptionPanel(
         rememberCaptionListState(followIndex, state.playRequested, state.lookup != null, locateRequest)
     }
     Column(modifier) {
-        if (!state.readMode) Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                stringResource(R.string.video_ui_captions),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.weight(1f))
-            PeekturnIconButton(
-                icon = PeekturnIcons.BookOpen,
-                description = stringResource(R.string.video_ui_read),
-                onClick = { vm.setReadMode(true) },
-                enabled = cues.isNotEmpty() && state.audioAvailable && !state.modeSaving,
-                glass = true
-            )
-        }
-        if (!state.readMode) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
         when {
             state.phase == VideoPhase.Loading && cues.isEmpty() -> Spacer(Modifier.weight(1f))
             state.captionStatus == VideoCaptionStatus.Loading -> CaptionNotice(
@@ -1337,13 +1347,13 @@ private fun CaptionPanel(
                     .then(if (state.readMode) Modifier.widthIn(max = maximumTextWidth).align(Alignment.CenterHorizontally) else Modifier)
                     .fillMaxWidth(),
                 contentPadding = PaddingValues(
-                    start = if (state.readMode) metrics.sidePaddingDp.dp else 16.dp,
-                    end = if (state.readMode) metrics.sidePaddingDp.dp else 16.dp,
-                    top = if (state.readMode) metrics.topPaddingDp.dp else 8.dp,
+                    start = if (state.readMode) metrics.sidePaddingDp.dp else 12.dp,
+                    end = if (state.readMode) metrics.sidePaddingDp.dp else 12.dp,
+                    top = if (state.readMode) metrics.topPaddingDp.dp else 6.dp,
                     bottom = if (state.readMode) metrics.bottomPaddingDp.dp + navigationBottom
                     else PortraitToolsHeight + CaptionControlsGap + navigationBottom
                 ),
-                verticalArrangement = Arrangement.spacedBy(if (state.readMode) paragraphGap else 0.dp)
+                verticalArrangement = Arrangement.spacedBy(if (state.readMode) paragraphGap else 6.dp)
             ) {
                 itemsIndexed(cues, key = { _, cue -> cue.id }) { index, cue ->
                     val current = index == activeIndex
@@ -1387,14 +1397,20 @@ internal fun VideoTranscriptRow(
 ) {
     val replay = current && enabled && onPlay != null
     val playLabel = stringResource(if (replay) R.string.learning_popup_replay_sentence else R.string.video_ui_seek)
+    val glass = LocalLiquidGlass.current
+    val rowShape = RoundedCornerShape(12.dp)
+    val rowBg = if (current) MaterialTheme.colorScheme.activeSentenceBackground else glass.glassFill
+    val rowBorder = if (current) {
+        BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))
+    } else {
+        BorderStroke(0.75.dp, glass.specularBottomRim.copy(alpha = 0.65f))
+    }
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp)
-            .background(
-                if (current) MaterialTheme.colorScheme.activeSentenceBackground else Color.Transparent,
-                RoundedCornerShape(10.dp)
-            )
+            .clip(rowShape)
+            .background(rowBg, rowShape)
+            .border(rowBorder, rowShape)
             .then(
                 if (onPlay == null) Modifier else Modifier.clickable(
                     enabled = enabled,
@@ -1405,7 +1421,7 @@ internal fun VideoTranscriptRow(
             )
             .heightIn(min = 48.dp)
             .wrapContentHeight(Alignment.CenterVertically)
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
     ) {
         Text(
             (if (cue.timingApproximate) "~ " else "") + formatClock(cue.startMs),

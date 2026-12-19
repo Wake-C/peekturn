@@ -4,6 +4,8 @@
     <string name="floating_lookup_tile">Lookup</string>
     <string name="floating_lookup_off">Drag an icon onto a word in another app</string>
     <string name="floating_lookup_on">Screen sharing is on · tap to stop</string>
+    <string name="floating_lookup_status_on">On</string>
+    <string name="floating_lookup_status_off">Off</string>
     <string name="floating_lookup_notification">Drag the icon onto a word to explain it</string>
     <string name="floating_lookup_stop">Stop</string>
     <string name="floating_lookup_stop_menu">Stop floating lookup</string>

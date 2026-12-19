@@ -80,8 +80,8 @@ internal object PeekturnIcons {
     val Add: ImageVector by lazy {
         duotone(
             name = "Add",
-            fills = arrayOf("M 3.5,12 a 8.5,8.5 0 1,0 17,0 a 8.5,8.5 0 1,0 -17,0 Z"),
-            strokes = arrayOf("M 6.5,12 h 11", "M 12,6.5 v 11")
+            fills = emptyArray(),
+            strokes = arrayOf("M 6,12 h 12", "M 12,6 v 12")
         )
     }
 
@@ -179,13 +179,28 @@ internal object PeekturnIcons {
     val Audio: ImageVector by lazy {
         duotone(
             name = "Audio",
-            fills = arrayOf("M 3,7 A 4,4 0 0,1 7,3 h 10 a 4,4 0 0,1 4,4 v 10 a 4,4 0 0,1 -4,4 H 7 A 4,4 0 0,1 3,17 Z"),
+            fills = emptyArray(),
             strokes = arrayOf(
                 "M 4,10.5 v 3",
                 "M 8,7 v 10",
                 "M 12,4.5 v 15",
                 "M 16,8.5 v 7",
                 "M 20,9.5 v 5"
+            )
+        )
+    }
+
+    val FloatingLens: ImageVector by lazy {
+        duotone(
+            name = "FloatingLens",
+            fills = arrayOf(
+                "M 6,4 h 8 a 3,3 0 0,1 3,3 v 8 a 3,3 0 0,1 -3,3 H 6 a 3,3 0 0,1 -3,-3 V 7 a 3,3 0 0,1 3,-3 Z",
+                "M 10.5,14.5 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 Z"
+            ),
+            strokes = arrayOf(
+                "M 17,9.5 V 7 a 3,3 0 0,0 -3,-3 H 6 a 3,3 0 0,0 -3,3 v 8 a 3,3 0 0,0 3,3 h 3.5",
+                "M 10.5,14.5 a 4,4 0 1,0 8,0 a 4,4 0 1,0 -8,0 Z",
+                "m 17.4,17.4 l 3.1,3.1"
             )
         )
     }
@@ -234,7 +249,7 @@ internal object PeekturnIcons {
     val Fullscreen: ImageVector by lazy {
         duotone(
             name = "Fullscreen",
-            fills = arrayOf("M 4,6 A 2,2 0 0,1 6,4 h 12 a 2,2 0 0,1 2,2 v 12 a 2,2 0 0,1 -2,2 H 6 A 2,2 0 0,1 4,18 Z"),
+            fills = emptyArray(),
             strokes = arrayOf(
                 "M 8,3.5 H 5.5 a 2,2 0 0,0 -2,2 V 8",
                 "M 20.5,8 V 5.5 a 2,2 0 0,0 -2,-2 H 16",
@@ -247,7 +262,7 @@ internal object PeekturnIcons {
     val ExitFullscreen: ImageVector by lazy {
         duotone(
             name = "ExitFullscreen",
-            fills = arrayOf("M 6,6 h 12 v 12 H 6 Z"),
+            fills = emptyArray(),
             strokes = arrayOf(
                 "M 8,3.5 V 6 a 2,2 0 0,1 -2,2 H 3.5",
                 "M 20.5,8 H 18 a 2,2 0 0,1 -2,-2 V 3.5",

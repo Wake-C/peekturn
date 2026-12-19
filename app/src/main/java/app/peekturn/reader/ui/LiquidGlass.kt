@@ -63,6 +63,16 @@ internal fun LiquidGlassBackdrop(
                     radius = radiusSecondary,
                     center = Offset(size.width * 0.88f, size.height * 0.24f)
                 )
+                val radiusLower = size.minDimension * 0.64f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(glass.ambientPrimary.copy(alpha = glass.ambientPrimary.alpha * 0.68f), Color.Transparent),
+                        center = Offset(size.width * 0.18f, size.height * 0.86f),
+                        radius = radiusLower.coerceAtLeast(1f)
+                    ),
+                    radius = radiusLower,
+                    center = Offset(size.width * 0.18f, size.height * 0.86f)
+                )
             },
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
@@ -189,7 +199,15 @@ internal fun LiquidGlassIconBadge(
                 shape
             )
             .border(
-                BorderStroke(1.dp, Brush.linearGradient(listOf(glass.specularTopRim, glass.specularBottomRim))),
+                BorderStroke(
+                    0.75.dp,
+                    Brush.linearGradient(
+                        listOf(
+                            glass.specularTopRim.copy(alpha = glass.specularTopRim.alpha * 0.85f),
+                            glass.specularBottomRim.copy(alpha = glass.specularBottomRim.alpha * 0.55f)
+                        )
+                    )
+                ),
                 shape
             ),
         contentAlignment = Alignment.Center

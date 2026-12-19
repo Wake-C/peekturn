@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.peekturn.reader.R
 
@@ -26,6 +27,7 @@ internal fun SettingsDisclosure(
     title: String,
     summary: String,
     icon: ImageVector? = null,
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -50,11 +52,40 @@ internal fun SettingsDisclosure(
             )
         }
         Spacer(Modifier.width(12.dp))
-        Icon(
-            PeekturnIcons.ChevronRight,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+        if (trailing != null) {
+            trailing()
+        } else {
+            Icon(
+                PeekturnIcons.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+            )
+        }
+    }
+}
+
+@Composable
+internal fun SettingsStatusPill(active: Boolean, label: String) {
+    val colors = MaterialTheme.colorScheme
+    val glass = LocalLiquidGlass.current
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .background(if (active) colors.primary else glass.glassFillSubtle, CircleShape)
+            .border(
+                1.dp,
+                if (active) colors.primary else glass.specularBottomRim,
+                CircleShape
+            )
+            .padding(horizontal = 11.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = if (active) colors.onPrimary else colors.onSurfaceVariant
         )
     }
 }
@@ -95,7 +126,7 @@ internal fun AppearancePreference(
                     .size(18.dp)
                     .clip(CircleShape)
                     .background(preview.background, CircleShape)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
             )
             Spacer(Modifier.width(8.dp))
             Icon(
@@ -106,11 +137,17 @@ internal fun AppearancePreference(
             )
         }
         if (expanded) {
-            ThemeChoices(
-                selected = selected,
-                onSelect = onSelect,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 14.dp)
-            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(LocalLiquidGlass.current.glassFillSubtle)
+                    .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 14.dp)
+            ) {
+                ThemeChoices(
+                    selected = selected,
+                    onSelect = onSelect
+                )
+            }
         }
     }
 }

@@ -11,7 +11,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -49,10 +51,16 @@ internal fun videoThumbnailUrls(videoId: String?, vararg artwork: String?): List
 }
 
 @Composable
-internal fun VideoThumbnail(urls: List<String>, durationMs: Long, modifier: Modifier) {
+internal fun VideoThumbnail(
+    urls: List<String>,
+    durationMs: Long,
+    modifier: Modifier,
+    shape: Shape = RoundedCornerShape(10.dp),
+    progressFraction: Float? = null
+) {
     val fallback = stringResource(R.string.video_ui_thumbnail)
     val image = rememberVideoThumbnail(urls)
-    val shape = RoundedCornerShape(8.dp)
+    val clampedProgress = progressFraction?.coerceIn(0f, 1f)
     Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)) {
         val bitmap = image
         if (bitmap != null) {
@@ -75,13 +83,29 @@ internal fun VideoThumbnail(urls: List<String>, durationMs: Long, modifier: Modi
             Text(
                 formatClock(durationMs),
                 modifier = Modifier.align(Alignment.BottomEnd)
-                    .padding(4.dp)
-                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
+                    .padding(end = 5.dp, bottom = if (clampedProgress != null && clampedProgress > 0f) 6.dp else 4.dp)
+                    .background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 5.dp, vertical = 1.dp),
                 style = MaterialTheme.typography.labelSmall,
-                color = androidx.compose.ui.graphics.Color.White,
+                color = Color.White,
                 fontWeight = FontWeight.Medium
             )
+        }
+        if (clampedProgress != null && clampedProgress > 0f) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(Color.White.copy(alpha = 0.28f))
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(clampedProgress)
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
         }
     }
 }
