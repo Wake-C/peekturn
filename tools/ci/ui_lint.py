@@ -31,7 +31,7 @@ PERSISTENT_MENU_CONTROL = re.compile(
 
 
 def fullscreen_caption_errors(source):
-    """The same cue needs the same width and anchor with either controller state."""
+    """The same cue needs identical width, typography and wrapping regardless of controller visibility."""
     code = NON_CODE.sub(lambda match: re.sub(r'[^\n]', ' ', match[0]), source)
     declarations = list(CAPTION_DECLARATION.finditer(code))
     if not any(start['name'] == 'FullscreenCaptions' for start in declarations):
@@ -48,7 +48,8 @@ def fullscreen_caption_errors(source):
             line = code.count('\n', 0, offset + match.start()) + 1
             errors.append(
                 f'{line}: [CaptionChromeCoupling] {name} reads toolsVisible. '
-                'Keep the caption width and anchor independent of playback controls.'
+                'Keep caption width, typography and wrapping independent of playback controls; '
+                'pass vertical bottomClearance from the overlay.'
             )
     return errors
 

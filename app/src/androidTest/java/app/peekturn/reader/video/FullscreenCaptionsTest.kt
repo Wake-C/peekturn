@@ -32,34 +32,57 @@ import org.junit.Test
 class FullscreenCaptionsTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun landscapeCaptionsTouchTheFitPictureBottomWithOrWithoutControls() {
+    @Test fun landscapeCaptionsRestOneLineAboveBottomAndLiftAboveTimelineWhenControlsShow() {
         val cue = CaptionCue(1, 0, 5_000, "A short sentence.")
-        val state = VideoPlaybackState(positionMs = 500, captions = CaptionDocument(
-            "video", "en", "en", false, "hash", listOf(cue)))
+        val state = VideoPlaybackState(
+            phase = VideoPhase.Ready,
+            positionMs = 500,
+            durationMs = 5_000L,
+            aspectRatio = 386f / 320f,
+            captions = CaptionDocument("video", "en", "en", false, "hash", listOf(cue))
+        )
         var controls by mutableStateOf(false)
         var density = 1f
-        var safeBottom = 0
         compose.setContent {
             density = LocalDensity.current.density
-            safeBottom = WindowInsets.safeDrawing.getBottom(LocalDensity.current)
             PeekturnTheme {
                 Box(Modifier.size(386.dp, 320.dp).testTag("frame")) {
-                    FullscreenCaptions(state.copy(toolsVisible = controls)) { _, _ -> }
+                    FullscreenOverlay(
+                        state = state.copy(toolsVisible = controls),
+                        safeDrawingInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+                    )
                 }
             }
         }
         val frame = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
-        fun bottomGapDp(): Float {
-            val text = compose.onNodeWithText(cue.text).fetchSemanticsNode().boundsInRoot
-            val pictureBottom = frame.center.y + minOf(frame.height, frame.width / state.aspectRatio) / 2
-            return (pictureBottom - text.bottom) / density
-        }
-        val viewingGap = bottomGapDp()
-        assertEquals("Caption has no added gap from the picture", 0f, viewingGap, 1f)
+        fun captionBounds() = compose.onNodeWithTag("landscape-caption-page", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+
+        val resting = captionBounds()
+        val restingGapDp = (frame.bottom - resting.bottom) / density
+        assertTrue("Resting caption should sit ~1 line above bottom (20..40dp), was ${restingGapDp}dp", restingGapDp in 20f..40f)
+
         compose.runOnIdle { controls = true }
-        assertEquals(viewingGap, bottomGapDp(), 1f)
+        compose.waitForIdle()
+        val lifted = captionBounds()
+        val timeline = compose.onNodeWithTag("fullscreen-timeline-bar", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        val transport = compose.onNodeWithTag("fullscreen-transport", useUnmergedTree = true)
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue("Caption lifts upward when controls open", lifted.bottom < resting.bottom)
+        assertTrue("Caption clears timeline bar", lifted.bottom < timeline.top)
+        assertTrue("Center transport clears lifted caption", transport.bottom < lifted.top)
+        assertEquals("Caption width stays identical", resting.width, lifted.width, 0.5f)
+        assertEquals(
+            "Timeline horizontal margins are symmetric",
+            timeline.left - frame.left,
+            frame.right - timeline.right,
+            2f
+        )
+
         compose.runOnIdle { controls = false }
-        assertEquals(viewingGap, bottomGapDp(), 1f)
+        compose.waitForIdle()
+        assertEquals(resting.bottom, captionBounds().bottom, 1f)
     }
 
     @Test fun portraitCaptionSitsJustBelowAWidePictureAndFallsBackForATallPicture() {
@@ -171,9 +194,18 @@ class FullscreenCaptionsTest {
         compose.setContent {
             PeekturnTheme {
                 Box(Modifier.size(386.dp, 320.dp).testTag("landscape-frame")) {
-                    FullscreenCaptions(VideoPlaybackState(positionMs = 500, toolsVisible = controls,
-                        captions = CaptionDocument("video", "en", "en", false, "hash", listOf(cue))),
-                        size = FullscreenCaptionSize.SMALL) { _, word -> selected = word }
+                    FullscreenOverlay(
+                        state = VideoPlaybackState(
+                            phase = VideoPhase.Ready,
+                            positionMs = 500,
+                            durationMs = 5_000L,
+                            toolsVisible = controls,
+                            captions = CaptionDocument("video", "en", "en", false, "hash", listOf(cue))
+                        ),
+                        captionSize = FullscreenCaptionSize.SMALL,
+                        onLookup = { _, word -> selected = word },
+                        safeDrawingInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+                    )
                 }
             }
         }
@@ -183,6 +215,7 @@ class FullscreenCaptionsTest {
             var viewingBounds: androidx.compose.ui.geometry.Rect? = null
             for (showControls in listOf(false, true)) {
                 compose.runOnIdle { cue = sentence; controls = showControls }
+                compose.waitForIdle()
                 val text = compose.onNodeWithTag("landscape-caption-page", useUnmergedTree = true)
                 val layouts = mutableListOf<TextLayoutResult>()
                 text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
@@ -190,8 +223,16 @@ class FullscreenCaptionsTest {
                 val bounds = text.fetchSemanticsNode().boundsInRoot
                 assertEquals(TextAlign.Center, layout.layoutInput.style.textAlign)
                 assertEquals(frame.center.x, bounds.center.x, 2f)
-                if (showControls) assertEquals(viewingBounds, bounds)
-                else viewingBounds = bounds
+                if (showControls) {
+                    assertEquals("Caption width stays identical across control toggles", viewingBounds!!.width, bounds.width, 1f)
+                    assertEquals("Caption height stays identical across control toggles", viewingBounds!!.height, bounds.height, 1f)
+                    assertTrue("Caption lifts above timeline when controls show", bounds.bottom < viewingBounds!!.bottom)
+                    val timeline = compose.onNodeWithTag("fullscreen-timeline-bar", useUnmergedTree = true)
+                        .fetchSemanticsNode().boundsInRoot
+                    assertTrue("Caption sits above timeline bar", bounds.bottom < timeline.top)
+                } else {
+                    viewingBounds = bounds
+                }
                 if (sentence == short) bottomEdges[showControls] = bounds.bottom
                 else assertEquals(bottomEdges.getValue(showControls), bounds.bottom, 2f)
                 assertTrue(bounds.width <= frame.width)
@@ -200,7 +241,8 @@ class FullscreenCaptionsTest {
                 assertEquals(frame.center.x, bounds.left + lineCenter, 2f)
             }
         }
-        compose.runOnIdle { cue = short }
+        compose.runOnIdle { controls = false; cue = short }
+        compose.waitForIdle()
         val text = compose.onNodeWithText(short.text, useUnmergedTree = true)
         val layouts = mutableListOf<TextLayoutResult>()
         text.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
