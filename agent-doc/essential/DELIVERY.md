@@ -28,10 +28,15 @@ python3 tools/ci/ui_lint.py
 ./gradlew :app:testDebugUnitTest \
   --tests '*FullscreenCaptionUiContractTest' \
   --tests '*CompactLearningPopupUiTest' \
+  --tests '*VideoTopBarModeToggleTest' \
+  --tests '*LiquidGlassIconsUnitTest' \
+  --tests '*ThemePaletteTest' \
   --tests '*WebImportPageStateTest'
 ```
 
-The Debug workflow runs UI lint through the Python test suite. The rule keeps playback control visibility out of the fullscreen caption renderer. The Android unit test step in both Debug and Release runs the caption layout, lookup tab position, and failed web import regressions. Use device screenshots to review visual changes.
+The Debug workflow runs UI lint through the Python test suite. `tools/ci/ui_lint.py` enforces two static guards: `CaptionChromeCoupling` (keeps `toolsVisible` out of fullscreen caption renderers) and `PassiveReaderPosition` (keeps immersive reader position labels free of interactive controls). The Android unit test step in both Debug and Release runs caption layout, lookup geometry, icon/theme contrast, video top-bar mode, and failed web import regressions. Use device screenshots to review visual changes.
+
+When local unit tests and API 35 emulator E2E checks have already passed on the exact verified commit, do not re-run the full local suite again immediately before pushing for GitHub release packaging (owner preference, 2026-12-20).
 
 ## Local production APK
 
