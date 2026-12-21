@@ -12,7 +12,7 @@ colors:
   muted: "#425268"
   divider: "#D2E0EE"
   error: "#A93530"
-  launcher-background: "#FBD149"
+  launcher-background: "#F6ECD1"
 typography:
   screen: {fontFamily: "sans-serif", fontSize: "27px", fontWeight: 700, lineHeight: "33px"}
   section: {fontFamily: "sans-serif", fontSize: "18px", fontWeight: 600, lineHeight: "25px"}
@@ -41,8 +41,8 @@ A book page, a video subtitle, or a selected word gets the strongest emphasis on
 
 ## Brand & Launcher Icon
 
-- **Background**: Warm sunny yellow `#FBD149` (`@color/launcher_background`), reserved exclusively for the adaptive launcher icon and brand mark—never used as an in-app UI tint.
-- **Foreground**: The **A1 Satin Sharp 3D peeking tuxedo cat** over a curved warm-orange open book (`@drawable/peekturn_foreground`), extracted cleanly inside Android's `66 dp` (`132 px` radius, `max_radius <= 130 px`) adaptive circular safe zone with zero crease, prism, or outline artifacts.
+- **Background**: Warm pale cream `#F6ECD1` (`@color/launcher_background`, 4-corner mean sampled from `ios-cat-2-pale-cream.jpg`), reserved exclusively for the adaptive launcher icon and brand mark—never used as an in-app UI tint.
+- **Foreground**: The **Cat 2 Pale Cream Layered Paper peeking tuxedo cat** over an open terracotta-bound cream book (`@drawable/peekturn_foreground`), extracted cleanly with transparent background, solid book pages, and soft contact shadow inside Android's `66 dp` (`132 px` radius, `max_radius <= 127 px`) adaptive circular safe zone with zero halo fringe.
 - **Monochrome**: Matching simplified silhouette in `@drawable/peekturn_monochrome` for Android themed icons.
 - **Layers**: Keep `@color/launcher_background`, `@drawable/peekturn_foreground`, and `@drawable/peekturn_monochrome` separated in [ic_launcher.xml](app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml).
 
@@ -163,4 +163,4 @@ Floating navigation chrome over scrollable text must never create double-text bl
 - **Do** keep reading pages calm and free of ambient glow orbs or persistent corner controls, and keep floating docks frosted (`modal = true` + fade scrim) so scrolled text never bleeds through.
 - **Don't** hand-write raw LLM SVG paths or add muddy 20%-alpha duotone strokes to small icons or badges.
 - **Don't** add `"Audio only"` / `"仅音频"` back to `VideoTopBar` or couple fullscreen caption layout to `toolsVisible`.
-- **Don't** use launcher sunny yellow `#FBD149` inside app screens, or duplicate obvious actions with redundant headers or secondary labels.
+- **Don't** use launcher pale cream `#F6ECD1` inside app screens, or duplicate obvious actions with redundant headers or secondary labels.

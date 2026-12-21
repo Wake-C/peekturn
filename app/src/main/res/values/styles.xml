@@ -15,5 +15,5 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@null</item>
     </style>
-    <color name="launcher_background">#FBD149</color>
+    <color name="launcher_background">#F6ECD1</color>
 </resources>

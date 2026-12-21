@@ -22,7 +22,7 @@ Help people stay with content they care about and finish more of it. Reading, li
 - Keep controls compact but comfortable to touch (`>= 48 dp` interactive hit targets). Minimal does not mean cramped, obscure or low-contrast (`>= 4.5:1` WCAG AA across all 7 themes).
 - Use official MIT-licensed Phosphor Icons (`PeekturnIcons.kt`, Regular outlines for resting states, Filled solids for active states) with accessible labels. Never hand-write raw LLM SVG paths or muddy 20%-alpha duotone strokes inside small icons or badges.
 - Keep floating docks and sheets frosted (`modal = true` + edge fade scrim) so scrolled text never bleeds through. Keep reading pages calm and free of ambient glow orbs or persistent corner controls.
-- Reserve `#FBD149` sunny yellow and the peeking tuxedo cat artwork exclusively for the adaptive launcher icon. Extend the existing visual language in [DESIGN.md](DESIGN.md).
+- Reserve `#F6ECD1` pale cream and the Cat 2 layered-paper peeking tuxedo cat artwork exclusively for the adaptive launcher icon. Extend the existing visual language in [DESIGN.md](DESIGN.md).
 
 ## Code preferences
 
