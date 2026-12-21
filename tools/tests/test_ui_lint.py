@@ -33,7 +33,7 @@ private fun FullscreenChrome(state: VideoPlaybackState) {
 '''
         self.assertEqual(ui_lint.fullscreen_caption_errors(source), [])
 
-    def test_extracted_landscape_caption_cannot_restore_a_control_dependent_gap(self):
+    def test_extracted_landscape_caption_cannot_read_tools_visible_directly(self):
         source = '''internal fun FullscreenCaptions(state: VideoPlaybackState) {
     LandscapeFullscreenCaption(state)
 }
@@ -48,6 +48,22 @@ private fun LandscapeFullscreenCaption(state: VideoPlaybackState) {
         self.assertEqual(len(errors), 1)
         self.assertTrue(errors[0].startswith('6: [CaptionChromeCoupling]'))
         self.assertIn('LandscapeFullscreenCaption reads toolsVisible', errors[0])
+
+    def test_caption_renderer_allows_pure_bottom_clearance_from_overlay(self):
+        source = '''internal fun FullscreenOverlay(state: VideoPlaybackState) {
+    val clearance = if (state.toolsVisible) 72.dp else 26.dp
+    FullscreenCaptions(state, landscapeBottomClearance = clearance)
+}
+
+internal fun FullscreenCaptions(state: VideoPlaybackState, landscapeBottomClearance: Dp) {
+    LandscapeFullscreenCaption(state, bottomClearance = landscapeBottomClearance)
+}
+
+private fun LandscapeFullscreenCaption(state: VideoPlaybackState, bottomClearance: Dp) {
+    Surface(Modifier.padding(bottom = bottomClearance)) { CaptionText(state) }
+}
+'''
+        self.assertEqual(ui_lint.fullscreen_caption_errors(source), [])
 
     def test_reader_position_cannot_capture_clickable_or_pointer_input(self):
         clickable_source = """@Composable internal fun ReaderPosition(chapter: String, progress: String) {

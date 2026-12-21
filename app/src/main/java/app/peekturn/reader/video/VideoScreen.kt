@@ -8,6 +8,9 @@ import android.view.ViewGroup
 import android.view.Window
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -105,14 +108,31 @@ private val VideoScrimStrong = Color(0xFF121824).copy(alpha = 0.84f)
 private val VideoScrimRim = Brush.linearGradient(
     listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.10f))
 )
+private val VideoBarRim = Brush.verticalGradient(
+    listOf(Color.White.copy(alpha = 0.28f), Color.White.copy(alpha = 0.10f))
+)
 private val CaptionScrim = Color.Black.copy(alpha = 0.66f)
 private val FullscreenPlaySize = 64.dp
 private val FullscreenFooterHeight = 56.dp
 private val LandscapeFullscreenFooterHeight = 48.dp
+private val LandscapeTimelineBottomPadding = 14.dp
+private val LandscapeTimelineSafeBottomGap = 8.dp
+private val LandscapeTimelineHorizontalMargin = 16.dp
+private val LandscapeCaptionRestingBottom = 26.dp
+private val LandscapeCaptionControlsGap = 10.dp
 private val CaptionControlsGap = 8.dp
 // Two 48dp touch rows; the system navigation inset is added separately.
 internal val PortraitToolsHeight = 96.dp
 internal val ReadingToolsHeight = 56.dp
+
+internal fun landscapeTimelineBottomPadding(safeBottom: Dp): Dp =
+    maxOf(safeBottom + LandscapeTimelineSafeBottomGap, LandscapeTimelineBottomPadding)
+
+internal fun landscapeCaptionRestingBottom(safeBottom: Dp): Dp =
+    safeBottom + LandscapeCaptionRestingBottom
+
+internal fun landscapeCaptionLiftedBottom(safeBottom: Dp): Dp =
+    landscapeTimelineBottomPadding(safeBottom) + LandscapeFullscreenFooterHeight + LandscapeCaptionControlsGap
 
 /**
  * A's native surface. The picture, the scrolling caption column and the bottom tools are three
@@ -429,17 +449,22 @@ private fun FullscreenPlayer(
                 PlayerSurface(player, Modifier.matchParentSize())
                 if (state.awaitingFirstFrame) OpeningPicture(state, Modifier.matchParentSize())
                 FullscreenPictureGestures(window, vm::toggleTools, vm::seekBy, Modifier.matchParentSize())
-                FullscreenCaptions(state, captionSize, captionLength, vm::openLookup)
-                if (state.toolsVisible) {
-                    FullscreenChrome(
-                        state = state,
-                        captionSize = captionSize,
-                        vm = vm,
-                        onSettings = onSettings,
-                        onEpisodes = onEpisodes,
-                        onExitFullscreen = onExitFullscreen
-                    )
-                }
+                FullscreenOverlay(
+                    state = state,
+                    captionSize = captionSize,
+                    captionLength = captionLength,
+                    onSeek = vm::seekTo,
+                    onPrevious = vm::previousCue,
+                    onTogglePlay = vm::togglePlay,
+                    onNext = vm::nextCue,
+                    onReplayCue = vm::playCue,
+                    onSpeed = vm::setSpeed,
+                    onReadMode = vm::setReadMode,
+                    onSettings = onSettings,
+                    onEpisodes = onEpisodes,
+                    onExitFullscreen = onExitFullscreen,
+                    onLookup = vm::openLookup
+                )
             }
         }
         if (state.phase !is VideoPhase.Ready) {
@@ -468,12 +493,19 @@ internal fun VideoTopBar(
     trailingBusy: Boolean = false,
     applySystemInsets: Boolean = true,
     onEpisodes: (() -> Unit)? = null,
-    modeMenu: (@Composable () -> Unit)? = null
+    modeMenu: (@Composable () -> Unit)? = null,
+    safeDrawingInsets: WindowInsets = WindowInsets.safeDrawing
 ) {
     if (!controlsVisible) return
     val foreground = if (landscape) Color.White else MaterialTheme.colorScheme.onSurface
     val glass = LocalLiquidGlass.current
     var showingTitle by rememberSaveable(title) { mutableStateOf(false) }
+    val safePadding = safeDrawingInsets.asPaddingValues()
+    val layoutDirection = LocalLayoutDirection.current
+    val symmetricSafeHorizontal = maxOf(
+        safePadding.calculateLeftPadding(layoutDirection),
+        safePadding.calculateRightPadding(layoutDirection)
+    )
     val titleAction = when {
         onEpisodes != null -> Modifier
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.playlist_episodes), onClick = onEpisodes)
@@ -490,7 +522,11 @@ internal fun VideoTopBar(
                 if (landscape) {
                     Modifier
                         .background(VideoScrim)
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .padding(
+                            top = safePadding.calculateTopPadding(),
+                            start = symmetricSafeHorizontal,
+                            end = symmetricSafeHorizontal
+                        )
                 } else {
                     Modifier
                         .background(glass.glassFillStrong)
@@ -503,8 +539,8 @@ internal fun VideoTopBar(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .padding(
-                    start = 4.dp,
-                    end = 4.dp,
+                    start = if (landscape) 8.dp else 4.dp,
+                    end = if (landscape) 8.dp else 4.dp,
                     top = if (landscape) 0.dp else 4.dp,
                     bottom = if (landscape) 0.dp else 6.dp
                 ),
@@ -890,45 +926,132 @@ internal fun VideoCompactTransport(
 }
 
 @Composable
+internal fun FullscreenOverlay(
+    state: VideoPlaybackState,
+    captionSize: FullscreenCaptionSize = FullscreenCaptionSize.MEDIUM,
+    captionLength: FullscreenCaptionLength = FullscreenCaptionLength.STANDARD,
+    onSeek: (Long) -> Unit = {},
+    onPrevious: () -> Unit = {},
+    onTogglePlay: () -> Unit = {},
+    onNext: () -> Unit = {},
+    onReplayCue: (Int) -> Unit = {},
+    onSpeed: (Float) -> Unit = {},
+    onReadMode: (Boolean) -> Unit = {},
+    onSettings: () -> Unit = {},
+    onEpisodes: (() -> Unit)? = null,
+    onExitFullscreen: () -> Unit = {},
+    onLookup: (Int, CaptionSelection) -> Unit = { _, _ -> },
+    safeDrawingInsets: WindowInsets = WindowInsets.safeDrawing
+) {
+    val safeBottom = safeDrawingInsets.asPaddingValues().calculateBottomPadding()
+    val landscapeBottomClearance by animateDpAsState(
+        targetValue = if (state.toolsVisible) {
+            landscapeCaptionLiftedBottom(safeBottom)
+        } else {
+            landscapeCaptionRestingBottom(safeBottom)
+        },
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        label = "landscapeCaptionBottomClearance"
+    )
+    Box(Modifier.fillMaxSize()) {
+        FullscreenCaptions(
+            state = state,
+            size = captionSize,
+            length = captionLength,
+            landscapeBottomClearance = landscapeBottomClearance,
+            safeDrawingInsets = safeDrawingInsets,
+            onLookup = onLookup
+        )
+        if (state.toolsVisible) {
+            FullscreenChrome(
+                state = state,
+                captionSize = captionSize,
+                onSeek = onSeek,
+                onPrevious = onPrevious,
+                onTogglePlay = onTogglePlay,
+                onNext = onNext,
+                onReplayCue = onReplayCue,
+                onSpeed = onSpeed,
+                onReadMode = onReadMode,
+                onSettings = onSettings,
+                onEpisodes = onEpisodes,
+                onExitFullscreen = onExitFullscreen,
+                safeDrawingInsets = safeDrawingInsets
+            )
+        }
+    }
+}
+
+@Composable
 private fun FullscreenChrome(
     state: VideoPlaybackState,
     captionSize: FullscreenCaptionSize,
-    vm: VideoViewModel,
+    onSeek: (Long) -> Unit,
+    onPrevious: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onNext: () -> Unit,
+    onReplayCue: (Int) -> Unit,
+    onSpeed: (Float) -> Unit,
+    onReadMode: (Boolean) -> Unit,
     onSettings: () -> Unit,
     onEpisodes: (() -> Unit)?,
-    onExitFullscreen: () -> Unit
+    onExitFullscreen: () -> Unit,
+    safeDrawingInsets: WindowInsets = WindowInsets.safeDrawing
 ) {
-    // Caption placement is independent of chrome. Landscape controls reserve the caption area;
-    // portrait keeps its original screen-centered transport.
+    // Bottom timeline bar anchors cleanly at the bottom (YouTube-style), while landscape captions
+    // lift above it via bottomClearance. Center transport clears the lifted 2-line caption band.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val portrait = maxHeight > maxWidth
         val footerHeight = if (portrait) FullscreenFooterHeight else LandscapeFullscreenFooterHeight
-        val captionReserve = if (portrait) 0.dp else {
+        val safePadding = safeDrawingInsets.asPaddingValues()
+        val safeBottom = safePadding.calculateBottomPadding()
+        val safeTop = safePadding.calculateTopPadding()
+        val layoutDirection = LocalLayoutDirection.current
+        val symmetricSafeHorizontal = maxOf(
+            safePadding.calculateLeftPadding(layoutDirection),
+            safePadding.calculateRightPadding(layoutDirection)
+        )
+        val liftedCaptionBottom = if (portrait) 0.dp else {
             val pictureHeight = minOf(maxHeight, maxWidth / state.aspectRatio)
-            val line = with(LocalDensity.current) { fullscreenCaptionStyle(captionSize, maxHeight < 360.dp).lineHeight.toDp() }
-            (maxHeight - pictureHeight) / 2 + line * 2 + CaptionControlsGap
+            val bottomBand = (maxHeight - pictureHeight) / 2
+            maxOf(bottomBand, landscapeCaptionLiftedBottom(safeBottom))
         }
-        val safeBottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
-        val transportY = if (portrait) 0.dp else
-            minOf(maxHeight / 2, (maxHeight - captionReserve - safeBottom - footerHeight - FullscreenPlaySize / 2 - CaptionControlsGap)
-                .coerceAtLeast(56.dp + FullscreenPlaySize / 2)) - maxHeight / 2
-        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
+        val captionTopReserve = if (portrait) 0.dp else {
+            val line = with(LocalDensity.current) {
+                fullscreenCaptionStyle(captionSize, maxHeight < 360.dp).lineHeight.toDp()
+            }
+            liftedCaptionBottom + line * 2 + CaptionControlsGap
+        }
+        val transportY = if (portrait) 0.dp else {
+            val minCenterY = safeTop + 56.dp + FullscreenPlaySize / 2 + CaptionControlsGap
+            val maxCenterY = maxHeight - captionTopReserve - FullscreenPlaySize / 2
+            minOf(maxHeight / 2, maxCenterY.coerceAtLeast(minCenterY)) - maxHeight / 2
+        }
+        val timelineShape = RoundedCornerShape(24.dp)
+        val timelineTapBlocker = remember { MutableInteractionSource() }
+        val timelineOuterHorizontal = symmetricSafeHorizontal + if (portrait) 12.dp else LandscapeTimelineHorizontalMargin
+        val timelineOuterBottom = if (portrait) safeBottom else landscapeTimelineBottomPadding(safeBottom)
+        Box(Modifier.fillMaxWidth().align(Alignment.TopCenter).testTag("fullscreen-top-bar")) {
             VideoTopBar(
                 title = state.item?.title.orEmpty(),
                 onBack = onExitFullscreen,
                 onSettings = onSettings,
                 onEpisodes = onEpisodes,
-                modeMenu = { VideoModeMenu(state, { vm.setReadMode(false) }, { vm.setReadMode(true) }, onDark = true) },
+                modeMenu = { VideoModeMenu(state, { onReadMode(false) }, { onReadMode(true) }, onDark = true) },
                 controlsVisible = true,
                 hasItem = state.item != null,
                 landscape = true,
                 trailingIcon = PeekturnIcons.ExitFullscreen,
                 trailingDescription = stringResource(R.string.video_ui_exit_fullscreen),
-                onTrailing = onExitFullscreen
+                onTrailing = onExitFullscreen,
+                safeDrawingInsets = safeDrawingInsets
             )
         }
         Row(
-            Modifier.align(Alignment.Center).offset(y = transportY),
+            Modifier
+                .align(Alignment.Center)
+                .offset(y = transportY)
+                .testTag("fullscreen-transport"),
             horizontalArrangement = Arrangement.spacedBy(32.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -936,35 +1059,43 @@ private fun FullscreenChrome(
                 PeekturnIcons.Previous,
                 stringResource(R.string.video_ui_previous_subtitle),
                 enabled = previousCueIndex(state.displayedCues, state.positionMs) != null,
-                onDark = true
-            ) { vm.previousCue() }
-            PlayButton(state, vm::togglePlay, size = FullscreenPlaySize, overlay = true)
+                onDark = true,
+                onClick = onPrevious
+            )
+            PlayButton(state, onTogglePlay, size = FullscreenPlaySize, overlay = true)
             CueButton(
                 PeekturnIcons.Next,
                 stringResource(R.string.video_ui_next_subtitle),
                 enabled = nextCueIndex(state.displayedCues, state.positionMs) != null,
-                onDark = true
-            ) { vm.nextCue() }
+                onDark = true,
+                onClick = onNext
+            )
         }
         Row(
             Modifier
-                .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(bottom = captionReserve)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .fillMaxWidth()
+                .padding(
+                    start = timelineOuterHorizontal,
+                    end = timelineOuterHorizontal,
+                    bottom = timelineOuterBottom
+                )
+                .testTag("fullscreen-timeline-bar")
                 .height(footerHeight)
-                .background(VideoScrim)
-                .border(BorderStroke(1.dp, VideoScrimRim), RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
-                .padding(horizontal = 14.dp),
+                .clip(timelineShape)
+                .background(VideoScrim, timelineShape)
+                .border(BorderStroke(1.dp, VideoBarRim), timelineShape)
+                .clickable(interactionSource = timelineTapBlocker, indication = null) {}
+                .padding(start = if (portrait) 14.dp else 18.dp, end = if (portrait) 6.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             TimeText(state.positionMs, state.durationMs, color = Color.White)
-            Box(Modifier.weight(1f)) { SeekBar(state, vm::seekTo, light = true, compact = true) }
+            Box(Modifier.weight(1f)) { SeekBar(state, onSeek, light = true, compact = true) }
             val cues = state.displayedCues
             if (cues.isNotEmpty()) {
                 val current = activeCueIndex(cues, state.positionMs)
-                IconButton(onClick = { current?.let(vm::playCue) }, enabled = current != null, modifier = Modifier.size(48.dp)) {
+                IconButton(onClick = { current?.let(onReplayCue) }, enabled = current != null, modifier = Modifier.size(48.dp)) {
                     Icon(
                         PeekturnIcons.Replay,
                         stringResource(R.string.learning_popup_replay_sentence),
@@ -973,7 +1104,7 @@ private fun FullscreenChrome(
                     )
                 }
             }
-            SpeedControl(state.speed, vm::setSpeed, light = true, compact = true)
+            SpeedControl(state.speed, onSpeed, light = true, compact = true)
         }
     }
 }
@@ -1485,6 +1616,8 @@ internal fun FullscreenCaptions(
     state: VideoPlaybackState,
     size: FullscreenCaptionSize = FullscreenCaptionSize.MEDIUM,
     length: FullscreenCaptionLength = FullscreenCaptionLength.STANDARD,
+    landscapeBottomClearance: Dp? = null,
+    safeDrawingInsets: WindowInsets = WindowInsets.safeDrawing,
     onLookup: (Int, CaptionSelection) -> Unit
 ) {
     val cues = state.displayedCues
@@ -1498,24 +1631,28 @@ internal fun FullscreenCaptions(
                 ?: activeCueIndex(cues, state.positionMs)
         val cue = index?.let(cues::getOrNull) ?: return@BoxWithConstraints
         val selection = state.lookup?.takeIf { it.cueId == cue.id }?.selection
+        val safePadding = safeDrawingInsets.asPaddingValues()
+        val safeBottom = safePadding.calculateBottomPadding()
         if (!portrait) {
-            LandscapeFullscreenCaption(state, cue, index, size, length, maxWidth, maxHeight,
-                Modifier.align(Alignment.BottomCenter), onLookup)
+            LandscapeFullscreenCaption(
+                state = state,
+                cue = cue,
+                cueIndex = index,
+                size = size,
+                length = length,
+                viewportWidth = maxWidth,
+                viewportHeight = maxHeight,
+                bottomClearance = landscapeBottomClearance ?: landscapeCaptionRestingBottom(safeBottom),
+                safeDrawingInsets = safeDrawingInsets,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                onLookup = onLookup
+            )
             return@BoxWithConstraints
         }
-        val safeDrawing = WindowInsets.safeDrawing
-        val safePadding = safeDrawing.asPaddingValues()
-        val safeBottom = safePadding.calculateBottomPadding()
-        val direction = LocalLayoutDirection.current
-        val horizontalInsets = if (portrait) Modifier.windowInsetsPadding(safeDrawing.only(WindowInsetsSides.Horizontal))
-        else Modifier.padding(horizontal = maxOf(safePadding.calculateLeftPadding(direction), safePadding.calculateRightPadding(direction)))
+        val horizontalInsets = Modifier.windowInsetsPadding(safeDrawingInsets.only(WindowInsetsSides.Horizontal))
         // Reserve the same space for chrome whether it is currently visible or hidden.
-        val footer = safeBottom + if (portrait) {
-            FullscreenFooterHeight + CaptionControlsGap
-        } else {
-            LandscapeFullscreenFooterHeight
-        }
-        val captionWidth = if (portrait) 760.dp else minOf(680.dp, maxWidth * .82f)
+        val footer = safeBottom + FullscreenFooterHeight + CaptionControlsGap
+        val captionWidth = 760.dp
         val captionStyle = fullscreenCaptionStyle(size, compact = maxHeight < 360.dp)
 
         // PlayerView uses FIT and centers the decoded picture in this same viewport.
@@ -1525,7 +1662,7 @@ internal fun FullscreenCaptions(
         val bandStart = maxOf(maxHeight - bottomBand + 8.dp, transportEnd)
         val bandSpace = maxHeight - bandStart - footer
         val line = with(LocalDensity.current) { captionStyle.lineHeight.toDp() }
-        val belowPicture = portrait && bandSpace >= line + 10.dp
+        val belowPicture = bandSpace >= line + 10.dp
         val position: Modifier
         val captionHeight: Dp
         if (belowPicture) {
@@ -1533,15 +1670,14 @@ internal fun FullscreenCaptions(
             position = Modifier.align(Alignment.TopCenter).padding(top = bandStart)
             captionHeight = bandSpace
         } else {
-            val bottom = if (portrait) maxOf(bottomBand + (pictureHeight * .09f).coerceIn(12.dp, 64.dp), footer)
-                else footer
+            val bottom = maxOf(bottomBand + (pictureHeight * .09f).coerceIn(12.dp, 64.dp), footer)
             position = Modifier.align(Alignment.BottomCenter).padding(bottom = bottom)
             captionHeight = (maxHeight - transportEnd - bottom).coerceAtLeast(1.dp)
         }
         Surface(
             modifier = position
                 .then(horizontalInsets)
-                .padding(horizontal = if (portrait) 16.dp else 24.dp)
+                .padding(horizontal = 16.dp)
                 .widthIn(max = captionWidth)
                 .heightIn(max = captionHeight)
                 .clickable(interactionSource = tapBlocker, indication = null) { },
@@ -1559,7 +1695,7 @@ internal fun FullscreenCaptions(
                     fontSize = captionStyle.fontSize,
                     lineHeight = captionStyle.lineHeight,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = if (portrait) 5.dp else 2.dp)
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
                         .verticalScroll(rememberScrollState()),
                     onLookup = { onLookup(cue.id, it) },
                     onBlankTap = null
@@ -1578,6 +1714,8 @@ private fun LandscapeFullscreenCaption(
     length: FullscreenCaptionLength,
     viewportWidth: Dp,
     viewportHeight: Dp,
+    bottomClearance: Dp,
+    safeDrawingInsets: WindowInsets,
     modifier: Modifier,
     onLookup: (Int, CaptionSelection) -> Unit
 ) {
@@ -1593,13 +1731,14 @@ private fun LandscapeFullscreenCaption(
     val flowing = remember(segment.text) { VideoReadingText.from(segment.text) }
     if (flowing.text.isEmpty()) return
     val density = LocalDensity.current
-    val safe = WindowInsets.safeDrawing.asPaddingValues()
+    val safe = safeDrawingInsets.asPaddingValues()
     val direction = LocalLayoutDirection.current
     val safeHorizontal = maxOf(safe.calculateLeftPadding(direction), safe.calculateRightPadding(direction))
     val pictureHeight = minOf(viewportHeight, viewportWidth / state.aspectRatio)
     val pictureWidth = minOf(viewportWidth, viewportHeight * state.aspectRatio)
     val width = minOf(pictureWidth, (viewportWidth - safeHorizontal * 2).coerceAtLeast(1.dp))
     val bottomBand = (viewportHeight - pictureHeight) / 2
+    val bottomPadding = maxOf(bottomBand, bottomClearance)
     val style = LocalTextStyle.current.merge(fullscreenCaptionStyle(size, viewportHeight < 360.dp)).copy(
         textAlign = TextAlign.Center,
         platformStyle = PlatformTextStyle(includeFontPadding = false),
@@ -1659,7 +1798,7 @@ private fun LandscapeFullscreenCaption(
         return true
     }
     Surface(
-        modifier = modifier.padding(bottom = bottomBand).width(width)
+        modifier = modifier.padding(bottom = bottomPadding).width(width).testTag("landscape-caption-surface")
             .semantics {
                 stateDescription = partLabel
                 customActions = buildList {
