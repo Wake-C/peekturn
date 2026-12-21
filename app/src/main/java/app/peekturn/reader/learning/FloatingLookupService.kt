@@ -590,6 +590,9 @@ class FloatingLookupService : Service() {
                 PeekturnTheme(settings.appTheme) {
                     LearningPopup(context, settings, session, graph.dictionary, speech,
                         onClose = ::closeCard, onCancel = ::closeCard,
+                        onDictionaryFailure = { cause ->
+                            graph.developerLog.recordFailure("dictionary", "floating_lookup", cause)
+                        },
                         externalOverlay = true,
                         modifier = Modifier.heightIn(max = with(LocalDensity.current) { maxHeight.toDp() }),
                         onOpenSettings = {

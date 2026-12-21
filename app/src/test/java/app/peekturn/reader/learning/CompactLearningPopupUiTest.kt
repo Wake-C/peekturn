@@ -544,4 +544,324 @@ class CompactLearningPopupUiTest {
             compose.runOnIdle { session.close(); speech.shutdown() }
         }
     }
+
+    @Test
+    @DefaultSystemFont
+    @Config(sdk = [35], qualifiers = "w390dp-h844dp")
+    fun longWordImmediatelyStaysInlineWithTightHeightInVideoAndReaderModes() {
+        val longLookup = LookupContext(
+            selection = "immediately",
+            before = "Send word ",
+            after = " to every sultanate, every ruler, every throne."
+        )
+        val longAnswer = Explanation(
+            term = "immediately",
+            partOfSpeech = "adverb",
+            ukIpa = "ɪˈmiːdiətli",
+            usIpa = "ɪˈmiːdiətli",
+            meaning = "right away, with no wait",
+            context = "Send word right away to every ruler and throne.",
+            examples = listOf(
+                ExplanationExample("Come here immediately!"),
+                ExplanationExample("She answered the phone immediately.")
+            ),
+            synonyms = "right away, at once, instantly",
+            antonyms = "later, eventually"
+        )
+        val density = context.resources.displayMetrics.density
+        val modes = listOf("video" to true, "reader" to false)
+        val currentMode = mutableStateOf(0)
+        val session = LearningSession(source = ExplanationSource { _, _, _ ->
+            flow {
+                emit(ExplanationEvent.Content(longAnswer.copy(synonyms = "", antonyms = "")))
+                emit(ExplanationEvent.Complete(longAnswer))
+            }
+        })
+        val speech = PronunciationPlayer(context, wordAudio = WordAudioSource { _, _ -> awaitCancellation() })
+        try {
+            compose.setContent {
+                val (_, videoMode) = modes[currentMode.value]
+                PeekturnTheme {
+                    LearningPopup(
+                        context = longLookup,
+                        settings = AppSettings(autoPronounce = false),
+                        session = session,
+                        dictionary = OfflineDictionary(context),
+                        speech = speech,
+                        language = ExplanationLanguage.English,
+                        onClose = {},
+                        onCancel = {},
+                        onAdjust = if (videoMode) null else ({}),
+                        onReplay = if (videoMode) ({}) else null,
+                        placement = LearningPopupPlacement.Bottom
+                    )
+                }
+            }
+
+            modes.forEachIndexed { index, (modeName, videoMode) ->
+                compose.runOnIdle { currentMode.value = index }
+                compose.waitUntil(5_000) { session.state.value.complete }
+                compose.waitForIdle()
+
+                val popupBounds = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot
+                val headerBounds = compose.onNodeWithTag("learning-popup-header").fetchSemanticsNode().boundsInRoot
+                val headwordNode = compose.onNodeWithText("immediately")
+                val explainTab = compose.onNodeWithText(label(R.string.reader_lookup_tab_explain))
+                val dictTab = compose.onNodeWithText(label(R.string.reader_lookup_tab_dictionary))
+
+                headwordNode.assertIsDisplayed()
+                explainTab.assertIsDisplayed()
+                dictTab.assertIsDisplayed()
+
+                val headwordBounds = headwordNode.fetchSemanticsNode().boundsInRoot
+                val explainBounds = explainTab.fetchSemanticsNode().boundsInRoot
+                val dictBounds = dictTab.fetchSemanticsNode().boundsInRoot
+
+                // [Explain | Dictionary] MUST sit inline on the exact same vertical row as "immediately".
+                val headwordLayouts = mutableListOf<TextLayoutResult>()
+                headwordNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(headwordLayouts) }
+                assertFalse(
+                    "[$modeName] 'immediately' must fit without ellipsis at 390dp: ${layoutDiagnostics(headwordLayouts.single(), headwordNode)}",
+                    headwordLayouts.single().isLineEllipsized(0)
+                )
+                assertTrue(
+                    "[$modeName] Header must stay compact (<= 82dp), was ${headerBounds.height / density}dp",
+                    headerBounds.height <= 82f * density + 1f
+                )
+                assertTrue(
+                    "[$modeName] Explain tab must align on Row 1 with headword: word=$headwordBounds, explain=$explainBounds",
+                    abs(explainBounds.center.y - headwordBounds.center.y) <= 8f * density
+                )
+                assertTrue(
+                    "[$modeName] Dictionary tab must align on Row 1 with Explain tab: explain=$explainBounds, dict=$dictBounds",
+                    abs(dictBounds.center.y - explainBounds.center.y) <= 2f * density
+                )
+                assertTrue(
+                    "[$modeName] Explain tab must sit to the right of headword: word=$headwordBounds, explain=$explainBounds",
+                    explainBounds.left >= headwordBounds.right
+                )
+
+                // Full explanation must be immediately visible without scrolling.
+                val inlineContext = "${label(R.string.reader_lookup_section_context)} ${longAnswer.context}"
+                compose.onNodeWithText(longAnswer.meaning).assertIsDisplayed()
+                compose.onNodeWithText(inlineContext).assertIsDisplayed()
+                longAnswer.examples.forEach { compose.onNodeWithText(it.text).assertIsDisplayed() }
+                val synNode = compose.onNodeWithText(
+                    context.getString(R.string.reader_lookup_synonyms, longAnswer.synonyms)
+                ).assertIsDisplayed()
+                val antNode = compose.onNodeWithText(
+                    context.getString(R.string.reader_lookup_antonyms, longAnswer.antonyms)
+                ).assertIsDisplayed()
+                val sourceNode = compose.onNodeWithText(label(R.string.design_source)).assertIsDisplayed()
+                if (videoMode) {
+                    compose.onNodeWithContentDescription(label(R.string.learning_popup_replay_sentence)).assertIsDisplayed()
+                } else {
+                    compose.onNodeWithText(label(R.string.design_adjust)).assertIsDisplayed()
+                }
+
+                // Popup must hug its content tightly with zero huge dead whitespace at the bottom.
+                val lowestFooterBottom = maxOf(
+                    synNode.fetchSemanticsNode().boundsInRoot.bottom,
+                    antNode.fetchSemanticsNode().boundsInRoot.bottom,
+                    sourceNode.fetchSemanticsNode().boundsInRoot.bottom
+                )
+                val deadBottomDp = (popupBounds.bottom - lowestFooterBottom) / density
+                assertTrue(
+                    "[$modeName] Popup must hug content without dead bottom whitespace (was ${deadBottomDp}dp): popup=$popupBounds",
+                    deadBottomDp <= 24f
+                )
+                assertTrue(
+                    "[$modeName] Compact portrait popup height must stay tight (was ${popupBounds.height / density}dp)",
+                    popupBounds.height <= 420f * density
+                )
+
+                // Expanding and collapsing Original sentence must shrink back cleanly with zero leftover whitespace.
+                val initialHeight = popupBounds.height
+                sourceNode.performClick()
+                compose.waitForIdle()
+                val expandedHeight = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot.height
+                assertTrue("[$modeName] Original sentence should expand popup", expandedHeight > initialHeight)
+                sourceNode.performClick()
+                compose.waitForIdle()
+                val collapsedHeight = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot.height
+                assertEquals("[$modeName] Collapsing Original sentence must restore tight height", initialHeight, collapsedHeight, 2f)
+            }
+        } finally {
+            compose.runOnIdle { session.close(); speech.shutdown() }
+        }
+    }
+
+    @Test
+    @DefaultSystemFont
+    @Config(sdk = [35], qualifiers = "w360dp-h780dp")
+    fun narrow360dpPhoneFitsImmediatelyInlineWithoutEllipsisInEnglish() {
+        val longLookup = LookupContext("immediately", before = "Send word ", after = " to every ruler.")
+        val longAnswer = Explanation(
+            term = "immediately",
+            partOfSpeech = "adverb",
+            usIpa = "ɪˈmiːdiətli",
+            meaning = "right away, with no wait",
+            context = "Send word right away to every ruler and throne.",
+            examples = listOf(
+                ExplanationExample("Come here immediately!"),
+                ExplanationExample("She answered the phone immediately.")
+            ),
+            synonyms = "right away, at once, instantly",
+            antonyms = "later, eventually"
+        )
+        val session = LearningSession(source = ExplanationSource { _, _, _ ->
+            flowOf(ExplanationEvent.Complete(longAnswer))
+        })
+        val speech = PronunciationPlayer(context, wordAudio = WordAudioSource { _, _ -> awaitCancellation() })
+        try {
+            compose.setContent {
+                PeekturnTheme {
+                    LearningPopup(
+                        context = longLookup,
+                        settings = AppSettings(autoPronounce = false),
+                        session = session,
+                        dictionary = OfflineDictionary(context),
+                        speech = speech,
+                        language = ExplanationLanguage.English,
+                        onClose = {},
+                        onCancel = {},
+                        onReplay = {},
+                        placement = LearningPopupPlacement.Bottom
+                    )
+                }
+            }
+            compose.waitUntil(5_000) { session.state.value.complete }
+            compose.waitForIdle()
+
+            val density = context.resources.displayMetrics.density
+            val headwordNode = compose.onNodeWithText("immediately").assertIsDisplayed()
+            val headwordLayouts = mutableListOf<TextLayoutResult>()
+            headwordNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(headwordLayouts) }
+            assertFalse(
+                "At 360dp width in English, 'immediately' must not ellipsize: ${layoutDiagnostics(headwordLayouts.single(), headwordNode)}",
+                headwordLayouts.single().isLineEllipsized(0)
+            )
+            val headerBounds = compose.onNodeWithTag("learning-popup-header").fetchSemanticsNode().boundsInRoot
+            assertTrue("Header height <= 82dp on 360dp phone: ${headerBounds.height / density}dp", headerBounds.height <= 82f * density + 1f)
+            val explainBounds = compose.onNodeWithText(label(R.string.reader_lookup_tab_explain)).fetchSemanticsNode().boundsInRoot
+            val wordBounds = headwordNode.fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "Explain tab must stay inline on Row 1 on 360dp phone: word=$wordBounds explain=$explainBounds",
+                abs(explainBounds.center.y - wordBounds.center.y) <= 8f * density
+            )
+        } finally {
+            compose.runOnIdle { session.close(); speech.shutdown() }
+        }
+    }
+
+    @Test
+    @DefaultSystemFont
+    @Config(sdk = [35], qualifiers = "zh-rCN-w360dp-h780dp")
+    fun narrow360dpPhoneFitsImmediatelyInlineWithoutEllipsisInChinese() {
+        val longLookup = LookupContext("immediately", before = "Send word ", after = " to every ruler.")
+        val longAnswer = Explanation(
+            term = "immediately",
+            partOfSpeech = "副词",
+            usIpa = "ɪˈmiːdiətli",
+            meaning = "立刻；马上",
+            context = "此处表示毫不延迟地传信给所有统治者。",
+            examples = listOf(
+                ExplanationExample("Come here immediately!", "马上过来！"),
+                ExplanationExample("She answered the phone immediately.", "她立刻接起了电话。")
+            ),
+            synonyms = "right away, instantly",
+            antonyms = "later, eventually"
+        )
+        val session = LearningSession(source = ExplanationSource { _, _, _ ->
+            flowOf(ExplanationEvent.Complete(longAnswer))
+        })
+        val speech = PronunciationPlayer(context, wordAudio = WordAudioSource { _, _ -> awaitCancellation() })
+        try {
+            compose.setContent {
+                PeekturnTheme {
+                    LearningPopup(
+                        context = longLookup,
+                        settings = AppSettings(autoPronounce = false),
+                        session = session,
+                        dictionary = OfflineDictionary(context),
+                        speech = speech,
+                        language = ExplanationLanguage.Chinese,
+                        onClose = {},
+                        onCancel = {},
+                        onReplay = {},
+                        placement = LearningPopupPlacement.Bottom
+                    )
+                }
+            }
+            compose.waitUntil(5_000) { session.state.value.complete }
+            compose.waitForIdle()
+
+            val density = context.resources.displayMetrics.density
+            val headwordNode = compose.onNodeWithText("immediately").assertIsDisplayed()
+            val headwordLayouts = mutableListOf<TextLayoutResult>()
+            headwordNode.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(headwordLayouts) }
+            assertFalse(
+                "At 360dp width in Chinese, 'immediately' must not ellipsize: ${layoutDiagnostics(headwordLayouts.single(), headwordNode)}",
+                headwordLayouts.single().isLineEllipsized(0)
+            )
+            val headerBounds = compose.onNodeWithTag("learning-popup-header").fetchSemanticsNode().boundsInRoot
+            assertTrue("Header height <= 82dp on 360dp Chinese phone: ${headerBounds.height / density}dp", headerBounds.height <= 82f * density + 1f)
+            val explainBounds = compose.onNodeWithText(label(R.string.reader_lookup_tab_explain)).fetchSemanticsNode().boundsInRoot
+            val wordBounds = headwordNode.fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "Explain tab must stay inline on Row 1 on 360dp Chinese phone: word=$wordBounds explain=$explainBounds",
+                abs(explainBounds.center.y - wordBounds.center.y) <= 8f * density
+            )
+        } finally {
+            compose.runOnIdle { session.close(); speech.shutdown() }
+        }
+    }
+
+    @Test
+    @DefaultSystemFont
+    @Config(sdk = [35], qualifiers = "w844dp-h390dp-land")
+    fun landscapeShortPopupHugsContentInsteadOfStretchingToFixedHeight() {
+        val shortAnswer = Explanation(
+            term = "seer",
+            partOfSpeech = "noun",
+            usIpa = "/sɪr/",
+            meaning = "A person who claims to see future events.",
+            context = "A prophet or visionary.",
+            examples = emptyList(),
+            synonyms = "",
+            antonyms = ""
+        )
+        val session = LearningSession(source = ExplanationSource { _, _, _ ->
+            flowOf(ExplanationEvent.Complete(shortAnswer))
+        })
+        val speech = PronunciationPlayer(context, wordAudio = WordAudioSource { _, _ -> awaitCancellation() })
+        try {
+            compose.setContent {
+                PeekturnTheme {
+                    LearningPopup(
+                        context = LookupContext("seer"),
+                        settings = AppSettings(autoPronounce = false),
+                        session = session,
+                        dictionary = OfflineDictionary(context),
+                        speech = speech,
+                        language = ExplanationLanguage.English,
+                        onClose = {},
+                        onCancel = {},
+                        placement = LearningPopupPlacement.Center
+                    )
+                }
+            }
+            compose.waitUntil(5_000) { session.state.value.complete }
+            compose.waitForIdle()
+
+            val density = context.resources.displayMetrics.density
+            val popupBounds = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot
+            assertTrue(
+                "Short landscape popup must hug content (< 240dp), was ${popupBounds.height / density}dp",
+                popupBounds.height < 240f * density
+            )
+        } finally {
+            compose.runOnIdle { session.close(); speech.shutdown() }
+        }
+    }
 }

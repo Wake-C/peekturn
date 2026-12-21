@@ -279,7 +279,7 @@ internal fun VideoScreen(
                 initialDictionary = (state.phase as? VideoPhase.Failed)?.kind == VideoFailureKind.Network,
                 onReplay = if (state.phase == VideoPhase.Ready) vm::replayLookupCue else null,
                 onDictionaryFailure = vm::recordDictionaryFailure,
-                placement = if (landscape) LearningPopupPlacement.Center else LearningPopupPlacement.Bottom,
+                placement = if (landscape || fullscreen) LearningPopupPlacement.Center else LearningPopupPlacement.Bottom,
                 onOpenSettings = {
                     // Leaving the player closes the lookup and keeps playback paused.
                     context.startActivity(MainActivity.modelSettingsIntent(context).setFlags(0))

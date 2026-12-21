@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -71,7 +73,7 @@ import kotlinx.coroutines.CancellationException
  */
 enum class LearningPopupPlacement { Bottom, Center }
 
-/** Text determines height. Compact rows plus the divider gap keep 48dp speech hit targets apart. */
+/** Text determines height. Compact rows plus the card gap keep 48dp speech hit targets apart. */
 @Composable
 internal fun ExplanationExampleRow(
     example: ExplanationExample,
@@ -82,14 +84,18 @@ internal fun ExplanationExampleRow(
 ) {
     val lines = example.displayLines(language)
     val translated = lines.size > 1
-    val actionSize = if (translated) 48.dp else 44.dp
     var singleLine by remember(example.text, language) { mutableStateOf(false) }
     val centerShortLine = !translated && singleLine
     Row(
         Modifier.fillMaxWidth(),
         verticalAlignment = if (centerShortLine) Alignment.CenterVertically else Alignment.Top
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .then(if (tight) Modifier.padding(vertical = 2.dp) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(if (tight) 1.dp else 2.dp)
+        ) {
             lines.forEachIndexed { index, line ->
                 Text(
                     line,
@@ -99,30 +105,55 @@ internal fun ExplanationExampleRow(
                         if (index == 0) 14.sp else 13.sp
                     },
                     lineHeight = if (tight) {
-                        if (index == 0) 17.5.sp else 16.sp
+                        if (index == 0) 18.sp else 16.sp
                     } else {
                         if (index == 0) 20.sp else 18.sp
                     },
+                    fontWeight = if (tight && index == 0) FontWeight.Medium else FontWeight.Normal,
                     onTextLayout = { if (index == 0) singleLine = it.lineCount == 1 },
                     color = if (index == 0) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        // Keep the icon on the first text line, rather than centering it in a tall translation.
-        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides actionSize) {
-            IconButton(onClick = onSpeech, modifier = Modifier.width(48.dp).height(actionSize)) {
-                Box(
-                    Modifier.fillMaxSize(),
-                    contentAlignment = if (centerShortLine) Alignment.Center else Alignment.TopCenter
-                ) {
-                    Icon(
-                        if (playing) PeekturnIcons.Stop else PeekturnIcons.Speaker,
-                        contentDescription = stringResource(
-                            if (playing) R.string.reader_lookup_stop_pronouncing else R.string.reader_lookup_pronounce
-                        ),
-                        modifier = Modifier.size(20.dp),
-                        tint = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        val speechDescription = stringResource(
+            if (playing) R.string.reader_lookup_stop_pronouncing else R.string.reader_lookup_pronounce
+        )
+        val iconTint = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        if (tight) {
+            // 36dp visual/layout target inside a 44dp+ card with 5dp inter-card gap keeps full
+            // 48dp minimum touch bounds non-overlapping while eliminating vertical bloat.
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onSpeech),
+                contentAlignment = if (centerShortLine) Alignment.Center else Alignment.TopCenter
+            ) {
+                Icon(
+                    if (playing) PeekturnIcons.Stop else PeekturnIcons.Speaker,
+                    contentDescription = speechDescription,
+                    modifier = Modifier
+                        .padding(top = if (centerShortLine) 0.dp else 4.dp)
+                        .size(18.dp),
+                    tint = iconTint
+                )
+            }
+        } else {
+            val actionSize = if (translated) 48.dp else 44.dp
+            // Keep the icon on the first text line, rather than centering it in a tall translation.
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides actionSize) {
+                IconButton(onClick = onSpeech, modifier = Modifier.width(48.dp).height(actionSize)) {
+                    Box(
+                        Modifier.fillMaxSize(),
+                        contentAlignment = if (centerShortLine) Alignment.Center else Alignment.TopCenter
+                    ) {
+                        Icon(
+                            if (playing) PeekturnIcons.Stop else PeekturnIcons.Speaker,
+                            contentDescription = speechDescription,
+                            modifier = Modifier.size(20.dp),
+                            tint = iconTint
+                        )
+                    }
                 }
             }
         }
@@ -142,30 +173,99 @@ internal fun ExplanationRelations(answer: Explanation, complete: Boolean, tight:
     val showSynonyms = answer.synonyms.isNotBlank() || complete
     val showAntonyms = answer.antonyms.isNotBlank() || complete
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(if (tight) 10.dp else 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (tight) 8.dp else 12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         if (showSynonyms) {
-            val full = stringResource(
-                R.string.reader_lookup_synonyms,
-                answer.synonyms.ifBlank { stringResource(R.string.reader_lookup_no_relation) }
-            )
-            Text(
-                styledRelationText(full, colors.onSurface.copy(alpha = 0.80f), colors.onSurfaceVariant),
-                fontSize = if (tight) 12.sp else 13.sp,
-                lineHeight = if (tight) 17.sp else 19.sp
+            RelationText(
+                resId = R.string.reader_lookup_synonyms,
+                value = answer.synonyms,
+                labelColor = colors.onSurface.copy(alpha = 0.80f),
+                valueColor = colors.onSurfaceVariant,
+                tight = tight
             )
         }
         if (showAntonyms) {
-            val full = stringResource(
-                R.string.reader_lookup_antonyms,
-                answer.antonyms.ifBlank { stringResource(R.string.reader_lookup_no_relation) }
+            RelationText(
+                resId = R.string.reader_lookup_antonyms,
+                value = answer.antonyms,
+                labelColor = colors.onSurface.copy(alpha = 0.80f),
+                valueColor = colors.onSurfaceVariant,
+                tight = tight
             )
-            Text(
-                styledRelationText(full, colors.onSurface.copy(alpha = 0.80f), colors.onSurfaceVariant),
-                fontSize = if (tight) 12.sp else 13.sp,
-                lineHeight = if (tight) 17.sp else 19.sp
-            )
+        }
+    }
+}
+
+@Composable
+private fun RelationText(
+    resId: Int,
+    value: String,
+    labelColor: Color,
+    valueColor: Color,
+    tight: Boolean
+) {
+    val full = stringResource(resId, value.ifBlank { stringResource(R.string.reader_lookup_no_relation) })
+    Text(
+        styledRelationText(full, labelColor, valueColor),
+        fontSize = if (tight) 11.5.sp else 13.sp,
+        lineHeight = if (tight) 15.5.sp else 19.sp
+    )
+}
+
+/**
+ * Places compact relation items tightly left-to-right and aligns the trailing action cluster flush
+ * to the right edge of its row when it shares a row, avoiding an unnecessary 3rd stacked row.
+ */
+@Composable
+private fun CompactFooterLayout(
+    hasTrailingActions: Boolean,
+    modifier: Modifier = Modifier,
+    horizontalGap: Dp = 8.dp,
+    verticalGap: Dp = 3.dp,
+    content: @Composable () -> Unit
+) {
+    Layout(content = content, modifier = modifier) { measurables, constraints ->
+        val maxWidth = constraints.maxWidth
+        val hGap = horizontalGap.roundToPx()
+        val vGap = verticalGap.roundToPx()
+        val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(childConstraints) }
+        val rows = mutableListOf<MutableList<Pair<Int, Placeable>>>()
+        var currentRow = mutableListOf<Pair<Int, Placeable>>()
+        var currentWidth = 0
+        placeables.forEachIndexed { index, placeable ->
+            val needed = if (currentRow.isEmpty()) placeable.width else currentWidth + hGap + placeable.width
+            if (currentRow.isNotEmpty() && needed > maxWidth) {
+                rows += currentRow
+                currentRow = mutableListOf(index to placeable)
+                currentWidth = placeable.width
+            } else {
+                currentRow += index to placeable
+                currentWidth = needed
+            }
+        }
+        if (currentRow.isNotEmpty()) rows += currentRow
+        val rowHeights = rows.map { row -> row.maxOf { it.second.height } }
+        val totalHeight = rowHeights.sum() + (rows.size - 1).coerceAtLeast(0) * vGap
+        val trailingIndex = if (hasTrailingActions) placeables.lastIndex else -1
+        layout(maxWidth, totalHeight.coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            var y = 0
+            rows.forEachIndexed { rowIdx, row ->
+                val rowHeight = rowHeights[rowIdx]
+                var x = 0
+                row.forEach { (itemIndex, placeable) ->
+                    val itemY = y + (rowHeight - placeable.height) / 2
+                    val itemX = if (itemIndex == trailingIndex && row.size > 1) {
+                        (maxWidth - placeable.width).coerceAtLeast(x)
+                    } else {
+                        x
+                    }
+                    placeable.placeRelative(itemX, itemY)
+                    x = itemX + placeable.width + hGap
+                }
+                y += rowHeight + vGap
+            }
         }
     }
 }
@@ -318,25 +418,34 @@ fun LearningPopup(
     val loading = if (dictionaryTab) dictionaryLoading else explanation.loading
     val error = if (dictionaryTab) dictionaryError else explanationErrorMessage
     val needsModelSetup = !dictionaryTab && explanationFailure == ExplanationFailureCategory.Configuration
-    val compactEnglish = !dictionaryTab && language == ExplanationLanguage.English
     val compactHeader = externalOverlay || compactVideo
-    val contentInset = 14.dp
+    val contentInset = 12.dp
     val density = LocalDensity.current
+    var tabLockedHeight by remember(context) { mutableStateOf(0.dp) }
+    var lastMeasuredHeight by remember(context) { mutableStateOf(0.dp) }
+    fun switchTab(toDictionary: Boolean) {
+        if (toDictionary != dictionaryTab && tabLockedHeight == 0.dp && lastMeasuredHeight > 0.dp) {
+            tabLockedHeight = lastMeasuredHeight
+        }
+        if (!toDictionary) explanationRequested = true
+        dictionaryTab = toDictionary
+    }
     var dragged by remember { mutableFloatStateOf(0f) }
     val drag = rememberDraggableState { dragged += it }
-    val headerGesture = if (externalOverlay) Modifier else Modifier.draggable(
+    val headerGesture = Modifier.draggable(
         state = drag,
         orientation = Orientation.Vertical,
         onDragStarted = { dragged = 0f },
         onDragStopped = { velocity ->
             val limit = with(density) { 22.dp.toPx() }
             when {
-                dragged < -limit || velocity < -650f -> expanded = true
-                dragged > limit || velocity > 650f -> if (expanded) expanded = false else { speech.stop(); onCancel() }
+                !externalOverlay && (dragged < -limit || velocity < -650f) -> { tabLockedHeight = 0.dp; expanded = true }
+                dragged > limit || velocity > 650f -> if (!externalOverlay && expanded) { tabLockedHeight = 0.dp; expanded = false } else { speech.stop(); onCancel() }
             }
         }
     )
     val popupShape = RoundedCornerShape(if (externalOverlay) 18.dp else 24.dp)
+    val dark = isDarkTheme(settings.appTheme)
     val body: @Composable (Modifier) -> Unit = { frame ->
         Surface(
             modifier = frame
@@ -352,54 +461,75 @@ fun LearningPopup(
                 .liquidGlassSurface(
                     shape = popupShape,
                     strong = true,
-                    elevation = if (externalOverlay) 2.dp else 8.dp
+                    modal = true,
+                    elevation = if (externalOverlay) 4.dp else 12.dp
                 ),
             shape = popupShape,
             color = Color.Transparent,
             contentColor = colors.onSurface
         ) {
             BoxWithConstraints {
-                val inlineHeaderTabs = !externalOverlay && density.fontScale < 1.25f &&
-                    maxWidth >= 340.dp && context.selection.length <= 18 && !context.selection.contains('\n')
+                // Keep [Explain | Dictionary] + Close inline on Row 1 across all standard phone
+                // widths (>= 320dp screen -> >= 300dp card) under normal font scales (< 1.35f).
+                // Wrap to a compact 2nd row only for accessibility font scales or ultra-narrow widths.
+                val cardWidth = maxWidth
+                val inlineHeaderTabs = density.fontScale < 1.35f &&
+                    cardWidth >= 300.dp &&
+                    !context.selection.contains('\n')
                 Column {
-                    Column(Modifier.fillMaxWidth().then(headerGesture)) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .testTag("learning-popup-header")
+                            .then(headerGesture)
+                    ) {
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .padding(
-                                    start = 14.dp,
-                                    end = 2.dp,
-                                    top = 4.dp
+                                    start = contentInset,
+                                    end = if (inlineHeaderTabs) 8.dp else 4.dp,
+                                    top = if (inlineHeaderTabs) 10.dp else 6.dp
                                 ),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(if (inlineHeaderTabs) 4.dp else 4.dp)
                         ) {
                             Row(
                                 Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(if (inlineHeaderTabs) 4.dp else 4.dp)
                             ) {
                                 Text(
                                     context.selection,
                                     Modifier
                                         .weight(1f, fill = false)
-                                        .heightIn(max = if (inlineHeaderTabs) 32.dp else if (centered) 68.dp else 88.dp)
+                                        .heightIn(max = if (inlineHeaderTabs) 28.dp else if (centered) 68.dp else 88.dp)
                                         .then(if (inlineHeaderTabs) Modifier else Modifier.verticalScroll(rememberScrollState())),
                                     fontFamily = serif,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = when {
-                                        inlineHeaderTabs -> 21.sp
-                                        compactHeader -> 23.sp
-                                        else -> 24.sp
+                                        inlineHeaderTabs && cardWidth < 360.dp -> 19.sp
+                                        inlineHeaderTabs -> 20.sp
+                                        compactHeader -> 22.sp
+                                        else -> 23.sp
                                     },
                                     lineHeight = when {
-                                        inlineHeaderTabs -> 25.sp
-                                        compactHeader -> 28.sp
-                                        else -> 29.sp
+                                        inlineHeaderTabs && cardWidth < 360.dp -> 23.sp
+                                        inlineHeaderTabs -> 24.sp
+                                        compactHeader -> 27.sp
+                                        else -> 28.sp
                                     },
                                     maxLines = if (inlineHeaderTabs) 1 else Int.MAX_VALUE,
                                     overflow = if (inlineHeaderTabs) TextOverflow.Ellipsis else TextOverflow.Clip,
                                     color = colors.onSurface
                                 )
-                                SpeakButton(context.selection, speech, playback.text, playback.playing) {
+                                SpeakButton(
+                                    text = context.selection,
+                                    speech = speech,
+                                    playingText = playback.text,
+                                    playing = playback.playing,
+                                    compact = inlineHeaderTabs
+                                ) {
                                     speech.speakSelection(context.selection, settings.accent, settings.sentenceSpeechProvider)
                                 }
                             }
@@ -419,7 +549,7 @@ fun LearningPopup(
                                         modifier = Modifier,
                                         compact = true
                                     ) {
-                                        explanationRequested = true; dictionaryTab = false
+                                        switchTab(false)
                                     }
                                     LookupTab(
                                         label = stringResource(R.string.reader_lookup_tab_dictionary),
@@ -427,25 +557,53 @@ fun LearningPopup(
                                         modifier = Modifier,
                                         compact = true
                                     ) {
-                                        dictionaryTab = true
+                                        switchTab(true)
                                     }
                                 }
                             }
-                            IconButton(onClick = { speech.stop(); onClose() }, modifier = Modifier.size(48.dp)) {
-                                Icon(
-                                    PeekturnIcons.Close,
-                                    stringResource(R.string.reader_lookup_close_description),
-                                    Modifier.size(19.dp),
-                                    tint = colors.onSurfaceVariant
-                                )
+                            if (inlineHeaderTabs) {
+                                Box(
+                                    Modifier
+                                        .size(26.dp)
+                                        .clip(CircleShape)
+                                        .background(glass.glassFillSubtle, CircleShape)
+                                        .border(BorderStroke(0.75.dp, glass.specularBottomRim), CircleShape)
+                                        .clickable(role = Role.Button) { speech.stop(); onClose() },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        PeekturnIcons.Close,
+                                        stringResource(R.string.reader_lookup_close_description),
+                                        Modifier.size(13.dp),
+                                        tint = colors.onSurfaceVariant
+                                    )
+                                }
+                            } else {
+                                IconButton(onClick = { speech.stop(); onClose() }, modifier = Modifier.size(48.dp)) {
+                                    Icon(
+                                        PeekturnIcons.Close,
+                                        stringResource(R.string.reader_lookup_close_description),
+                                        Modifier.size(19.dp),
+                                        tint = colors.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
                         // Keep pronunciation and part of speech anchored on one stable line across both tabs,
                         // including while results stream or when no pronunciation data exists.
                         Text(
                             details,
-                            Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = if (inlineHeaderTabs) 5.dp else 0.dp),
-                            style = MaterialTheme.typography.labelMedium,
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = contentInset,
+                                    end = contentInset,
+                                    top = if (inlineHeaderTabs) 2.dp else 0.dp,
+                                    bottom = if (inlineHeaderTabs) 7.dp else 2.dp
+                                ),
+                            fontSize = 11.5.sp,
+                            lineHeight = 15.sp,
+                            fontWeight = FontWeight.Medium,
                             color = colors.onSurfaceVariant,
                             minLines = 1,
                             maxLines = 1,
@@ -456,23 +614,23 @@ fun LearningPopup(
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 5.dp)
+                                .padding(horizontal = contentInset, vertical = 4.dp)
                                 .background(glass.glassFillSubtle, CircleShape)
                                 .border(BorderStroke(1.dp, glass.specularBottomRim), CircleShape)
-                                .padding(3.dp)
+                                .padding(2.dp)
                                 .selectableGroup(),
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             LookupTab(stringResource(R.string.reader_lookup_tab_explain), !dictionaryTab, Modifier.weight(1f)) {
-                                explanationRequested = true; dictionaryTab = false
+                                switchTab(false)
                             }
                             LookupTab(stringResource(R.string.reader_lookup_tab_dictionary), dictionaryTab, Modifier.weight(1f)) {
-                                dictionaryTab = true
+                                switchTab(true)
                             }
                         }
                     }
-                    HorizontalDivider(color = glass.specularBottomRim.copy(alpha = 0.7f))
+                    HorizontalDivider(color = colors.onSurface.copy(alpha = if (dark) 0.10f else 0.08f))
                     key(context, dictionaryTab) {
                         Column(
                             Modifier
@@ -484,7 +642,7 @@ fun LearningPopup(
                                     horizontal = contentInset,
                                     vertical = 8.dp
                                 ),
-                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             if (needsModelSetup) {
                                 Text(
@@ -493,7 +651,7 @@ fun LearningPopup(
                                     color = colors.onSurfaceVariant
                                 )
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = { dictionaryTab = true }) {
+                                    Button(onClick = { switchTab(true) }) {
                                         Text(stringResource(R.string.reader_lookup_use_offline_dictionary))
                                     }
                                     if (onOpenSettings != null) {
@@ -508,8 +666,8 @@ fun LearningPopup(
                                 Text(
                                     meaning,
                                     color = colors.onSurface,
-                                    fontSize = if (dictionaryTab) 15.sp else 15.5.sp,
-                                    lineHeight = 21.sp,
+                                    fontSize = 15.sp,
+                                    lineHeight = 20.sp,
                                     fontWeight = if (dictionaryTab) FontWeight.Normal else FontWeight.SemiBold
                                 )
                             }
@@ -517,12 +675,12 @@ fun LearningPopup(
                                 val contextShape = RoundedCornerShape(
                                     topStart = 2.dp,
                                     bottomStart = 2.dp,
-                                    topEnd = 8.dp,
-                                    bottomEnd = 8.dp
+                                    topEnd = 9.dp,
+                                    bottomEnd = 9.dp
                                 )
                                 val accentColor = colors.primary
                                 val contextTint = colors.primary.copy(
-                                    alpha = if (isDarkTheme(settings.appTheme)) 0.14f else 0.06f
+                                    alpha = if (dark) 0.14f else 0.06f
                                 )
                                 val contextLabel = stringResource(R.string.reader_lookup_section_context)
                                 Box(
@@ -539,7 +697,7 @@ fun LearningPopup(
                                                 cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
                                             )
                                         }
-                                        .padding(start = 11.dp, end = 9.dp, top = 6.dp, bottom = 6.dp)
+                                        .padding(start = 10.dp, end = 9.dp, top = 5.dp, bottom = 5.dp)
                                 ) {
                                     Text(
                                         buildAnnotatedString {
@@ -556,37 +714,61 @@ fun LearningPopup(
                                 }
                             }
                             if (!dictionaryTab && answer.examples.isNotEmpty()) {
-                                val exampleHairline = colors.onSurface.copy(alpha = 0.07f)
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    answer.examples.forEachIndexed { index, example ->
+                                val exampleCardShape = RoundedCornerShape(10.dp)
+                                val exampleCardFill = if (dark) {
+                                    glass.glassFillSubtle
+                                } else {
+                                    glass.glassFillSubtle.copy(alpha = 0.65f)
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    answer.examples.forEach { example ->
                                         val active = playback.playing && playback.text == example.spokenText
-                                        Box(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+                                        Box(
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .clip(exampleCardShape)
+                                                .background(exampleCardFill, exampleCardShape)
+                                                .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                                        ) {
                                             ExplanationExampleRow(example, language, active, tight = true) {
                                                 if (active) speech.stop()
                                                 else speech.speakExample(example.spokenText, settings.accent, settings.sentenceSpeechProvider)
                                             }
                                         }
-                                        if (index < answer.examples.lastIndex) {
-                                            HorizontalDivider(color = exampleHairline)
-                                        }
                                     }
                                 }
                             }
-                            val hasRelations = !dictionaryTab && (answer.synonyms.isNotBlank() || answer.antonyms.isNotBlank())
+                            val showSynonyms = !dictionaryTab && (answer.synonyms.isNotBlank() || (explanation.complete && answer.antonyms.isNotBlank()))
+                            val showAntonyms = !dictionaryTab && (answer.antonyms.isNotBlank() || (explanation.complete && answer.synonyms.isNotBlank()))
+                            val hasRelations = showSynonyms || showAntonyms
                             val hasSource = !dictionaryTab && (context.before.isNotBlank() || context.after.isNotBlank())
-                            if (hasRelations || hasSource || (!dictionaryTab && onReplay != null)) {
+                            val hasTrailingActions = !dictionaryTab && (hasSource || onReplay != null || (onAdjust != null && hasSource))
+                            if (hasRelations || hasTrailingActions) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     HorizontalDivider(color = colors.onSurface.copy(alpha = 0.08f))
-                                    FlowRow(
-                                        Modifier.fillMaxWidth().padding(top = 2.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                                        itemVerticalAlignment = Alignment.CenterVertically
+                                    CompactFooterLayout(
+                                        hasTrailingActions = hasTrailingActions,
+                                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp)
                                     ) {
-                                        if (hasRelations) {
-                                            ExplanationRelations(answer, explanation.complete, tight = true)
+                                        if (showSynonyms) {
+                                            RelationText(
+                                                resId = R.string.reader_lookup_synonyms,
+                                                value = answer.synonyms,
+                                                labelColor = colors.onSurface.copy(alpha = 0.80f),
+                                                valueColor = colors.onSurfaceVariant,
+                                                tight = true
+                                            )
                                         }
-                                        if (hasSource || onReplay != null || onAdjust != null) {
+                                        if (showAntonyms) {
+                                            RelationText(
+                                                resId = R.string.reader_lookup_antonyms,
+                                                value = answer.antonyms,
+                                                labelColor = colors.onSurface.copy(alpha = 0.80f),
+                                                valueColor = colors.onSurfaceVariant,
+                                                tight = true
+                                            )
+                                        }
+                                        if (hasTrailingActions) {
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -595,34 +777,42 @@ fun LearningPopup(
                                                     Row(
                                                         Modifier
                                                             .clip(RoundedCornerShape(8.dp))
-                                                            .clickable(role = Role.Button) { showOriginal = !showOriginal }
-                                                            .heightIn(min = 32.dp)
-                                                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                                                            .clickable(role = Role.Button) {
+                                                                tabLockedHeight = 0.dp
+                                                                showOriginal = !showOriginal
+                                                            }
+                                                            .heightIn(min = 26.dp)
+                                                            .padding(end = 4.dp, top = 2.dp, bottom = 2.dp),
                                                         verticalAlignment = Alignment.CenterVertically,
                                                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                                                     ) {
                                                         Text(
                                                             stringResource(R.string.design_source),
-                                                            style = MaterialTheme.typography.labelMedium,
+                                                            fontSize = 11.5.sp,
+                                                            lineHeight = 15.sp,
+                                                            fontWeight = FontWeight.SemiBold,
                                                             color = colors.primary
                                                         )
                                                         Icon(
                                                             if (showOriginal) PeekturnIcons.ChevronUp else PeekturnIcons.ChevronDown,
                                                             null,
-                                                            Modifier.size(14.dp),
+                                                            Modifier.size(13.dp),
                                                             tint = colors.primary
                                                         )
                                                     }
                                                 }
                                                 if (onReplay != null) {
-                                                    IconButton(
-                                                        onClick = { speech.stop(); onReplay() },
-                                                        modifier = Modifier.size(36.dp)
+                                                    Box(
+                                                        Modifier
+                                                            .size(26.dp)
+                                                            .clip(CircleShape)
+                                                            .clickable(role = Role.Button) { speech.stop(); onReplay() },
+                                                        contentAlignment = Alignment.Center
                                                     ) {
                                                         Icon(
                                                             PeekturnIcons.Replay,
                                                             stringResource(R.string.learning_popup_replay_sentence),
-                                                            Modifier.size(17.dp),
+                                                            Modifier.size(15.dp),
                                                             tint = colors.primary
                                                         )
                                                     }
@@ -630,14 +820,16 @@ fun LearningPopup(
                                                 if (onAdjust != null && hasSource) {
                                                     Text(
                                                         stringResource(R.string.design_adjust),
-                                                        style = MaterialTheme.typography.labelMedium,
+                                                        fontSize = 11.5.sp,
+                                                        lineHeight = 15.sp,
+                                                        fontWeight = FontWeight.SemiBold,
                                                         color = colors.primary,
                                                         modifier = Modifier
                                                             .clip(RoundedCornerShape(8.dp))
                                                             .clickable(role = Role.Button) { speech.stop(); onAdjust() }
-                                                            .heightIn(min = 32.dp)
+                                                            .heightIn(min = 26.dp)
                                                             .wrapContentHeight(Alignment.CenterVertically)
-                                                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                                                            .padding(horizontal = 4.dp, vertical = 2.dp)
                                                     )
                                                 }
                                             }
@@ -661,8 +853,8 @@ fun LearningPopup(
                                             modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
                                             fontFamily = serif,
                                             fontStyle = FontStyle.Italic,
-                                            fontSize = 14.sp,
-                                            lineHeight = 20.sp,
+                                            fontSize = 13.sp,
+                                            lineHeight = 18.sp,
                                             color = colors.onSurfaceVariant
                                         )
                                     }
@@ -751,23 +943,21 @@ fun LearningPopup(
                         centered -> 640.dp
                         else -> 520.dp
                     }
-                    var lockedMinHeight by remember(context) { mutableStateOf(0.dp) }
                     val maxSheetHeight = when {
                         expanded || showOriginal -> maxHeight * .92f
-                        compactVideo -> maxHeight * .88f
-                        landscape -> maxHeight * .84f
+                        landscape -> maxHeight * .86f
                         centered -> maxHeight * .72f
-                        else -> maxHeight * .68f
+                        else -> maxHeight * .58f
                     }
-                    val sizeModifier = if (landscape) {
-                        Modifier.height(maxSheetHeight)
-                    } else {
-                        Modifier
-                            .heightIn(min = lockedMinHeight.coerceAtMost(maxSheetHeight), max = maxSheetHeight)
-                            .onSizeChanged { measured ->
-                                val measuredDp = with(density) { measured.height.toDp() }
-                                if (measuredDp > lockedMinHeight) lockedMinHeight = measuredDp
-                            }
+                    // Hug natural content tightly by default (zero dead bottom whitespace).
+                    // Only lock height across Explain <-> Dictionary tab switches to keep the tabs anchored.
+                    val lockedTarget = tabLockedHeight.coerceAtMost(maxSheetHeight)
+                    val sizeModifier = when {
+                        tabLockedHeight >= 200.dp && !expanded && !showOriginal -> Modifier.height(lockedTarget)
+                        tabLockedHeight > 0.dp && !expanded && !showOriginal -> Modifier.heightIn(min = lockedTarget, max = maxSheetHeight)
+                        else -> Modifier.wrapContentHeight().heightIn(max = maxSheetHeight)
+                    }.onSizeChanged { measured ->
+                        lastMeasuredHeight = with(density) { measured.height.toDp() }
                     }
                     body(
                         modifier
@@ -820,16 +1010,17 @@ private fun LookupTab(
 ) {
     val colors = MaterialTheme.colorScheme
     val pillModifier = modifier
-        .heightIn(min = if (compact) 30.dp else 44.dp)
+        .heightIn(min = if (compact) 28.dp else 34.dp)
         .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-    val textStyle = if (compact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
-    val hPad = if (compact) 10.dp else 10.dp
-    val vPad = if (compact) 5.dp else 5.dp
+    val fontSize = if (compact) 11.sp else 13.sp
+    val lineHeight = if (compact) 14.sp else 17.sp
+    val hPad = if (compact) 8.dp else 10.dp
+    val vPad = 4.dp
     if (selected) {
         LiquidGlassPill(
             modifier = pillModifier,
             selected = true,
-            elevation = 2.dp
+            elevation = if (compact) 1.dp else 2.dp
         ) {
             Box(
                 Modifier.then(if (compact) Modifier else Modifier.fillMaxWidth()).padding(horizontal = hPad, vertical = vPad),
@@ -838,7 +1029,8 @@ private fun LookupTab(
                 Text(
                     label,
                     modifier = if (compact) Modifier else Modifier.fillMaxWidth(),
-                    style = textStyle,
+                    fontSize = fontSize,
+                    lineHeight = lineHeight,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onPrimary,
                     textAlign = TextAlign.Center,
@@ -859,7 +1051,8 @@ private fun LookupTab(
                 Text(
                     label,
                     modifier = if (compact) Modifier else Modifier.fillMaxWidth(),
-                    style = textStyle,
+                    fontSize = fontSize,
+                    lineHeight = lineHeight,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -888,26 +1081,46 @@ private fun SpeakButton(
     speech: PronunciationPlayer,
     playingText: String,
     playing: Boolean,
+    compact: Boolean = false,
     onSpeak: () -> Unit
 ) {
     val active = playing && playingText == text
     val colors = MaterialTheme.colorScheme
-    IconButton(onClick = { if (active) speech.stop() else onSpeak() }, modifier = Modifier.size(48.dp)) {
+    val description = stringResource(
+        if (active) R.string.reader_lookup_stop_pronouncing else R.string.reader_lookup_pronounce
+    )
+    if (compact) {
         Box(
             Modifier
-                .size(30.dp)
+                .size(26.dp)
                 .clip(CircleShape)
-                .background(if (active) colors.primary else colors.primaryContainer.copy(alpha = 0.72f), CircleShape),
+                .background(if (active) colors.primary else colors.primaryContainer.copy(alpha = 0.72f), CircleShape)
+                .clickable(role = Role.Button) { if (active) speech.stop() else onSpeak() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 if (active) PeekturnIcons.Stop else PeekturnIcons.Speaker,
-                contentDescription = stringResource(
-                    if (active) R.string.reader_lookup_stop_pronouncing else R.string.reader_lookup_pronounce
-                ),
-                modifier = Modifier.size(16.dp),
+                contentDescription = description,
+                modifier = Modifier.size(14.dp),
                 tint = if (active) colors.onPrimary else colors.primary
             )
+        }
+    } else {
+        IconButton(onClick = { if (active) speech.stop() else onSpeak() }, modifier = Modifier.size(48.dp)) {
+            Box(
+                Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(if (active) colors.primary else colors.primaryContainer.copy(alpha = 0.72f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    if (active) PeekturnIcons.Stop else PeekturnIcons.Speaker,
+                    contentDescription = description,
+                    modifier = Modifier.size(16.dp),
+                    tint = if (active) colors.onPrimary else colors.primary
+                )
+            }
         }
     }
 }
