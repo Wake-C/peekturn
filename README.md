@@ -11,12 +11,12 @@
 **[下载 Android APK](https://github.com/Wake-C/peekturn/releases/latest)** · Android 8.0+ · [English](README.en.md)
 
 <p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/peekturn-2.10.0-promo-agy-story.mp4">
-    <img src="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/cover.jpg" width="640" alt="憩页 2.10.0 宣传片封面：展示阅读《先知》、书页内查词、导入 NASA 文章、视频字幕点词以及 Chrome 悬浮查词。点击播放完整视频（45 秒，含配乐与音效）。">
+  <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/peekturn-cat2-promo-story.mp4">
+    <img src="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/cover.jpg" width="640" alt="憩页 2.10.3 宣传片封面：展示全新 Cat 2 图标、阅读《先知》、1:1 紧凑查词弹窗、导入 NASA 文章、视频/读字幕双模式、横屏底部时间轴以及 Chrome 悬浮查词。点击播放完整视频（44 秒，含配乐与音效）。">
   </a>
 </p>
 
-点击封面播放憩页 2.10.0 演示视频。[完整视频（MP4，45 秒，含音频）](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/peekturn-2.10.0-promo-agy-story.mp4) · [12 幕分镜预览](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/contact-sheet.jpg) · [静态封面](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/cover.jpg)
+点击封面播放憩页 2.10.3 演示视频。[完整视频（MP4，44 秒，含音频）](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/peekturn-cat2-promo-story.mp4) · [12 幕分镜预览](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/contact-sheet.jpg) · [静态封面](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/cover.jpg)
 
 ## 一本书，按自己的节奏读
 
@@ -32,7 +32,7 @@
 
 ## 看视频，也能抓住词句
 
-导入公开 YouTube 链接，跟着字幕看，遇到生词就点开，再回听这一句，接着往下看。不需要画面时，可以切换到仅音频模式。下载完成的音频、视频及可用字幕支持离线播放。
+导入公开 YouTube 链接，跟着字幕看，遇到生词就点开，再回听这一句，接着往下看。可在顶栏切换「看视频」与「读字幕」双模式，切到后台自动继续播放音频。下载完成的音频、视频及可用字幕支持离线播放。
 
 ## 查词，跟着你走
 

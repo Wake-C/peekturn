@@ -11,12 +11,12 @@ An Android reading and video app for people who know some English and want to le
 **[Download the Android APK](https://github.com/Wake-C/peekturn/releases/latest)** · Android 8.0+ · [简体中文](README.md)
 
 <p align="center">
-  <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/peekturn-2.10.0-promo-agy-story.mp4">
-    <img src="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/cover.jpg" width="640" alt="Peekturn 2.10.0 promo video cover showing reading The Prophet, in-page word lookup, importing a NASA article, tapping video captions, and floating lookup in Chrome. Click to watch the 45-second video with audio.">
+  <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/peekturn-cat2-promo-story.mp4">
+    <img src="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/cover.jpg" width="640" alt="Peekturn 2.10.3 promo video cover featuring the Cat 2 icon, reading The Prophet, compact 1:1 word lookup, importing a NASA article, Watch and Read video modes, YouTube-style landscape timeline, and floating lookup in Chrome. Click to watch the 44-second video with audio.">
   </a>
 </p>
 
-Click the cover image to watch the Peekturn 2.10.0 demo video. [Full video (MP4, 45 s, with audio)](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/peekturn-2.10.0-promo-agy-story.mp4) · [12-scene contact sheet](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/contact-sheet.jpg) · [Static cover](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@31054dd33aadd617d3a3b19945fa0d4312eab394/v2.10.0/02-agy-story/cover.jpg)
+Click the cover image to watch the Peekturn 2.10.3 demo video. [Full video (MP4, 44 s, with audio)](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/peekturn-cat2-promo-story.mp4) · [12-scene contact sheet](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/contact-sheet.jpg) · [Static cover](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/cover.jpg)
 
 ## A book, at your own pace
 
@@ -32,7 +32,7 @@ Paste an article link or share it from another app. Open the full text in the im
 
 ## Stay with the video, catch the words
 
-Bring a public YouTube link. Follow the captions, tap an unfamiliar word, then replay the sentence and keep watching. Switch to audio only when you do not need the picture. Completed audio and video downloads, with available captions, can play offline.
+Bring a public YouTube link. Follow the captions, tap an unfamiliar word, then replay the sentence and keep watching. Switch between Watch and Read modes in the top bar; audio continues automatically in the background. Completed audio and video downloads, with available captions, can play offline.
 
 ## Take understanding with you
 
@@ -69,7 +69,7 @@ Common Substack, WordPress, Ghost and static blog layouts are supported, includi
 - Cross-app lookup is off by default. It captures the screen only when you release the icon and recognizes text on the device. Screen images and recognized text are not saved in the explanation cache.
 - Video and caption availability depends on the source. Temporary buffering is not an offline download. Save only content you have permission to download. Subtitle grouping does not correct transcription errors.
 
-In the v2.10.0 video: [The Prophet](https://www.gutenberg.org/ebooks/58585) by Kahlil Gibran, [Why Is the Sky Blue?](https://spaceplace.nasa.gov/blue-sky/en/) from NASA Space Place, and NASA's public-domain lunar rover video *Tour of NASA Moon Rover South Pole Landing Site*. In-app bilingual lookup responses are rendered as demo output, and cross-app lookup runs live on-device ML Kit OCR in Chrome.
+In the v2.10.3 video: [The Prophet](https://www.gutenberg.org/ebooks/58585) by Kahlil Gibran, [Why Is the Sky Blue?](https://spaceplace.nasa.gov/blue-sky/en/) from NASA Space Place, and NASA's public-domain lunar rover video *Tour of NASA Moon Rover South Pole Landing Site*. In-app bilingual lookup responses are rendered as demo output, and cross-app lookup runs live on-device ML Kit OCR in Chrome.
 
 ---
 
