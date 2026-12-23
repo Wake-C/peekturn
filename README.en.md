@@ -1,76 +1,99 @@
-<img src="assets/images/icon.png" align="right" width="64" height="64" alt="Peekturn icon">
+<p align="center">
+  <img src="assets/images/icon.png" width="84" height="84" alt="Peekturn">
+</p>
 
-# Peekturn
+<h1 align="center">Peekturn</h1>
 
-### A bigger world, one word closer.
+<p align="center">
+  <strong>Android reader for English EPUBs, web articles, and YouTube captions with in-context lookup and pronunciation</strong>
+</p>
 
-Open the book you have been putting off. Save an article worth a closer read. Watch a video that makes you curious. Peekturn keeps word meanings beside the content, so you can spend less time switching tools and more time understanding.
+<p align="center">
+  <a href="README.md">中文</a> · English · <a href="https://wake-c.github.io/projects/peekturn/">Website</a>
+</p>
 
-An Android reading and video app for people who know some English and want to learn from real content. **Read books, import articles and follow video captions with help in context. Take floating word lookup into other apps, too.**
-
-**[Download the Android APK](https://github.com/Wake-C/peekturn/releases/latest)** · Android 8.0+ · [简体中文](README.md)
+<p align="center">
+  <a href="https://github.com/Wake-C/peekturn/releases/latest"><img src="https://img.shields.io/badge/release-v2.10.3-0066DC?style=flat-square" alt="release v2.10.3"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square" alt="Android 8.0+">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-555555?style=flat-square" alt="Apache-2.0 License"></a>
+</p>
 
 <p align="center">
   <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/peekturn-cat2-promo-story.mp4">
-    <img src="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/cover.jpg" width="640" alt="Peekturn 2.10.3 promo video cover featuring the Cat 2 icon, reading The Prophet, compact 1:1 word lookup, importing a NASA article, Watch and Read video modes, YouTube-style landscape timeline, and floating lookup in Chrome. Click to watch the 44-second video with audio.">
+    <img src="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/cover.jpg" width="600" alt="Peekturn 2.10.3 demo video cover showing the Cat 2 icon, The Prophet reader, compact word lookup, NASA article import, Watch and Read modes, and landscape timeline">
   </a>
 </p>
 
-Click the cover image to watch the Peekturn 2.10.3 demo video. [Full video (MP4, 44 s, with audio)](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/peekturn-cat2-promo-story.mp4) · [12-scene contact sheet](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/contact-sheet.jpg) · [Static cover](https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/cover.jpg)
+<p align="center">
+  <sub>Click the cover to watch the 44-second demo with audio: <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/peekturn-cat2-promo-story.mp4">MP4</a> · <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/contact-sheet.jpg">12-scene sheet</a> · <a href="https://cdn.jsdelivr.net/gh/Wake-C/peekturn-media@91e0ecdd3cd6061f68372af72b52c8ba0aa5f5e6/v2.10.3/04-cat2-story/cover.jpg">Cover</a></sub>
+</p>
 
-## A book, at your own pace
+## Features
 
-Import an EPUB or open the included *The Prophet* by Kahlil Gibran. Choose your font, text size, spacing and theme. Your reading position is saved. Start narration from the current sentence, change the speed or keep listening with the screen locked.
+- **EPUB reading**: Includes *The Prophet*, imports local EPUBs, saves position, offers 7 themes
+- **Tap-to-explain**: Tap any word in books, articles, or captions for context meaning, examples, pronunciation
+- **Web article import**: Paste or share a link to read the article with book typography
+- **YouTube captions**: Import videos or playlists, switch Watch and Read modes, background audio continues automatically
+- **Floating lookup**: Drag the floating icon onto words in other apps for on-device OCR lookup
+- **Offline and narration**: Built-in offline dictionary, sentence-level narration, and offline playback for saved media
 
-## Understand the sentence without leaving the page
+<p align="center">
+  <img src="docs/screenshots/en-library.jpg" width="240" alt="Peekturn English Library screen">
+  <img src="docs/screenshots/en-video-lookup.jpg" width="240" alt="Peekturn English portrait video lookup popup (exploration)">
+  <img src="docs/screenshots/en-video-dark.jpg" width="240" alt="Peekturn English Focus Dark video lookup popup (exploration)">
+</p>
 
-Select a word or phrase to see meanings, context, examples and pronunciation beside the book. Close the explanation and continue the passage. The offline dictionary needs no setup. AI context explanations use your own configured provider and can be wrong.
+<p align="center">
+  <img src="docs/screenshots/en-video-landscape.jpg" width="728" alt="Peekturn landscape fullscreen video player with bottom timeline and two-line captions">
+</p>
 
-## Give a good article a place on your shelf
+## Quick Start
 
-Paste an article link or share it from another app. Open the full text in the import browser, then import it into the reader. Use the same typography, word explanations and narration as your books, and return to where you left off.
-
-## Stay with the video, catch the words
-
-Bring a public YouTube link. Follow the captions, tap an unfamiliar word, then replay the sentence and keep watching. Switch between Watch and Read modes in the top bar; audio continues automatically in the background. Completed audio and video downloads, with available captions, can play offline.
-
-## Take understanding with you
-
-Reading in another app? **Drag Peekturn's floating lookup onto an English word.** It captures the screen when you release, recognizes the word on your phone, and opens the explanation over the page you were reading. No copying a sentence into another app.
-
-Use the offline dictionary straight away, or connect your own AI service for context explanations. Screen-sharing permission is required; protected screens and apps that hide overlays may not work.
-
-## Open something worth reading
-
-1. **Install and open Peekturn.** Start with the included *The Prophet* by Kahlil Gibran, or import your own EPUB or article.
-2. **Try a passage you want to understand.** Select an unfamiliar word to look it up, or start narration from the current sentence. For video, paste a YouTube video or playlist link in Video, or share it from another app. Each playlist has one entry in Video. Tap Episodes in the player to switch. Open the playlist again to return to your last episode.
-3. **Add AI when you want context explanations.** Enter your own model service, model name and API key in Settings. Your provider may charge for requests, and explanations can be wrong.
+1. Download and install the APK from [GitHub Releases](https://github.com/Wake-C/peekturn/releases/latest) (Android 8.0 or later).
+2. Open the included *The Prophet* by Kahlil Gibran, or import an EPUB, web article, or public YouTube video/playlist link. Each playlist occupies one row in Video; tap Episodes in the player to switch, and reopening returns to your last episode.
+3. Add your own endpoint, model name, and API key in Settings when you want AI context explanations. Providers may charge per request and responses can be inaccurate; the offline dictionary works without setup.
 
 <details>
-<summary>Look up words in other apps</summary>
+<summary><strong>Cross-app floating lookup</strong></summary>
 
-Enable floating lookup in Settings or add Lookup to Android Quick Settings. Drag the floating icon onto an English word in another app for an explanation or offline dictionary entry. When the icon is docked at the edge, tap once to expand it before dragging.
+Enable floating lookup in Settings or add Lookup to Android Quick Settings. Drag the floating icon onto an English word in another app and release. Peekturn captures the screen, runs on-device OCR, and displays the lookup over the page. When the icon is docked at the edge, tap once to expand before dragging.
 
-Overlay permission is required. Android also asks you to confirm screen sharing each time you start it. Stop from Quick Settings, the icon's Stop control or the notification. Protected screens may be unreadable.
+Overlay permission is required, and Android prompts for screen-sharing confirmation each time you start. Stop from Quick Settings, the icon's Stop control, or the notification. Protected screens or apps that block overlays may not be readable.
 
 </details>
 
 <details>
-<summary>Import web articles</summary>
+<summary><strong>Web article import</strong></summary>
 
-Common Substack, WordPress, Ghost and static blog layouts are supported, including custom domains. X, Anthropic, OpenAI and other pages use the general article extractor. If you see only a paid preview, sign in or open the full article you have access to inside the import browser before importing.
+Common Substack, WordPress, Ghost, and static blog layouts are supported, including custom domains. X, Anthropic, OpenAI, and other sites use the general article extractor. If a page shows only a paid preview, sign in or open the full article you can access inside the import browser before importing.
 
 </details>
 
-## Your content and privacy
+<details>
+<summary><strong>Data and privacy</strong></summary>
 
 - Books, captions, reading and viewing positions, and learning statistics stay on your device. API keys are encrypted on the device.
-- AI explanations send the selected text and a short surrounding context to your configured service. Online pronunciation and narration send text to the relevant speech service.
-- Cross-app lookup is off by default. It captures the screen only when you release the icon and recognizes text on the device. Screen images and recognized text are not saved in the explanation cache.
-- Video and caption availability depends on the source. Temporary buffering is not an offline download. Save only content you have permission to download. Subtitle grouping does not correct transcription errors.
+- AI explanations send the selected text and a short surrounding context to your configured provider. Online pronunciation and narration send text to the selected speech service.
+- Cross-app lookup is off by default. It captures the screen only when you release the icon and runs OCR on the device; screenshots and recognized text are not saved to the explanation cache.
+- Video and caption availability depends on the source. Temporary buffering is not an offline download; save only content you have permission to download. Subtitle grouping does not correct source transcription errors.
 
-In the v2.10.3 video: [The Prophet](https://www.gutenberg.org/ebooks/58585) by Kahlil Gibran, [Why Is the Sky Blue?](https://spaceplace.nasa.gov/blue-sky/en/) from NASA Space Place, and NASA's public-domain lunar rover video *Tour of NASA Moon Rover South Pole Landing Site*. In-app bilingual lookup responses are rendered as demo output, and cross-app lookup runs live on-device ML Kit OCR in Chrome.
+</details>
 
----
+<details>
+<summary><strong>Build from source</strong></summary>
 
-[Third-party notices](THIRD_PARTY_NOTICES.md) · [Source license](LICENSE) · [Development and delivery](agent-doc/essential/DELIVERY.md)
+Requirements: JDK 17 and Android SDK 35 (`minSdk 26`, `targetSdk 35`).
+
+```sh
+./gradlew :app:assembleDebug
+```
+
+See [agent-doc/essential/DELIVERY.md](agent-doc/essential/DELIVERY.md) for local signed packaging and targeted test commands.
+
+</details>
+
+## Credits and License
+
+Demo video content: [The Prophet](https://www.gutenberg.org/ebooks/58585) by Kahlil Gibran, [Why Is the Sky Blue?](https://spaceplace.nasa.gov/blue-sky/en/) from NASA Space Place, and NASA's public-domain video *Tour of NASA Moon Rover South Pole Landing Site*. In-app lookup explanations in the demo come from a local mock endpoint; Chrome floating lookup runs live on-device ML Kit OCR.
+
+[Apache-2.0](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Development and delivery](agent-doc/essential/DELIVERY.md)
