@@ -134,7 +134,7 @@ Floating navigation chrome over scrollable text must never create double-text bl
   - Meaning line (`15.5 sp` semibold on Explain, `15 sp` regular on Dictionary).
   - Borderless left-accented (`2.5 dp` primary bar + subtle primary tint) inline **Context** strip.
   - **2 bilingual examples** separated by whisper hairlines (`onSurface` `7%` alpha), each with an independent `48 dp` wide (`44–48 dp` high) speaker button aligned to the first line.
-  - Clean editorial inline **Synonyms / Antonyms** (`FlowRow`, no boxed chips), paired with inline `Original sentence ⌄`, optional sentence `Replay`, and `Adjust` controls.
+  - Clean editorial inline **Synonyms / Antonyms** (`FlowRow`, no boxed chips), paired with optional sentence `Replay`. The footer row and its divider are omitted when neither relations nor `Replay` is present.
 - **Tab-switch height floor**: `lockedMinHeight` records the highest measured height for the active selection so vertical tab coordinates stay locked across `Explain ↔ Dictionary` switches. At `2x` accessibility font scale, tabs stack full-width and body content scrolls cleanly (`CompactLearningPopupUiTest`, `CompactLearningPopupGeometryTest`, `ExplanationRelationsUiTest`).
 
 ### Immersive EPUB Reader & Typography Sheet

@@ -319,30 +319,23 @@ class CompactLearningPopupUiTest {
         }
     }
 
-    @Test fun bookSelectionKeepsAdjustAndOneDismissAction() {
+    @Test fun bookSelectionOmitsSourceAndAdjustAndKeepsOneDismissAction() {
         val session = LearningSession(source = ExplanationSource { _, _, _ -> flowOf(ExplanationEvent.Complete(answer)) })
         val speech = PronunciationPlayer(context)
-        var adjusted = 0
         try {
             compose.setContent {
                 ShortLandscape {
                     LearningPopup(lookup, AppSettings(), session, OfflineDictionary(context), speech,
-                        onClose = {}, onCancel = {}, onAdjust = { adjusted++ })
+                        onClose = {}, onCancel = {}, onAdjust = {})
                 }
             }
             compose.waitUntil(5_000) { session.state.value.complete }
-            val quote = compose.onNodeWithText("She will refuse the offer.")
-            val source = compose.onNodeWithText(label(R.string.design_source))
-            quote.assertDoesNotExist()
-            source.performScrollTo().performClick()
-            quote.performScrollTo().assertIsDisplayed()
-            source.performScrollTo().performClick()
-            quote.assertDoesNotExist()
-            compose.onNodeWithText(label(R.string.design_adjust)).performScrollTo().assertIsDisplayed().performClick()
+            compose.onNodeWithText(label(R.string.design_source)).assertDoesNotExist()
+            compose.onNodeWithText(label(R.string.design_adjust)).assertDoesNotExist()
+            compose.onNodeWithText("She will refuse the offer.").assertDoesNotExist()
             compose.onNodeWithContentDescription(label(R.string.reader_lookup_close_description)).assertIsDisplayed()
             compose.onNodeWithContentDescription(label(R.string.learning_popup_replay_sentence)).assertDoesNotExist()
             compose.onNodeWithText("Close").assertDoesNotExist()
-            compose.runOnIdle { assertEquals(1, adjusted) }
         } finally {
             compose.runOnIdle { session.close(); speech.shutdown() }
         }
@@ -450,15 +443,16 @@ class CompactLearningPopupUiTest {
             val popupBounds = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot
             assertTrue("Portrait half-sheet stays compact: $popupBounds", popupBounds.height <= 891f * density * 0.58f)
 
-            // Full explanation (meaning, context, both bilingual examples, relations, and original-sentence toggle)
-            // must be immediately visible on open WITHOUT scrolling.
+            // Full explanation (meaning, context, both bilingual examples, and relations)
+            // must be immediately visible on open WITHOUT scrolling, with no source/adjust controls.
             compose.onNodeWithText(compactAnswer.meaning).assertIsDisplayed()
             compose.onNodeWithText(compactAnswer.context, substring = true).assertIsDisplayed()
             bilingualExamples.forEach { example ->
                 compose.onNodeWithText(example.text).assertIsDisplayed()
                 compose.onNodeWithText(example.translation).assertIsDisplayed()
             }
-            compose.onNodeWithText(label(R.string.design_source)).assertIsDisplayed()
+            compose.onNodeWithText(label(R.string.design_source)).assertDoesNotExist()
+            compose.onNodeWithText(label(R.string.design_adjust)).assertDoesNotExist()
 
             // Two independent example speaker controls with non-overlapping >= 48dp touch targets.
             val examplePronounceMatcher = hasContentDescription(label(R.string.reader_lookup_pronounce)) and
@@ -652,18 +646,18 @@ class CompactLearningPopupUiTest {
                 val antNode = compose.onNodeWithText(
                     context.getString(R.string.reader_lookup_antonyms, longAnswer.antonyms)
                 ).assertIsDisplayed()
-                val sourceNode = compose.onNodeWithText(label(R.string.design_source)).assertIsDisplayed()
+                compose.onNodeWithText(label(R.string.design_source)).assertDoesNotExist()
+                compose.onNodeWithText(label(R.string.design_adjust)).assertDoesNotExist()
                 if (videoMode) {
                     compose.onNodeWithContentDescription(label(R.string.learning_popup_replay_sentence)).assertIsDisplayed()
                 } else {
-                    compose.onNodeWithText(label(R.string.design_adjust)).assertIsDisplayed()
+                    compose.onNodeWithContentDescription(label(R.string.learning_popup_replay_sentence)).assertDoesNotExist()
                 }
 
                 // Popup must hug its content tightly with zero huge dead whitespace at the bottom.
                 val lowestFooterBottom = maxOf(
                     synNode.fetchSemanticsNode().boundsInRoot.bottom,
-                    antNode.fetchSemanticsNode().boundsInRoot.bottom,
-                    sourceNode.fetchSemanticsNode().boundsInRoot.bottom
+                    antNode.fetchSemanticsNode().boundsInRoot.bottom
                 )
                 val deadBottomDp = (popupBounds.bottom - lowestFooterBottom) / density
                 assertTrue(
@@ -674,17 +668,6 @@ class CompactLearningPopupUiTest {
                     "[$modeName] Compact portrait popup height must stay tight (was ${popupBounds.height / density}dp)",
                     popupBounds.height <= 420f * density
                 )
-
-                // Expanding and collapsing Original sentence must shrink back cleanly with zero leftover whitespace.
-                val initialHeight = popupBounds.height
-                sourceNode.performClick()
-                compose.waitForIdle()
-                val expandedHeight = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot.height
-                assertTrue("[$modeName] Original sentence should expand popup", expandedHeight > initialHeight)
-                sourceNode.performClick()
-                compose.waitForIdle()
-                val collapsedHeight = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot.height
-                assertEquals("[$modeName] Collapsing Original sentence must restore tight height", initialHeight, collapsedHeight, 2f)
             }
         } finally {
             compose.runOnIdle { session.close(); speech.shutdown() }
@@ -859,6 +842,63 @@ class CompactLearningPopupUiTest {
             assertTrue(
                 "Short landscape popup must hug content (< 240dp), was ${popupBounds.height / density}dp",
                 popupBounds.height < 240f * density
+            )
+            compose.onNodeWithText(label(R.string.design_source)).assertDoesNotExist()
+            compose.onNodeWithText(label(R.string.design_adjust)).assertDoesNotExist()
+        } finally {
+            compose.runOnIdle { session.close(); speech.shutdown() }
+        }
+    }
+
+    @Test
+    @DefaultSystemFont
+    @Config(sdk = [35], qualifiers = "w390dp-h844dp")
+    fun explanationWithoutRelationsOrReplayOmitsFooterRowAndDivider() {
+        val noRelationsAnswer = Explanation(
+            term = "seer",
+            partOfSpeech = "noun",
+            usIpa = "/sɪr/",
+            meaning = "A person who sees the future.",
+            context = "A prophet or visionary.",
+            examples = emptyList(),
+            synonyms = "",
+            antonyms = ""
+        )
+        val session = LearningSession(source = ExplanationSource { _, _, _ ->
+            flowOf(ExplanationEvent.Complete(noRelationsAnswer))
+        })
+        val speech = PronunciationPlayer(context, wordAudio = WordAudioSource { _, _ -> awaitCancellation() })
+        try {
+            compose.setContent {
+                PeekturnTheme {
+                    LearningPopup(
+                        context = LookupContext("seer", before = "The old ", after = " warned the king."),
+                        settings = AppSettings(autoPronounce = false),
+                        session = session,
+                        dictionary = OfflineDictionary(context),
+                        speech = speech,
+                        language = ExplanationLanguage.English,
+                        onClose = {},
+                        onCancel = {},
+                        onAdjust = {},
+                        onReplay = null,
+                        placement = LearningPopupPlacement.Bottom
+                    )
+                }
+            }
+            compose.waitUntil(5_000) { session.state.value.complete }
+            compose.waitForIdle()
+
+            compose.onNodeWithText(label(R.string.design_source)).assertDoesNotExist()
+            compose.onNodeWithText(label(R.string.design_adjust)).assertDoesNotExist()
+            val density = context.resources.displayMetrics.density
+            val popupBounds = compose.onNodeWithTag("learning-popup").fetchSemanticsNode().boundsInRoot
+            val contextBounds = compose.onNodeWithText(noRelationsAnswer.context, substring = true)
+                .fetchSemanticsNode().boundsInRoot
+            val bottomPaddingDp = (popupBounds.bottom - contextBounds.bottom) / density
+            assertTrue(
+                "Without relations or replay, footer row and divider must be omitted (bottom gap=${bottomPaddingDp}dp)",
+                bottomPaddingDp <= 20f
             )
         } finally {
             compose.runOnIdle { session.close(); speech.shutdown() }

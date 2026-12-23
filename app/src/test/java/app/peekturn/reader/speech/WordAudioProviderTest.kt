@@ -23,6 +23,13 @@ class WordAudioProviderTest {
     /** Bytes that look like an MPEG frame, so the client treats them as audio rather than as a bad answer. */
     private val audio = byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x90.toByte(), 0x00) + ByteArray(60)
 
+    /** Minimal RIFF/WAVE payload matching the PCM WAV files Youdao serves for several UK words. */
+    private val waveBytes = byteArrayOf(
+        'R'.code.toByte(), 'I'.code.toByte(), 'F'.code.toByte(), 'F'.code.toByte(),
+        0x24, 0x00, 0x00, 0x00,
+        'W'.code.toByte(), 'A'.code.toByte(), 'V'.code.toByte(), 'E'.code.toByte()
+    ) + ByteArray(32)
+
     /** The body the provider really returns when it cannot voice a lookup. */
     private val failureBody =
         """{"timestamp":1792149333868,"status":500,"error":"Internal Server Error","msg":"returned null audio","path":"/dictvoice"}"""
@@ -74,6 +81,25 @@ class WordAudioProviderTest {
         assertFalse(mpegAudio("<html>error</html>".toByteArray()))
         assertFalse(mpegAudio(ByteArray(0)))
         assertFalse(mpegAudio(byteArrayOf(0xFF.toByte())))
+    }
+
+    @Test fun dictionaryAudioAcceptsRealMpegAndWavePayloadsOnly() {
+        assertTrue(dictionaryAudio(audio))
+        assertTrue(dictionaryAudio(waveBytes))
+        assertTrue(waveAudio(waveBytes))
+        assertFalse(mpegAudio(waveBytes))
+        assertFalse(waveAudio(waveBytes.copyOf(waveBytes.size - 1)))
+        assertFalse(waveAudio("RIFF\u0004\u0000\u0000\u0000WEBP".toByteArray()))
+        assertFalse(dictionaryAudio(failureBody.toByteArray()))
+        assertFalse(dictionaryAudio("<html>error</html>".toByteArray()))
+    }
+
+    @Test fun lookupAcceptsWaveAudioReturnedWithAudioMpegContentType() = runBlocking {
+        serve(waveBytes, "audio/mpeg")
+        val clip = client().lookup("immediately", "UK")
+        assertNotNull("Youdao UK WAV recordings must not be dropped", clip)
+        assertTrue(clip!!.audio.contentEquals(waveBytes))
+        assertEquals(AudioCredit("Youdao Dictionary", "https://dict.youdao.com"), clip.credit)
     }
 
     @Test fun lookupAsksForExactlyTheEncodedWordAndItsAccent() = runBlocking {

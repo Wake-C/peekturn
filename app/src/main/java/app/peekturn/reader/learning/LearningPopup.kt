@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -408,7 +407,6 @@ fun LearningPopup(
     val centered = placement == LearningPopupPlacement.Center || landscape
     val compactVideo = landscape && placement == LearningPopupPlacement.Center
     var expanded by rememberSaveable(context.selection, context.sectionKey) { mutableStateOf(initiallyExpanded) }
-    var showOriginal by rememberSaveable(context) { mutableStateOf(false) }
     val serif = rememberReaderFontFamily("source-serif-4")
     val colors = MaterialTheme.colorScheme
     val glass = LocalLiquidGlass.current
@@ -741,8 +739,7 @@ fun LearningPopup(
                             val showSynonyms = !dictionaryTab && (answer.synonyms.isNotBlank() || (explanation.complete && answer.antonyms.isNotBlank()))
                             val showAntonyms = !dictionaryTab && (answer.antonyms.isNotBlank() || (explanation.complete && answer.synonyms.isNotBlank()))
                             val hasRelations = showSynonyms || showAntonyms
-                            val hasSource = !dictionaryTab && (context.before.isNotBlank() || context.after.isNotBlank())
-                            val hasTrailingActions = !dictionaryTab && (hasSource || onReplay != null || (onAdjust != null && hasSource))
+                            val hasTrailingActions = !dictionaryTab && onReplay != null
                             if (hasRelations || hasTrailingActions) {
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     HorizontalDivider(color = colors.onSurface.copy(alpha = 0.08f))
@@ -769,94 +766,21 @@ fun LearningPopup(
                                             )
                                         }
                                         if (hasTrailingActions) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            Box(
+                                                Modifier
+                                                    .size(26.dp)
+                                                    .clip(CircleShape)
+                                                    .clickable(role = Role.Button) { speech.stop(); onReplay?.invoke() },
+                                                contentAlignment = Alignment.Center
                                             ) {
-                                                if (hasSource) {
-                                                    Row(
-                                                        Modifier
-                                                            .clip(RoundedCornerShape(8.dp))
-                                                            .clickable(role = Role.Button) {
-                                                                tabLockedHeight = 0.dp
-                                                                showOriginal = !showOriginal
-                                                            }
-                                                            .heightIn(min = 26.dp)
-                                                            .padding(end = 4.dp, top = 2.dp, bottom = 2.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                                    ) {
-                                                        Text(
-                                                            stringResource(R.string.design_source),
-                                                            fontSize = 11.5.sp,
-                                                            lineHeight = 15.sp,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            color = colors.primary
-                                                        )
-                                                        Icon(
-                                                            if (showOriginal) PeekturnIcons.ChevronUp else PeekturnIcons.ChevronDown,
-                                                            null,
-                                                            Modifier.size(13.dp),
-                                                            tint = colors.primary
-                                                        )
-                                                    }
-                                                }
-                                                if (onReplay != null) {
-                                                    Box(
-                                                        Modifier
-                                                            .size(26.dp)
-                                                            .clip(CircleShape)
-                                                            .clickable(role = Role.Button) { speech.stop(); onReplay() },
-                                                        contentAlignment = Alignment.Center
-                                                    ) {
-                                                        Icon(
-                                                            PeekturnIcons.Replay,
-                                                            stringResource(R.string.learning_popup_replay_sentence),
-                                                            Modifier.size(15.dp),
-                                                            tint = colors.primary
-                                                        )
-                                                    }
-                                                }
-                                                if (onAdjust != null && hasSource) {
-                                                    Text(
-                                                        stringResource(R.string.design_adjust),
-                                                        fontSize = 11.5.sp,
-                                                        lineHeight = 15.sp,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        color = colors.primary,
-                                                        modifier = Modifier
-                                                            .clip(RoundedCornerShape(8.dp))
-                                                            .clickable(role = Role.Button) { speech.stop(); onAdjust() }
-                                                            .heightIn(min = 26.dp)
-                                                            .wrapContentHeight(Alignment.CenterVertically)
-                                                            .padding(horizontal = 4.dp, vertical = 2.dp)
-                                                    )
-                                                }
+                                                Icon(
+                                                    PeekturnIcons.Replay,
+                                                    stringResource(R.string.learning_popup_replay_sentence),
+                                                    Modifier.size(15.dp),
+                                                    tint = colors.primary
+                                                )
                                             }
                                         }
-                                    }
-                                    if (hasSource && showOriginal) {
-                                        val before = remember(context) { adjacentWords(context.before, before = true) }
-                                        val after = remember(context) { adjacentWords(context.after, before = false) }
-                                        val quote = buildAnnotatedString {
-                                            if (before.isNotEmpty()) { append(before); append(" ") }
-                                            val start = length
-                                            append(context.selection)
-                                            addStyle(SpanStyle(color = colors.primary, fontWeight = FontWeight.SemiBold), start, length)
-                                            if (after.isNotEmpty()) {
-                                                if (after.first() !in ".,!?;:") append(" ")
-                                                append(after)
-                                            }
-                                        }
-                                        Text(
-                                            quote,
-                                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
-                                            fontFamily = serif,
-                                            fontStyle = FontStyle.Italic,
-                                            fontSize = 13.sp,
-                                            lineHeight = 18.sp,
-                                            color = colors.onSurfaceVariant
-                                        )
                                     }
                                 }
                             }
@@ -896,11 +820,6 @@ fun LearningPopup(
                                 }
                             }
                             LookupSpeechFailure(playback, speech::dismissFailure)
-                            if (onAdjust != null && (dictionaryTab || !hasSource)) {
-                                TextButton(onClick = { speech.stop(); onAdjust() }) {
-                                    Text(stringResource(R.string.design_adjust))
-                                }
-                            }
                         }
                     }
                 }
@@ -944,7 +863,7 @@ fun LearningPopup(
                         else -> 520.dp
                     }
                     val maxSheetHeight = when {
-                        expanded || showOriginal -> maxHeight * .92f
+                        expanded -> maxHeight * .92f
                         landscape -> maxHeight * .86f
                         centered -> maxHeight * .72f
                         else -> maxHeight * .58f
@@ -953,8 +872,8 @@ fun LearningPopup(
                     // Only lock height across Explain <-> Dictionary tab switches to keep the tabs anchored.
                     val lockedTarget = tabLockedHeight.coerceAtMost(maxSheetHeight)
                     val sizeModifier = when {
-                        tabLockedHeight >= 200.dp && !expanded && !showOriginal -> Modifier.height(lockedTarget)
-                        tabLockedHeight > 0.dp && !expanded && !showOriginal -> Modifier.heightIn(min = lockedTarget, max = maxSheetHeight)
+                        tabLockedHeight >= 200.dp && !expanded -> Modifier.height(lockedTarget)
+                        tabLockedHeight > 0.dp && !expanded -> Modifier.heightIn(min = lockedTarget, max = maxSheetHeight)
                         else -> Modifier.wrapContentHeight().heightIn(max = maxSheetHeight)
                     }.onSizeChanged { measured ->
                         lastMeasuredHeight = with(density) { measured.height.toDp() }
@@ -969,16 +888,6 @@ fun LearningPopup(
             }
         }
     }
-}
-
-/** Use only adjacent words supplied by the caller, with no inferred or generated source text. */
-private fun adjacentWords(text: String, before: Boolean): String {
-    val cleaned = text.trim().replace(Regex("\\s+"), " ")
-    if (cleaned.isEmpty()) return ""
-    val words = cleaned.split(' ')
-    if (words.size <= 24) return cleaned
-    return if (before) "…" + words.takeLast(24).joinToString(" ")
-    else words.take(24).joinToString(" ") + "…"
 }
 
 /**

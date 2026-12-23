@@ -91,6 +91,29 @@ internal fun mpegAudio(bytes: ByteArray): Boolean = bytes.size >= 3 && (
     )
 
 /**
+ * Accepts real audio bytes returned by the dictionary endpoint: MPEG (ID3 tag or frame sync) or
+ * RIFF/WAVE. Youdao's `/dictvoice` serves uncompressed PCM WAV under `Content-Type: audio/mpeg` for
+ * several UK words (for example `immediately`, `government`, `knowledge` and `understand`), so
+ * accepting MPEG alone would drop genuine recordings and fall back to speech synthesis.
+ */
+internal fun dictionaryAudio(bytes: ByteArray): Boolean = mpegAudio(bytes) || waveAudio(bytes)
+
+/** Minimal RIFF/WAVE header check whose declared chunk length fits within the received bytes. */
+internal fun waveAudio(bytes: ByteArray): Boolean {
+    if (bytes.size < 12) return false
+    val isRiff = bytes[0] == 'R'.code.toByte() && bytes[1] == 'I'.code.toByte() &&
+        bytes[2] == 'F'.code.toByte() && bytes[3] == 'F'.code.toByte()
+    val isWave = bytes[8] == 'W'.code.toByte() && bytes[9] == 'A'.code.toByte() &&
+        bytes[10] == 'V'.code.toByte() && bytes[11] == 'E'.code.toByte()
+    if (!isRiff || !isWave) return false
+    val declaredSize = (bytes[4].toLong() and 0xFFL) or
+        ((bytes[5].toLong() and 0xFFL) shl 8) or
+        ((bytes[6].toLong() and 0xFFL) shl 16) or
+        ((bytes[7].toLong() and 0xFFL) shl 24)
+    return declaredSize >= 4L && 8L + declaredSize <= bytes.size.toLong()
+}
+
+/**
  * Single-word audio from the public Youdao Dictionary voice endpoint: one bounded, key-free request
  * per word, cancelled with its coroutine. Unavailable, oversized, malformed or unexpected answers all
  * mean "no audio", so the next route — the speech services, then installed device speech — speaks.
@@ -116,7 +139,7 @@ class YoudaoWordAudioClient(
             .header("Accept", "audio/mpeg")
             .header("User-Agent", USER_AGENT)
             .build()
-        val audio = fetchAudio(http, request) { response -> response.boundedBytes(MAX_AUDIO_BYTES)?.takeIf(::mpegAudio) }
+        val audio = fetchAudio(http, request) { response -> response.boundedBytes(MAX_AUDIO_BYTES)?.takeIf(::dictionaryAudio) }
             ?: return@withContext null
         AudioClip(audio, WORD_AUDIO_CREDIT)
     }
