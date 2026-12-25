@@ -69,4 +69,13 @@
     <string name="settings_narration_cache_calculating">正在计算…</string>
     <string name="settings_narration_cache_clear">清除句子音频</string>
     <string name="settings_narration_cache_cleared">句子音频已清除。</string>
+    <string name="settings_advanced">高级</string>
+    <string name="settings_custom_prompt">自定义系统提示词</string>
+    <string name="settings_custom_prompt_default">默认</string>
+    <string name="settings_custom_prompt_custom">已自定义</string>
+    <string name="settings_custom_prompt_custom_langs">已自定义（%1$s）</string>
+    <string name="settings_custom_prompt_en">英文解释</string>
+    <string name="settings_custom_prompt_zh">中文解释</string>
+    <string name="settings_custom_prompt_restore_default">恢复默认</string>
+    <string name="settings_custom_prompt_save">保存</string>
 </resources>

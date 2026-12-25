@@ -71,8 +71,9 @@ class ExplanationCacheTest {
         context: LookupContext = this.context,
         profileId: String = "profile-a",
         config: ModelConfig = this.config,
-        language: ExplanationLanguage = ExplanationLanguage.English
-    ) = ExplanationRequest.of(context, profileId, config, language)
+        language: ExplanationLanguage = ExplanationLanguage.English,
+        customPrompt: String = ""
+    ) = ExplanationRequest.of(context, profileId, config, language, customPrompt)
 
     @Test fun completeAnswerSurvivesANewCacheAndKeepsItsCompletionTime() = runTest {
         val first = cache()
@@ -293,6 +294,47 @@ class ExplanationCacheTest {
         assertFalse(stored.contains("Private Source Title"))
         assertFalse(stored.contains("Private Section Title"))
         assertFalse(stored.contains("sk-secret"))
+    }
+
+    @Test fun customPromptChangesCacheKeyDeterministicallyAndBypassesOldEntries() = runTest {
+        val secretPromptA = "PRIVATE_CUSTOM_PROMPT_ALPHA"
+        val secretPromptB = "PRIVATE_CUSTOM_PROMPT_BETA"
+        val defaultReq = request(customPrompt = "")
+        val blankReq = request(customPrompt = "   \n ")
+        val customAReq = request(customPrompt = secretPromptA)
+        val customATrimmedReq = request(customPrompt = "  $secretPromptA  ")
+        val customBReq = request(customPrompt = secretPromptB)
+
+        assertEquals(defaultReq.cacheKey, blankReq.cacheKey)
+        assertEquals(defaultReq.promptKey, blankReq.promptKey)
+        assertEquals(customAReq.cacheKey, customATrimmedReq.cacheKey)
+        assertEquals(customAReq.promptKey, customATrimmedReq.promptKey)
+        assertEquals(
+            3,
+            setOf(defaultReq.cacheKey, customAReq.cacheKey, customBReq.cacheKey).size
+        )
+        assertTrue(customAReq.promptKey.startsWith("${explanationPromptGeneration(ExplanationLanguage.English)}:custom:"))
+        assertFalse(customAReq.promptKey.contains(secretPromptA))
+
+        val cache = cache()
+        val defaultAnswer = answer.copy(meaning = "Default answer.")
+        val customAAnswer = answer.copy(meaning = "Custom A answer.")
+        val customBAnswer = answer.copy(meaning = "Custom B answer.")
+
+        assertNotNull(cache.put(defaultReq, defaultAnswer, cache.epoch()))
+        assertNull(cache.get(customAReq, cache.epoch()))
+
+        assertNotNull(cache.put(customAReq, customAAnswer, cache.epoch()))
+        assertNull(cache.get(customBReq, cache.epoch()))
+        assertEquals(customAAnswer, cache.get(customAReq, cache.epoch())?.answer)
+        assertEquals(defaultAnswer, cache.get(defaultReq, cache.epoch())?.answer)
+
+        assertNotNull(cache.put(customBReq, customBAnswer, cache.epoch()))
+        assertEquals(customBAnswer, cache.get(customBReq, cache.epoch())?.answer)
+
+        val storedText = directory.listFiles()!!.filter { it.name.endsWith(".json") }.joinToString("\n") { it.readText() }
+        assertFalse(storedText.contains(secretPromptA))
+        assertFalse(storedText.contains(secretPromptB))
     }
 
     @Test fun invalidOrIncompleteAnswersAreNeverWritten() = runTest {

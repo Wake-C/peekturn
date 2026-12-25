@@ -445,6 +445,37 @@ class PeekturnStoreTest {
         assertNotNull(PeekturnStore(context, TestVault()).error.value)
     }
 
+    @Test fun customExplanationPromptsDefaultEmptyPersistAcrossRestartAndTrimWhitespace() = runBlocking {
+        assertEquals("", store.settings.value.customExplanationPromptEn)
+        assertEquals("", store.settings.value.customExplanationPromptZh)
+
+        store.updateSettings {
+            it.copy(
+                customExplanationPromptEn = "  Custom EN prompt  ",
+                customExplanationPromptZh = "  自定义中文提示词  "
+            )
+        }
+        val restarted = PeekturnStore(context, TestVault()).settings.value
+        assertEquals("Custom EN prompt", restarted.customExplanationPromptEn)
+        assertEquals("自定义中文提示词", restarted.customExplanationPromptZh)
+
+        store.updateSettings {
+            it.copy(
+                customExplanationPromptEn = "   \n  ",
+                customExplanationPromptZh = ""
+            )
+        }
+        val reset = PeekturnStore(context, TestVault()).settings.value
+        assertEquals("", reset.customExplanationPromptEn)
+        assertEquals("", reset.customExplanationPromptZh)
+
+        val prefs = context.getSharedPreferences("peekturn", Context.MODE_PRIVATE)
+        prefs.edit().putString("settings", """{"customExplanationPromptEn":42,"customExplanationPromptZh":true}""").commit()
+        val repaired = PeekturnStore(context, TestVault()).settings.value
+        assertEquals("", repaired.customExplanationPromptEn)
+        assertEquals("", repaired.customExplanationPromptZh)
+    }
+
     private class TestVault : CredentialVault {
         override fun encrypt(value: String) = "protected:$value"
         override fun decrypt(value: String): String {

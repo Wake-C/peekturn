@@ -475,6 +475,8 @@ class PeekturnStore internal constructor(private val context: Context, private v
             accent = if (settings.accent == "UK") "UK" else "US",
             appTheme = if (settings.appTheme in SUPPORTED_APP_THEMES) settings.appTheme else DEFAULT_APP_THEME,
             uiLanguage = when (settings.uiLanguage) { "en", "zh" -> settings.uiLanguage; else -> "system" },
+            customExplanationPromptEn = settings.customExplanationPromptEn.trim(),
+            customExplanationPromptZh = settings.customExplanationPromptZh.trim(),
             // Readium accepts letter spacing in em from 0 to 1; anything else is repaired rather
             // than failing the whole typography preference.
             reading = settings.reading.copy(

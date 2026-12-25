@@ -59,11 +59,20 @@ class LearningSessionTest {
             val config: ModelConfig,
             val context: LookupContext,
             val language: ExplanationLanguage,
+            val customPrompt: String = "",
             val events: Channel<ExplanationEvent> = Channel(Channel.UNLIMITED)
         )
         val calls = mutableListOf<Call>()
-        override fun explain(config: ModelConfig, context: LookupContext, language: ExplanationLanguage): Flow<ExplanationEvent> = flow {
-            val call = Call(config, context, language).also(calls::add)
+        override fun explain(config: ModelConfig, context: LookupContext, language: ExplanationLanguage): Flow<ExplanationEvent> =
+            explain(config, context, language, "")
+
+        override fun explain(
+            config: ModelConfig,
+            context: LookupContext,
+            language: ExplanationLanguage,
+            customPrompt: String
+        ): Flow<ExplanationEvent> = flow {
+            val call = Call(config, context, language, customPrompt).also(calls::add)
             for (event in call.events) emit(event)
         }
     }
@@ -417,6 +426,31 @@ class LearningSessionTest {
         now = completedAt + EXPLANATION_CACHE_TTL_MILLIS
         session.open(context, "first", config); runCurrent()
         assertEquals("expired exactly at fifteen days, even while active", 2, source.calls.size)
+        session.close()
+    }
+
+    @Test fun changingCustomPromptForwardsItAndBypassesCachedAnswer() = runTest {
+        val source = ControlledSource()
+        val cache = persistentCache()
+        val session = LearningSession(source, StandardTestDispatcher(testScheduler), cache = cache, now = { now })
+
+        session.open(context, "first", config, ExplanationLanguage.English, customPrompt = "")
+        runCurrent()
+        assertEquals("", source.calls.last().customPrompt)
+        source.calls.last().events.send(ExplanationEvent.Complete(completeAnswer))
+        advanceUntilIdle()
+
+        session.open(context, "first", config, ExplanationLanguage.English, customPrompt = "Custom prompt A")
+        runCurrent()
+        assertEquals(2, source.calls.size)
+        assertEquals("Custom prompt A", source.calls.last().customPrompt)
+        source.calls.last().events.send(ExplanationEvent.Complete(completeAnswer.copy(meaning = "From custom A")))
+        advanceUntilIdle()
+
+        session.open(context, "first", config, ExplanationLanguage.English, customPrompt = "Custom prompt B")
+        runCurrent()
+        assertEquals(3, source.calls.size)
+        assertEquals("Custom prompt B", source.calls.last().customPrompt)
         session.close()
     }
 }

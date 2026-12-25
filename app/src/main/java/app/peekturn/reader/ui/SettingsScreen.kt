@@ -3,7 +3,10 @@ package app.peekturn.reader.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.provider.Settings
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -36,6 +39,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.peekturn.reader.R
+import app.peekturn.reader.learning.ExplanationLanguage
+import app.peekturn.reader.learning.defaultExplanationPrompt
 import app.peekturn.reader.model.AppSettings
 import app.peekturn.reader.model.LlmProfile
 import app.peekturn.reader.model.ModelConfig
@@ -76,6 +81,8 @@ fun SettingsScreen(
     var explanationCacheOpen by rememberSaveable { mutableStateOf(false) }
     var narrationCacheOpen by rememberSaveable { mutableStateOf(false) }
     var developerLogsOpen by rememberSaveable { mutableStateOf(false) }
+    var advancedOpen by rememberSaveable { mutableStateOf(false) }
+    var customPromptOpen by rememberSaveable { mutableStateOf(false) }
     val unnamedProfile = stringResource(R.string.settings_unnamed_profile)
     val glass = LocalLiquidGlass.current
     val dividerColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
@@ -211,6 +218,16 @@ fun SettingsScreen(
                 icon = PeekturnIcons.Diagnostics
             ) { developerLogsOpen = true }
         }
+        Spacer(Modifier.height(12.dp))
+        SettingsGroup {
+            AdvancedSection(
+                expanded = advancedOpen,
+                hasCustomEn = settings.customExplanationPromptEn.isNotBlank(),
+                hasCustomZh = settings.customExplanationPromptZh.isNotBlank(),
+                onToggle = { advancedOpen = !advancedOpen },
+                onOpenCustomPrompt = { customPromptOpen = true }
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             stringResource(R.string.settings_reading_location),
@@ -288,6 +305,30 @@ fun SettingsScreen(
             onDismiss = { developerLogsOpen = false }
         )
     }
+    if (customPromptOpen) {
+        CustomSystemPromptDialog(
+            initialEn = settings.customExplanationPromptEn,
+            initialZh = settings.customExplanationPromptZh,
+            onSave = { en, zh ->
+                onSave { latest ->
+                    latest.copy(
+                        customExplanationPromptEn = en,
+                        customExplanationPromptZh = zh
+                    )
+                }
+                customPromptOpen = false
+            },
+            onRestoreDefault = { language ->
+                onSave { latest ->
+                    when (language) {
+                        ExplanationLanguage.English -> latest.copy(customExplanationPromptEn = "")
+                        ExplanationLanguage.Chinese -> latest.copy(customExplanationPromptZh = "")
+                    }
+                }
+            },
+            onDismiss = { customPromptOpen = false }
+        )
+    }
     editingProfile?.let { profile ->
         ModelConfigurationDialog(
             initial = profile.config,
@@ -319,6 +360,219 @@ fun SettingsScreen(
                 TextButton(onClick = { deletingProfile = null }) { Text(stringResource(R.string.settings_cancel)) }
             }
         )
+    }
+}
+
+@Composable
+private fun AdvancedSection(
+    expanded: Boolean,
+    hasCustomEn: Boolean,
+    hasCustomZh: Boolean,
+    onToggle: () -> Unit,
+    onOpenCustomPrompt: () -> Unit
+) {
+    val customStatus = when {
+        hasCustomEn && hasCustomZh -> stringResource(R.string.settings_custom_prompt_custom_langs, "EN, ZH")
+        hasCustomEn -> stringResource(R.string.settings_custom_prompt_custom_langs, "EN")
+        hasCustomZh -> stringResource(R.string.settings_custom_prompt_custom_langs, "ZH")
+        else -> stringResource(R.string.settings_custom_prompt_default)
+    }
+    Column(Modifier.fillMaxWidth().animateContentSize()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onToggle)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LiquidGlassIconBadge(icon = PeekturnIcons.Sliders)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.settings_advanced), style = MaterialTheme.typography.titleMedium)
+                if (!expanded) {
+                    Text(
+                        stringResource(R.string.settings_custom_prompt),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(Modifier.width(10.dp))
+            Icon(
+                if (expanded) PeekturnIcons.ChevronUp else PeekturnIcons.ChevronDown,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+            )
+        }
+        if (expanded) {
+            HorizontalDivider(
+                Modifier.padding(horizontal = 14.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(LocalLiquidGlass.current.glassFillSubtle)
+                    .clickable(role = Role.Button, onClick = onOpenCustomPrompt)
+                    .heightIn(min = 60.dp)
+                    .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.settings_custom_prompt),
+                    Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Spacer(Modifier.width(10.dp))
+                SettingsStatusPill(
+                    active = hasCustomEn || hasCustomZh,
+                    label = customStatus
+                )
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    PeekturnIcons.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CustomSystemPromptDialog(
+    initialEn: String,
+    initialZh: String,
+    onSave: (en: String, zh: String) -> Unit,
+    onRestoreDefault: (ExplanationLanguage) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val defaultEn = remember { defaultExplanationPrompt(ExplanationLanguage.English) }
+    val defaultZh = remember { defaultExplanationPrompt(ExplanationLanguage.Chinese) }
+    var selectedLanguage by rememberSaveable { mutableStateOf(ExplanationLanguage.English) }
+    var enDraft by rememberSaveable(initialEn) { mutableStateOf(initialEn.ifBlank { defaultEn }) }
+    var zhDraft by rememberSaveable(initialZh) { mutableStateOf(initialZh.ifBlank { defaultZh }) }
+
+    val activeDefault = if (selectedLanguage == ExplanationLanguage.English) defaultEn else defaultZh
+    val activeDraft = if (selectedLanguage == ExplanationLanguage.English) enDraft else zhDraft
+    val activeSaved = if (selectedLanguage == ExplanationLanguage.English) initialEn else initialZh
+    val isActiveCustom = activeDraft.trim().let { it.isNotEmpty() && it != activeDefault.trim() }
+    val canRestore = activeSaved.isNotBlank() || isActiveCustom
+
+    fun normalize(draft: String, fallback: String): String {
+        val trimmed = draft.trim()
+        return if (trimmed.isEmpty() || trimmed == fallback.trim()) "" else trimmed
+    }
+
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        LiquidGlassCard(
+            modifier = Modifier
+                .padding(16.dp)
+                .widthIn(max = 640.dp)
+                .fillMaxWidth()
+                .imePadding()
+                .fillMaxHeight(0.86f),
+            shape = RoundedCornerShape(24.dp),
+            modal = true,
+            elevation = 8.dp
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.settings_custom_prompt),
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    SettingsStatusPill(
+                        active = isActiveCustom,
+                        label = stringResource(
+                            if (isActiveCustom) R.string.settings_custom_prompt_custom
+                            else R.string.settings_custom_prompt_default
+                        )
+                    )
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    listOf(
+                        ExplanationLanguage.English to R.string.settings_custom_prompt_en,
+                        ExplanationLanguage.Chinese to R.string.settings_custom_prompt_zh
+                    ).forEach { (language, labelRes) ->
+                        FilterChip(
+                            selected = selectedLanguage == language,
+                            onClick = { selectedLanguage = language },
+                            label = { Text(stringResource(labelRes), maxLines = 1) },
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = activeDraft,
+                    onValueChange = { updated ->
+                        if (selectedLanguage == ExplanationLanguage.English) enDraft = updated
+                        else zhDraft = updated
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    textStyle = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                FlowRow(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    TextButton(
+                        onClick = {
+                            if (selectedLanguage == ExplanationLanguage.English) enDraft = defaultEn
+                            else zhDraft = defaultZh
+                            onRestoreDefault(selectedLanguage)
+                        },
+                        enabled = canRestore,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.settings_custom_prompt_restore_default))
+                    }
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.settings_cancel))
+                    }
+                    Button(
+                        onClick = {
+                            onSave(
+                                normalize(enDraft, defaultEn),
+                                normalize(zhDraft, defaultZh)
+                            )
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.settings_custom_prompt_save))
+                    }
+                }
+            }
+        }
     }
 }
 

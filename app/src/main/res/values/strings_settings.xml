@@ -70,4 +70,13 @@
     <string name="settings_narration_cache_calculating">Calculating…</string>
     <string name="settings_narration_cache_clear">Clear sentence audio</string>
     <string name="settings_narration_cache_cleared">Sentence audio cleared.</string>
+    <string name="settings_advanced">Advanced</string>
+    <string name="settings_custom_prompt">Custom System Prompt</string>
+    <string name="settings_custom_prompt_default">Default</string>
+    <string name="settings_custom_prompt_custom">Custom</string>
+    <string name="settings_custom_prompt_custom_langs">Custom (%1$s)</string>
+    <string name="settings_custom_prompt_en">English</string>
+    <string name="settings_custom_prompt_zh">Chinese</string>
+    <string name="settings_custom_prompt_restore_default">Restore default</string>
+    <string name="settings_custom_prompt_save">Save</string>
 </resources>

@@ -97,7 +97,10 @@ data class AppSettings(
     /** Compatibility default for videos without an explicit per-video playback mode. */
     val videoAudioOnly: Boolean = false,
     val fullscreenCaptionSize: FullscreenCaptionSize = FullscreenCaptionSize.MEDIUM,
-    val fullscreenCaptionLength: FullscreenCaptionLength = FullscreenCaptionLength.STANDARD
+    val fullscreenCaptionLength: FullscreenCaptionLength = FullscreenCaptionLength.STANDARD,
+    /** Optional user-authored system prompt overrides; blank uses the built-in default. */
+    val customExplanationPromptEn: String = "",
+    val customExplanationPromptZh: String = ""
 ) {
     val model: ModelConfig
         get() = profiles.firstOrNull { it.id == activeProfileId }?.config ?: ModelConfig()

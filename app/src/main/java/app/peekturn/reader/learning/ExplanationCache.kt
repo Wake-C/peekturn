@@ -13,7 +13,6 @@ import java.io.FileOutputStream
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -54,8 +53,10 @@ internal class ExplanationRequest(
     val endpoint: String,
     val model: String,
     val temperature: Double,
-    val language: ExplanationLanguage
+    val language: ExplanationLanguage,
+    val customPrompt: String = ""
 ) {
+    val promptKey: String = explanationPromptKey(language, customPrompt)
     val cacheKey: String = explanationCacheKey(this)
 
     /** Without a stable occurrence locator, empty context could smear one answer across words. */
@@ -70,14 +71,16 @@ internal class ExplanationRequest(
             context: LookupContext,
             profileId: String,
             config: ModelConfig,
-            language: ExplanationLanguage
+            language: ExplanationLanguage,
+            customPrompt: String = ""
         ) = ExplanationRequest(
             context = context,
             profileId = profileId,
             endpoint = config.endpoint.trim(),
             model = config.model.trim(),
             temperature = config.temperature,
-            language = language
+            language = language,
+            customPrompt = customPrompt.trim()
         )
     }
 }
@@ -147,7 +150,7 @@ internal class ExplanationCache(
         if (expectedEpoch != generation.get()) return@withContext null
         val validated = answer.validated(request.language) ?: return@withContext null
         val completedAt = now()
-        val bytes = encode(request.language, validated, completedAt).toByteArray(Charsets.UTF_8)
+        val bytes = encode(request.language, request.promptKey, validated, completedAt).toByteArray(Charsets.UTF_8)
         if (bytes.isEmpty() || bytes.size.toLong() > EXPLANATION_CACHE_MAX_ENTRY_BYTES || bytes.size.toLong() > maxBytes) {
             return@withContext null
         }
@@ -243,7 +246,7 @@ internal class ExplanationCache(
         }
     }
 
-    private fun encode(language: ExplanationLanguage, answer: Explanation, completedAt: Long): String {
+    private fun encode(language: ExplanationLanguage, promptKey: String, answer: Explanation, completedAt: Long): String {
         val examples = JsonArray().apply {
             answer.examples.forEach { example ->
                 add(JsonObject().apply {
@@ -265,7 +268,7 @@ internal class ExplanationCache(
         }
         return JsonObject().apply {
             addProperty("format", EXPLANATION_CACHE_FORMAT)
-            addProperty("prompt", explanationPromptGeneration(language))
+            addProperty("prompt", promptKey)
             addProperty("completedAt", completedAt)
             addProperty("language", language.name)
             add("answer", value)
@@ -278,7 +281,7 @@ internal class ExplanationCache(
             ?: return null
         if (root.keySet() != recordKeys) return null
         if (root.string("format") != EXPLANATION_CACHE_FORMAT) return null
-        if (root.string("prompt") != explanationPromptGeneration(request.language)) return null
+        if (root.string("prompt") != request.promptKey) return null
         val completedAt = root.long("completedAt") ?: return null
         val current = now()
         // A future completion cannot be trusted: it would otherwise stay valid after a clock rollback.
@@ -347,7 +350,7 @@ private fun explanationCacheKey(request: ExplanationRequest): String {
     }
     field("peekturn-explanation")
     field(EXPLANATION_CACHE_FORMAT)
-    field(explanationPromptGeneration(request.language))
+    field(request.promptKey)
     field(context.sourceId)
     field(context.sectionKey)
     field(context.selection)
@@ -360,14 +363,5 @@ private fun explanationCacheKey(request: ExplanationRequest): String {
     field(request.endpoint)
     field(request.model)
     field(request.temperature.toString())
-    val digest = MessageDigest.getInstance("SHA-256").digest(material.toString().toByteArray(Charsets.UTF_8))
-    return buildString(digest.size * 2) {
-        for (byte in digest) {
-            val value = byte.toInt() and 0xFF
-            append(HEX[value ushr 4])
-            append(HEX[value and 0x0F])
-        }
-    }
+    return sha256Hex(material.toString())
 }
-
-private const val HEX = "0123456789abcdef"

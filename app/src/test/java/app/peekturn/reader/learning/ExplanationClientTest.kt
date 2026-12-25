@@ -49,9 +49,18 @@ class ExplanationClientTest {
         assertEquals("json_object", json.getAsJsonObject("response_format")["type"].asString)
         val system = json.getAsJsonArray("messages")[0].asJsonObject["content"].asString
         assertTrue(system.startsWith("Write a small English dictionary card."))
+        assertTrue(
+            system.contains(
+                "context: For an abbreviation, acronym or initialism (including shorthand like i18n, a11y or k8s), " +
+                    "write the full English term with the short form in brackets, then the rest of the meaning, " +
+                    "as in “the Content Delivery Network (CDN) serves the images”; use the exact words behind the letters, " +
+                    "not a synonym, and the expansion this sentence means (PR is Pull Request in code, Public Relations in press). " +
+                    "Give only the meaning at the click."
+            )
+        )
         assertTrue(system.contains("Give exactly two complete, short English examples."))
         assertTrue(system.contains("up to three natural English alternatives"))
-        assertEquals("explanation-prompt-v5", explanationPromptGeneration(ExplanationLanguage.English))
+        assertEquals("explanation-prompt-v6", explanationPromptGeneration(ExplanationLanguage.English))
         val context = JsonParser.parseString(json.getAsJsonArray("messages")[1].asJsonObject["content"].asString).asJsonObject
         assertEquals("before11", context["before"].asString.substringBefore(' '))
     }
@@ -65,9 +74,17 @@ class ExplanationClientTest {
         val messages = json.getAsJsonArray("messages")
         val system = messages[0].asJsonObject["content"].asString
         assertTrue(system.startsWith("你给学英语的人写简短的英汉查词卡。"))
+        assertTrue(
+            system.contains(
+                "context 遇到缩写或首字母缩写（包括 i18n、a11y、k8s 这类写法）时，先写英文全称并在括号里带上缩写，" +
+                    "再接解释，例如“内容分发网络（Content Delivery Network，CDN）负责分发这些图片”，" +
+                    "要用字母对应的原词而不是同义词，并按这句的意思选全称（PR 在代码里是 Pull Request，在新闻里是 Public Relations）；" +
+                    "普通词照原样解释。只解释点击处在原句里的具体意思"
+            )
+        )
         assertTrue(system.contains("examples 恰好两条。"))
         assertTrue(system.contains("各给最多三个"))
-        assertEquals("explanation-prompt-v4", explanationPromptGeneration(ExplanationLanguage.Chinese))
+        assertEquals("explanation-prompt-v5", explanationPromptGeneration(ExplanationLanguage.Chinese))
         val user = messages[1].asJsonObject["content"].asString
         val passage = JsonParser.parseString(user).asJsonObject
         assertEquals(lookup.selection, passage["selection"].asString)
@@ -262,6 +279,39 @@ class ExplanationClientTest {
             assertTrue("$value must fail before transport", events.single() is ExplanationEvent.Failure)
         }
         assertEquals(0, server.requestCount)
+    }
+
+    @Test fun customPromptOverridesDefaultWhenNonBlankAndBlankFallsBackToSp7() = runBlocking {
+        val customEn = "Custom English system prompt for tests."
+        val customZh = "自定义中文系统提示词。"
+
+        server.enqueue(stream(chunk(payload) + chunk(finish = "stop") + "data: [DONE]\n\n"))
+        ExplanationClient().explain(config(), LookupContext("hello"), ExplanationLanguage.English, customEn).toList()
+        val enCustomSystem = JsonParser.parseString(server.takeRequest().body.readUtf8())
+            .asJsonObject.getAsJsonArray("messages")[0].asJsonObject["content"].asString
+        assertTrue(enCustomSystem.startsWith(customEn))
+        assertFalse(enCustomSystem.contains("Write a small English dictionary card."))
+
+        server.enqueue(stream(chunk(bilingualPayload) + chunk(finish = "stop") + "data: [DONE]\n\n"))
+        ExplanationClient().explain(config(), LookupContext("bank"), ExplanationLanguage.Chinese, customZh).toList()
+        val zhCustomSystem = JsonParser.parseString(server.takeRequest().body.readUtf8())
+            .asJsonObject.getAsJsonArray("messages")[0].asJsonObject["content"].asString
+        assertTrue(zhCustomSystem.startsWith(customZh))
+        assertFalse(zhCustomSystem.contains("你给学英语的人写简短的英汉查词卡。"))
+
+        server.enqueue(stream(chunk(payload) + chunk(finish = "stop") + "data: [DONE]\n\n"))
+        ExplanationClient().explain(config(), LookupContext("hello"), ExplanationLanguage.English, "   \n  ").toList()
+        val enFallbackSystem = JsonParser.parseString(server.takeRequest().body.readUtf8())
+            .asJsonObject.getAsJsonArray("messages")[0].asJsonObject["content"].asString
+        assertTrue(enFallbackSystem.startsWith("Write a small English dictionary card."))
+        assertTrue(enFallbackSystem.contains("Content Delivery Network (CDN)"))
+
+        server.enqueue(stream(chunk(bilingualPayload) + chunk(finish = "stop") + "data: [DONE]\n\n"))
+        ExplanationClient().explain(config(), LookupContext("bank"), ExplanationLanguage.Chinese, "").toList()
+        val zhFallbackSystem = JsonParser.parseString(server.takeRequest().body.readUtf8())
+            .asJsonObject.getAsJsonArray("messages")[0].asJsonObject["content"].asString
+        assertTrue(zhFallbackSystem.startsWith("你给学英语的人写简短的英汉查词卡。"))
+        assertTrue(zhFallbackSystem.contains("Content Delivery Network，CDN"))
     }
 
     @Test fun malformedEnvelopeNeverLeaksJsonOrReasoningInAnError() = runBlocking {

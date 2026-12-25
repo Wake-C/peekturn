@@ -54,10 +54,11 @@ class LearningSession internal constructor(
         context: LookupContext,
         profileId: String,
         config: ModelConfig,
-        language: ExplanationLanguage = ExplanationLanguage.English
+        language: ExplanationLanguage = ExplanationLanguage.English,
+        customPrompt: String = ""
     ) {
         if (closed) return
-        val key = ExplanationRequest.of(context, profileId, config, language)
+        val key = ExplanationRequest.of(context, profileId, config, language, customPrompt)
         // A clear or an expired memory entry must not be masked by the active-key short circuit.
         if (active == key && (cache == null || cache.epoch() == seenEpoch)) {
             val memory = completed[key] ?: return
@@ -72,9 +73,10 @@ class LearningSession internal constructor(
         context: LookupContext,
         profileId: String,
         config: ModelConfig,
-        language: ExplanationLanguage = ExplanationLanguage.English
+        language: ExplanationLanguage = ExplanationLanguage.English,
+        customPrompt: String = ""
     ) {
-        if (!closed) start(ExplanationRequest.of(context, profileId, config, language), config, bypassCache = true)
+        if (!closed) start(ExplanationRequest.of(context, profileId, config, language, customPrompt), config, bypassCache = true)
     }
 
     /** Dismissing cancels pending work, but completed answers live until their absolute expiry. */
@@ -142,7 +144,7 @@ class LearningSession internal constructor(
                 }
             }
             try {
-                source.explain(config, key.context, key.language).collect { event ->
+                source.explain(config, key.context, key.language, key.customPrompt).collect { event ->
                     if (generation != token || closed) return@collect
                     when (event) {
                         is ExplanationEvent.Content -> mutableState.value = State(answer = event.answer, loading = true)

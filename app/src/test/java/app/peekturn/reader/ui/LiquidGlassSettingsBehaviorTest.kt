@@ -14,6 +14,8 @@ import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import app.peekturn.reader.R
+import app.peekturn.reader.learning.ExplanationLanguage
+import app.peekturn.reader.learning.defaultExplanationPrompt
 import app.peekturn.reader.model.AppSettings
 import app.peekturn.reader.model.LlmProfile
 import app.peekturn.reader.model.ModelConfig
@@ -325,5 +327,105 @@ class LiquidGlassSettingsBehaviorTest {
 
         restorationTester.emulateSavedInstanceStateRestore()
         compose.onNodeWithText(label(R.string.settings_theme_frost)).assertDoesNotExist()
+    }
+
+    @Test fun advancedCustomSystemPromptOpensEditsSavesAndRestoresDefaultInLightTheme() {
+        verifyAdvancedCustomSystemPromptFlow("crystal")
+    }
+
+    @Test fun advancedCustomSystemPromptOpensEditsSavesAndRestoresDefaultInDarkTheme() {
+        verifyAdvancedCustomSystemPromptFlow("dark")
+    }
+
+    private fun verifyAdvancedCustomSystemPromptFlow(theme: String) {
+        val settingsState = mutableStateOf(AppSettings(appTheme = theme))
+        val speech = PronunciationPlayer(context)
+        val logUpdates = MutableStateFlow(0L)
+        try {
+            compose.setContent {
+                PeekturnTheme(settingsState.value.appTheme) {
+                    SettingsScreen(
+                        settings = settingsState.value,
+                        onSave = { transform -> settingsState.value = transform(settingsState.value) },
+                        onTestConnection = { Result.success("Connected") },
+                        speech = speech,
+                        onExplanationCacheBytes = { 0L },
+                        onClearExplanationCache = {},
+                        onNarrationCacheBytes = { 0L },
+                        onClearNarrationCache = {},
+                        onDeveloperLogExport = { "" },
+                        onDeveloperLogClear = {},
+                        developerLogUpdates = logUpdates,
+                        floatingLookupActive = false,
+                        onFloatingLookup = {}
+                    )
+                }
+            }
+
+            // Expand Advanced -> open Custom System Prompt dialog.
+            compose.onNodeWithText(label(R.string.settings_advanced)).performScrollTo().performClick()
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_default)).performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText(label(R.string.settings_custom_prompt)).performScrollTo().performClick()
+
+            // Pre-filled with built-in SP-7 English prompt.
+            compose.onNode(hasSetTextAction()).assertTextContains(
+                "Content Delivery Network (CDN)",
+                substring = true
+            )
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_restore_default)).assertIsNotEnabled()
+
+            // Edit English prompt, switch to Chinese tab and verify SP-7 ZH default, edit Chinese prompt.
+            val customEn = "Custom English prompt ($theme)"
+            val customZh = "自定义中文提示词 ($theme)"
+            compose.onNode(hasSetTextAction()).performTextReplacement(customEn)
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_custom)).assertIsDisplayed()
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_zh)).performClick()
+            compose.onNode(hasSetTextAction()).assertTextContains(
+                "Content Delivery Network，CDN",
+                substring = true
+            )
+            compose.onNode(hasSetTextAction()).performTextReplacement(customZh)
+
+            // Save persists both overrides.
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_save)).performClick()
+            compose.runOnIdle {
+                assertEquals(customEn, settingsState.value.customExplanationPromptEn)
+                assertEquals(customZh, settingsState.value.customExplanationPromptZh)
+            }
+            compose.onNodeWithText(
+                context.getString(R.string.settings_custom_prompt_custom_langs, "EN, ZH")
+            ).assertIsDisplayed()
+
+            // Reopen and restore English default; Chinese stays custom.
+            compose.onNodeWithText(label(R.string.settings_custom_prompt)).performClick()
+            compose.onNode(hasSetTextAction()).assertTextContains(customEn)
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_restore_default))
+                .assertIsEnabled()
+                .performClick()
+            compose.onNode(hasSetTextAction()).assertTextContains(
+                defaultExplanationPrompt(ExplanationLanguage.English).take(32),
+                substring = true
+            )
+            compose.runOnIdle {
+                assertEquals("", settingsState.value.customExplanationPromptEn)
+                assertEquals(customZh, settingsState.value.customExplanationPromptZh)
+            }
+
+            // Switch to Chinese and restore default back to "".
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_zh)).performClick()
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_restore_default))
+                .assertIsEnabled()
+                .performClick()
+            compose.runOnIdle {
+                assertEquals("", settingsState.value.customExplanationPromptEn)
+                assertEquals("", settingsState.value.customExplanationPromptZh)
+            }
+
+            // Close returns cleanly to Settings showing Default.
+            compose.onNodeWithText(label(R.string.settings_cancel)).performClick()
+            compose.onNodeWithText(label(R.string.settings_custom_prompt_default)).assertIsDisplayed()
+        } finally {
+            compose.runOnIdle { speech.shutdown() }
+        }
     }
 }

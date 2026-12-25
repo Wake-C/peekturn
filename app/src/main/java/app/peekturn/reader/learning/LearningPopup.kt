@@ -355,9 +355,10 @@ fun LearningPopup(
             speech.speakSelection(context.selection, latestSettings.accent, latestSettings.sentenceSpeechProvider)
         }
     }
-    LaunchedEffect(context, explanationRequested, settings.activeProfileId, settings.model, language) {
+    val customPrompt = settings.customExplanationPrompt(language)
+    LaunchedEffect(context, explanationRequested, settings.activeProfileId, settings.model, language, customPrompt) {
         if (explanationRequested) {
-            session.open(context, settings.activeProfileId, settings.model, language)
+            session.open(context, settings.activeProfileId, settings.model, language, customPrompt)
             explanationOwned = true
         }
     }
@@ -811,7 +812,13 @@ fun LearningPopup(
                                     TextButton(
                                         onClick = {
                                             if (dictionaryTab) dictionaryRetry++
-                                            else session.retry(context, latestSettings.activeProfileId, latestSettings.model, language)
+                                            else session.retry(
+                                                context,
+                                                latestSettings.activeProfileId,
+                                                latestSettings.model,
+                                                language,
+                                                latestSettings.customExplanationPrompt(language)
+                                            )
                                         },
                                         enabled = !loading
                                     ) {
